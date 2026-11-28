@@ -17,6 +17,13 @@ public class MobRendererQuilt extends MobRenderer<MobQuilt> {
 	}
 
 	@Override
+	protected float getBodyYaw(MobQuilt mob, float partialTick) {
+		// bed dressing never turns: the quilt renders axis-aligned, pillow
+		// gap north, whatever rotation the spawn packet happened to carry
+		return 0F;
+	}
+
+	@Override
 	protected void preRenderTransform(MobQuilt mob, double x, double y, double z, float yaw, float partialTick) {
 		super.preRenderTransform(mob, x, y, z, yaw, partialTick);
 		// the covers rise and fall: a slow breath, about three and a half seconds

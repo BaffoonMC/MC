@@ -184,6 +184,8 @@ public class MobFolk extends MobPathfinder {
 				MobQuilt q = new MobQuilt(this.world);
 				q.setPos(bed.x + 1.0, bed.y + 0.7, bed.z + 1.0);
 				q.spawnInit();
+				// spawnInit rolls a random facing; the spawn packet must say 0
+				q.yRot = 0; q.yRotO = 0; q.yBodyRot = 0; q.yBodyRotO = 0;
 				this.world.entityJoinedWorld(q);
 				quilt = q;
 				return;
