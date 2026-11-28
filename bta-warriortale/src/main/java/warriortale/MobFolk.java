@@ -176,7 +176,7 @@ public class MobFolk extends MobPathfinder {
 				// the heads need to clear the covers at the pillows.
 				bedCX = bed.x + 1.0;
 				bedCZ = bed.z + 1.0;
-				bedCY = bed.y + 0.45;
+				bedCY = bed.y + 0.5;
 				bedYaw = 0F;
 				creak(pitchFor(this)); partner.creak(pitchFor(partner));
 				ceremony = 600;

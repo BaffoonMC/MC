@@ -4,6 +4,7 @@
  "textures": {
   "frame": "warriortale:block/king_bed_frame",
   "side": "warriortale:block/king_bed_side",
+  "pillow": "warriortale:block/king_bed_pillow",
   "top": "warriortale:block/king_bed_top_1",
   "particle": "warriortale:block/king_bed_top_1",
   "all": "warriortale:block/king_bed_top_1",
@@ -20,6 +21,74 @@
     0,
     0,
     0
+   ],
+   "to": [
+    16,
+    16,
+    2
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      0,
+      0,
+      16,
+      16
+     ],
+     "texture": "#frame"
+    },
+    "south": {
+     "uv": [
+      0,
+      0,
+      16,
+      16
+     ],
+     "texture": "#frame"
+    },
+    "east": {
+     "uv": [
+      0,
+      0,
+      2,
+      16
+     ],
+     "texture": "#frame"
+    },
+    "west": {
+     "uv": [
+      0,
+      0,
+      2,
+      16
+     ],
+     "texture": "#frame"
+    },
+    "up": {
+     "uv": [
+      0,
+      0,
+      16,
+      2
+     ],
+     "texture": "#frame"
+    },
+    "down": {
+     "uv": [
+      0,
+      0,
+      16,
+      2
+     ],
+     "texture": "#frame"
+    }
+   }
+  },
+  {
+   "from": [
+    0,
+    0,
+    2.25
    ],
    "to": [
     16,
@@ -49,7 +118,7 @@
      "uv": [
       0,
       0,
-      16,
+      13.75,
       3
      ],
      "texture": "#frame"
@@ -58,7 +127,7 @@
      "uv": [
       0,
       0,
-      16,
+      13.75,
       3
      ],
      "texture": "#frame"
@@ -68,7 +137,7 @@
       0,
       0,
       16,
-      16
+      13.75
      ],
      "texture": "#frame"
     },
@@ -77,7 +146,7 @@
       0,
       0,
       16,
-      16
+      13.75
      ],
      "texture": "#frame"
     }
@@ -87,7 +156,7 @@
    "from": [
     0,
     3,
-    0
+    2.25
    ],
    "to": [
     16,
@@ -117,7 +186,7 @@
      "uv": [
       0,
       0,
-      16,
+      13.75,
       6
      ],
      "texture": "#side"
@@ -126,7 +195,7 @@
      "uv": [
       0,
       0,
-      16,
+      13.75,
       6
      ],
      "texture": "#side"
@@ -145,9 +214,77 @@
       0,
       0,
       16,
-      16
+      13.75
      ],
      "texture": "#frame"
+    }
+   }
+  },
+  {
+   "from": [
+    2,
+    9,
+    2.5
+   ],
+   "to": [
+    14,
+    11,
+    11
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      0,
+      0,
+      12,
+      2
+     ],
+     "texture": "#pillow"
+    },
+    "south": {
+     "uv": [
+      0,
+      0,
+      12,
+      2
+     ],
+     "texture": "#pillow"
+    },
+    "east": {
+     "uv": [
+      0,
+      0,
+      8.5,
+      2
+     ],
+     "texture": "#pillow"
+    },
+    "west": {
+     "uv": [
+      0,
+      0,
+      8.5,
+      2
+     ],
+     "texture": "#pillow"
+    },
+    "up": {
+     "uv": [
+      0,
+      0,
+      12,
+      8.5
+     ],
+     "texture": "#pillow"
+    },
+    "down": {
+     "uv": [
+      0,
+      0,
+      12,
+      8.5
+     ],
+     "texture": "#pillow"
     }
    }
   }

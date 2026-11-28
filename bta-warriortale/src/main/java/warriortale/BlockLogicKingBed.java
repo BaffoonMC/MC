@@ -29,13 +29,33 @@ public class BlockLogicKingBed extends BlockLogic {
 		super.onPlacedByMob(w, pos, side, mob, xHit, yHit);
 		if (w.isClientSide) return;
 		int x = pos.x(), y = pos.y(), z = pos.z();
-		if (w.isAirBlock(x + 1, y, z) && w.isAirBlock(x, y, z + 1) && w.isAirBlock(x + 1, y, z + 1)) {
-			int id = this.block.id();
-			w.setBlockAndMetadataWithNotify(x + 1, y, z, id, 1);     // NE
-			w.setBlockAndMetadataWithNotify(x, y, z + 1, id, 2);     // SW
-			w.setBlockAndMetadataWithNotify(x + 1, y, z + 1, id, 3); // SE
-		} else if (mob instanceof Player p) {
-			p.sendStatusMessage("The king bed wants a clear 2x2 - it grows east and south, pillows north.");
+		int id = this.block.id();
+		// the clicked block may be ANY corner of the 2x2: try each of the
+		// four arrangements and take the first whose other three cells are
+		// placeable (air, grass, flowers - the vanilla placement test)
+		for (int ox = 0; ox >= -1; ox--) {
+			for (int oz = 0; oz >= -1; oz--) {
+				int nwX = x + ox, nwZ = z + oz;
+				boolean fits = true;
+				for (int dx = 0; dx <= 1 && fits; dx++)
+					for (int dz = 0; dz <= 1 && fits; dz++) {
+						int cx = nwX + dx, cz = nwZ + dz;
+						if (cx == x && cz == z) continue;
+						if (!w.canBlockBePlacedAt(id, cx, y, cz, false, Side.TOP)) fits = false;
+					}
+				if (!fits) continue;
+				for (int dx = 0; dx <= 1; dx++)
+					for (int dz = 0; dz <= 1; dz++) {
+						int cx = nwX + dx, cz = nwZ + dz;
+						int data = dx | (dz << 1);
+						if (cx == x && cz == z) w.setBlockMetadataWithNotify(cx, y, cz, data);
+						else w.setBlockAndMetadataWithNotify(cx, y, cz, id, data);
+					}
+				return;
+			}
+		}
+		if (mob instanceof Player p) {
+			p.sendStatusMessage("The king bed needs a clear 2x2 of ground.");
 		}
 	}
 
