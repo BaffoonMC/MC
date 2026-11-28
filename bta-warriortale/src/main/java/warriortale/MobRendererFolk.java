@@ -59,7 +59,12 @@ public class MobRendererFolk extends MobRenderer<MobFolk> {
 			// wears the little blanket; under the King Bed's quilt (lie 3/4)
 			// the quilt entity covers the pair, so no mob blanket at all
 			if (blanket != null) blanket.visible = (lie == 2);
-			if (head != null) head.rotX = (lie == 1 || lie == 3 ? -24 : -34);
+			if (head != null) {
+				head.rotX = (lie == 1 || lie == 3 ? -24 : -34);
+				// on the king bed her head tips toward him, his dips toward her
+				if (lie == 3) head.rotY = 20;
+				else if (lie == 4) head.rotY = -12;
+			}
 			if (rArm != null) rArm.rotZ = -8;
 			if (lArm != null) lArm.rotZ = 8;
 			return model;

@@ -123,10 +123,11 @@ public class MobFolk extends MobPathfinder {
 			MobFolk top = partner;
 			if (this.isGharr() && !partner.isGharr()) top = this;
 			MobFolk bottom = (top == this) ? partner : this;
-			bottom.setPos(bedCX, bedCY, bedCZ);
-			// under the king quilt the pair lies deep inside the mound,
-			// a tighter stack; on an open bed the old offsets stand
-			top.setPos(bedCX, bedCY + (bedKing ? 0.26 : (top.isGharr() ? 0.4 : 0.33)), bedCZ);
+			// on the king bed she takes the left pillow and he lies a touch
+			// right above her, so both faces show; a single bed stays stacked
+			bottom.setPos(bedCX + (bedKing ? -0.28 : 0.0), bedCY, bedCZ);
+			top.setPos(bedCX + (bedKing ? 0.10 : 0.0),
+				bedCY + (bedKing ? 0.22 : (top.isGharr() ? 0.4 : 0.33)), bedCZ);
 			pinPose(this); pinPose(partner);
 			// under the King Bed's quilt (lie 3/4) the mobs wear no blanket
 			// of their own - the quilt entity covers the pair
@@ -176,7 +177,7 @@ public class MobFolk extends MobPathfinder {
 				// pair at the footboard and the heads land on the pillows.
 				bedCX = bed.x + 1.0;
 				bedCZ = bed.z + 2.05;
-				bedCY = bed.y + 0.72;
+				bedCY = bed.y + 0.60;
 				bedYaw = 0F;
 				creak(pitchFor(this)); partner.creak(pitchFor(partner));
 				ceremony = 600;
