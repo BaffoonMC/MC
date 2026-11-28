@@ -16,6 +16,12 @@ public class WarriorTaleBtaClient implements ClientModInitializer {
 			d.assignRenderer(MobFolk.class, new MobRendererFolk("geometry.warriortale.folk"));
 			d.assignRenderer(MobGharr.class, new MobRendererFolk("geometry.warriortale.gharr"));
 			d.assignRenderer(MobQuilt.class, new MobRendererQuilt("geometry.warriortale.quilt"));
+			// the player, with feet: same renderer, feet-growing body model
+			try {
+				d.assignRenderer(net.minecraft.core.entity.player.Player.class, new MobRendererPlayerFeet());
+			} catch (Throwable t) {
+				WarriorTaleBta.LOG.warn("WarriorTale: couldn't swap the player model for the feet version: {}", t.toString());
+			}
 		});
 		ClientEvents.BLOCK_MODEL_RELOAD.listen(Key.of(WarriorTaleBta.MOD_ID), d -> {
 			if (WarriorTaleBta.kingBed != null)
