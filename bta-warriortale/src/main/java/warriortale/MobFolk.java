@@ -126,7 +126,7 @@ public class MobFolk extends MobPathfinder {
 			bottom.setPos(bedCX, bedCY, bedCZ);
 			// under the king quilt the pair lies deep inside the mound,
 			// a tighter stack; on an open bed the old offsets stand
-			top.setPos(bedCX, bedCY + (bedKing ? 0.3 : (top.isGharr() ? 0.4 : 0.33)), bedCZ);
+			top.setPos(bedCX, bedCY + (bedKing ? 0.26 : (top.isGharr() ? 0.4 : 0.33)), bedCZ);
 			pinPose(this); pinPose(partner);
 			// under the King Bed's quilt (lie 3/4) the mobs wear no blanket
 			// of their own - the quilt entity covers the pair
@@ -170,13 +170,13 @@ public class MobFolk extends MobPathfinder {
 		}
 		if (partner.distanceTo(this) < 3F) {
 			if (bedKing) {
-				// the 2x2 King Size Bed: its centre is the seam of the four
-				// quarters; pillows span the north pair. The pair lies a
-				// touch lower here - the quilt hides their bodies, so only
-				// the heads need to clear the covers at the pillows.
+				// the 2x2 King Size Bed, pillows north. The renderer mirrors Z
+				// at scale time, so a lying body stretches from the entity's
+				// position (the FEET) 1.75 blocks toward the head: anchor the
+				// pair at the footboard and the heads land on the pillows.
 				bedCX = bed.x + 1.0;
-				bedCZ = bed.z + 1.0;
-				bedCY = bed.y + 0.5;
+				bedCZ = bed.z + 2.05;
+				bedCY = bed.y + 0.72;
 				bedYaw = 0F;
 				creak(pitchFor(this)); partner.creak(pitchFor(partner));
 				ceremony = 600;
@@ -193,10 +193,11 @@ public class MobFolk extends MobPathfinder {
 			int dir = BlockLogicBed.DIRECTION.get(meta);
 			boolean isHead = BlockLogicBed.IS_HEAD.get(meta) != 0;
 			Side toHead = BlockLogicBed.footToHeadMap[Math.floorMod(dir, BlockLogicBed.footToHeadMap.length)];
-			// true centre of the two-block bed, then a nudge toward the foot
-			// so heads sit on the pillow instead of overhanging it
-			bedCX = bed.x + 0.5 + toHead.offsetX() * ((isHead ? -0.5 : 0.5) - 0.22);
-			bedCZ = bed.z + 0.5 + toHead.offsetZ() * ((isHead ? -0.5 : 0.5) - 0.22);
+			// the entity position is the FEET of the lying body (the head
+			// reaches 1.75 blocks toward the pillow), so anchor just past
+			// the foot end: head tile centre minus 1.95 along toHead
+			bedCX = bed.x + 0.5 + toHead.offsetX() * ((isHead ? -0.5 : 0.5) - 1.45);
+			bedCZ = bed.z + 0.5 + toHead.offsetZ() * ((isHead ? -0.5 : 0.5) - 1.45);
 			bedCY = bed.y + 0.62;
 			// the engine renders mobs with a hidden half-turn, so add 180
 			// to make the lying head point at the pillow, not the foot
