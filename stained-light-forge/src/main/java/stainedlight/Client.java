@@ -24,6 +24,7 @@ import net.minecraft.world.level.block.CrossCollisionBlock;
 import net.minecraft.world.level.block.StainedGlassBlock;
 import net.minecraft.world.level.block.StainedGlassPaneBlock;
 import net.minecraft.world.level.block.state.BlockState;
+import org.joml.Matrix3f;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
 import net.minecraftforge.client.event.RegisterKeyMappingsEvent;
@@ -57,16 +58,18 @@ import java.util.Set;
  * windows that face daylight against the plain openings (doorways, clear glass, holes in the roof), and tints the
  * view by how much of the room's light is coloured. It fades in and out as you walk between rooms.
  *
- * Keys (all can be rebound in Options > Controls): L turns it on and off, K turns the room glow on and off, ] and [ make it brighter and dimmer,
+ * Keys (all can be rebound in Options > Controls): L turns it on and off, J the shafts of light in the air, K the wash of colour over the whole view (off unless asked for), ] and [ make it brighter and dimmer,
  * = and - make it reach further and nearer. The choices are kept in config/stainedlight.properties.
  */
 public final class Client {
-	private static final int UP_DOWN = 14, MAX_PATCHES = 600, REACH = 28, EVERY_TICKS = 20;
+	private static final int UP_DOWN = 14, MAX_PATCHES = 300, REACH = 28, EVERY_TICKS = 20;
 	private static final float S = 0.70710678F;
 	private static final Quaternionf FLOOR = new Quaternionf(-S, 0, 0, S), WALL_EAST = new Quaternionf(0, S, 0, S),
 		WALL_WEST = new Quaternionf(0, -S, 0, S), NONE = new Quaternionf();
 
-	private final Map<Long, Display.TextDisplay> patches = new HashMap<>();
+	/** One rectangle of light: which glass it belongs to, and which part it is (0 the pool on the floor or wall, 1 to 4 the shaft in the air). */
+	private record Slot(long glass, int part) { }
+	private final Map<Slot, Display.TextDisplay> patches = new HashMap<>();
 	private ClientLevel current;
 	private int nextId = -40_000_000, clock;
 
@@ -74,13 +77,15 @@ public final class Client {
 	private boolean enabled = true;
 	private int intensity = 100;   // percent, 10 to 300
 	private int radius = 20;       // blocks, 8 to 40
-	private boolean roomGlow = true;
+	private boolean roomGlow = false;
+	private boolean shafts = true;
 	// the room glow now on screen, and the one it is easing towards: strength, red, green, blue (each 0 to 1)
 	private final float[] glow = new float[4], glowTarget = new float[4];
 	private final Path file = FMLPaths.CONFIGDIR.get().resolve("stainedlight.properties");
 
 	private final KeyMapping toggle = new KeyMapping("key.stainedlight.toggle", InputConstants.KEY_L, KeyMapping.Category.MISC);
 	private final KeyMapping room = new KeyMapping("key.stainedlight.room", InputConstants.KEY_K, KeyMapping.Category.MISC);
+	private final KeyMapping beams = new KeyMapping("key.stainedlight.shafts", InputConstants.KEY_J, KeyMapping.Category.MISC);
 	private final KeyMapping brighter = new KeyMapping("key.stainedlight.brighter", InputConstants.KEY_RBRACKET, KeyMapping.Category.MISC);
 	private final KeyMapping dimmer = new KeyMapping("key.stainedlight.dimmer", InputConstants.KEY_LBRACKET, KeyMapping.Category.MISC);
 	private final KeyMapping further = new KeyMapping("key.stainedlight.further", InputConstants.KEY_EQUALS, KeyMapping.Category.MISC);
@@ -95,7 +100,7 @@ public final class Client {
 	public static void start() {
 		Client c = new Client();
 		c.load();
-		RegisterKeyMappingsEvent.BUS.addListener(e -> { e.register(c.toggle); e.register(c.room); e.register(c.brighter); e.register(c.dimmer); e.register(c.further); e.register(c.nearer); });
+		RegisterKeyMappingsEvent.BUS.addListener(e -> { e.register(c.toggle); e.register(c.room); e.register(c.beams); e.register(c.brighter); e.register(c.dimmer); e.register(c.further); e.register(c.nearer); });
 		TickEvent.ClientTickEvent.Post.BUS.addListener(e -> c.clientTick());
 		Identifier id = Identifier.fromNamespaceAndPath(StainedLight.MODID, "room_glow");
 		AddGuiOverlayLayersEvent.BUS.addListener(e -> {
@@ -111,13 +116,14 @@ public final class Client {
 			enabled = Boolean.parseBoolean(p.getProperty("enabled", "true"));
 			intensity = (int) clamp(Integer.parseInt(p.getProperty("intensity", "100")), 10, 300);
 			radius = (int) clamp(Integer.parseInt(p.getProperty("radius", "20")), 8, 40);
-			roomGlow = Boolean.parseBoolean(p.getProperty("room_glow", "true"));
+			roomGlow = Boolean.parseBoolean(p.getProperty("room_wash", "false"));
+			shafts = Boolean.parseBoolean(p.getProperty("shafts", "true"));
 		} catch (Exception ignored) { }
 	}
 
 	private void save() {
 		Properties p = new Properties();
-		p.setProperty("enabled", String.valueOf(enabled)); p.setProperty("intensity", String.valueOf(intensity)); p.setProperty("radius", String.valueOf(radius)); p.setProperty("room_glow", String.valueOf(roomGlow));
+		p.setProperty("enabled", String.valueOf(enabled)); p.setProperty("intensity", String.valueOf(intensity)); p.setProperty("radius", String.valueOf(radius)); p.setProperty("room_wash", String.valueOf(roomGlow)); p.setProperty("shafts", String.valueOf(shafts));
 		try (OutputStream out = Files.newOutputStream(file)) { p.store(out, "Stained Light. intensity is a percentage (10 to 300), radius is in blocks (8 to 40)."); } catch (Exception ignored) { }
 	}
 
@@ -128,6 +134,7 @@ public final class Client {
 		String said = null;
 		while (toggle.consumeClick()) { enabled = !enabled; said = "Stained Light: " + (enabled ? "on" : "off"); }
 		while (room.consumeClick()) { roomGlow = !roomGlow; said = "Stained Light room glow: " + (roomGlow ? "on" : "off"); }
+		while (beams.consumeClick()) { shafts = !shafts; said = "Stained Light shafts: " + (shafts ? "on" : "off"); }
 		while (brighter.consumeClick()) { intensity = Math.min(300, intensity + 10); said = "Stained Light brightness: " + intensity + "%"; }
 		while (dimmer.consumeClick()) { intensity = Math.max(10, intensity - 10); said = "Stained Light brightness: " + intensity + "%"; }
 		while (further.consumeClick()) { radius = Math.min(40, radius + 4); said = "Stained Light range: " + radius + " blocks"; }
@@ -183,7 +190,7 @@ public final class Client {
 		if (coloured == 0) return;
 		double share = coloured / (coloured + plain);                                  // how much of the room's daylight is coloured
 		double lamps = 1.0 - 0.7 * level.getBrightness(LightLayer.BLOCK, eye) / 15.0;    // torches and lamps wash the colour out
-		glowTarget[0] = (float) Math.min(0.55, 0.26 * share * Math.min(1.0, coloured / 4.0) * day * lamps * intensity / 100.0);
+		glowTarget[0] = (float) Math.min(0.55, 0.14 * share * Math.min(1.0, coloured / 4.0) * day * lamps * intensity / 100.0);
 		glowTarget[1] = (float) (r / coloured); glowTarget[2] = (float) (g / coloured); glowTarget[3] = (float) (b / coloured);
 	}
 
@@ -197,15 +204,15 @@ public final class Client {
 		if (level != current) { patches.clear(); current = level; clock = 0; }   // the old world took its entities with it
 		if (clock++ % EVERY_TICKS != 0) return;
 		Minecraft mc = Minecraft.getInstance();
-		Set<Long> seen = new HashSet<>();
+		Set<Slot> seen = new HashSet<>();
 		if (enabled && mc.player != null && level.dimension() == Level.OVERWORLD && level.dimensionType().hasSkyLight()) scan(level, mc.player.blockPosition(), seen);
-		for (Iterator<Map.Entry<Long, Display.TextDisplay>> it = patches.entrySet().iterator(); it.hasNext(); ) {
-			Map.Entry<Long, Display.TextDisplay> e = it.next();
+		for (Iterator<Map.Entry<Slot, Display.TextDisplay>> it = patches.entrySet().iterator(); it.hasNext(); ) {
+			Map.Entry<Slot, Display.TextDisplay> e = it.next();
 			if (!seen.contains(e.getKey())) { level.removeEntity(e.getValue().getId(), Entity.RemovalReason.DISCARDED); it.remove(); }
 		}
 	}
 
-	private void scan(ClientLevel level, BlockPos centre, Set<Long> seen) {
+	private void scan(ClientLevel level, BlockPos centre, Set<Slot> seen) {
 		// where the sun is: it rises in the east (+x), is overhead at noon and sets in the west
 		double d = ((level.getOverworldClockTime() % 24000L) / 24000.0 - 0.25 + 1.0) % 1.0;
 		double turn = (d * 2.0 + (0.5 - Math.cos(d * Math.PI) / 2.0)) / 3.0, angle = turn * Math.PI * 2.0;
@@ -233,7 +240,7 @@ public final class Client {
 	}
 
 	/** Follows the sun's ray through one piece of glass and puts (or moves) its patch of light. */
-	private boolean patch(ClientLevel level, int gx, int gy, int gz, double sunX, double sunY, DyeColor dye, double depth, double strength, Set<Long> seen) {
+	private boolean patch(ClientLevel level, int gx, int gy, int gz, double sunX, double sunY, DyeColor dye, double depth, double strength, Set<Slot> seen) {
 		if (cast(level, gx, gy, gz, sunX, sunY, 160) != null) return false;       // something solid between this glass and the sun
 		double[] hit = cast(level, gx, gy, gz, -sunX, -sunY, REACH);
 		if (hit == null || hit[0] < 0.75) return false;                            // the light lands nowhere near, or right against the glass
@@ -244,7 +251,7 @@ public final class Client {
 		int cx = (int) hit[2], cy = (int) hit[3];
 		long key = BlockPos.asLong(gx, gy, gz);
 		double lift = 0.011 + (Math.floorMod(key * 31L, 7L)) * 0.0012;              // each patch at a slightly different height, so overlapping ones don't flicker
-		int alpha = (int) Math.min(255, 110 * (intensity / 100.0) * strength * (1.0 - 0.4 * Math.min(1.0, hit[0] / REACH)));
+		int alpha = (int) Math.min(255, 130 * (intensity / 100.0) * strength * (1.0 - 0.4 * Math.min(1.0, hit[0] / REACH)));
 		int argb = (alpha << 24) | (dye.getTextureDiffuseColor() & 0xFFFFFF);
 		double px, py, w, h; Quaternionf rot; Vector3f move;
 		if (hit[1] == 1.0) {                                                        // landed on top of a block: a patch on the floor
@@ -268,18 +275,55 @@ public final class Client {
 		}
 		// a text display holding one space is a flat rectangle an eighth of a block wide and a quarter tall; stretch it to the size wanted
 		Transformation t = new Transformation(move, rot, new Vector3f((float) (8 * w), (float) (4 * h), 1F), NONE);
-		Display.TextDisplay e = patches.get(key);
+		if (!place(level, new Slot(key, 0), px, py, z, t, argb, seen)) return false;
+		if (shafts) shaft(level, key, gx + 0.5, gy + 0.5, z, sunX, sunY, hit[0], window, depth, dye.getTextureDiffuseColor() & 0xFFFFFF, strength, seen);
+		return true;
+	}
+
+	/**
+	 * The shaft of coloured light hanging in the air between the glass and where it lands. It is made of flat sheets
+	 * that run along the sun's ray: three end to end across the glass's width, growing fainter away from the window,
+	 * and one edge-on to those, so the shaft shows from every side. Shafts from neighbouring panes line up into one beam.
+	 */
+	private void shaft(ClientLevel level, long key, double gx, double gy, double z, double sunX, double sunY, double length, boolean window, double depth, int rgb, double strength, Set<Slot> seen) {
+		float rx = (float) -sunX, ry = (float) -sunY;                               // the way the light travels
+		double from = 0.5, each = (length - from) / 3.0;
+		if (each < 0.15) return;
+		double base = 30 * (intensity / 100.0) * strength;
+		Vector3f along = new Vector3f(rx, ry, 0F);
+		// sheets lying across the glass (north-south), three in a row
+		Vector3f acrossX = new Vector3f(0F, 0F, 1F), acrossZ = new Vector3f(-ry, rx, 0F);
+		Quaternionf across = new Quaternionf().setFromNormalized(new Matrix3f(acrossX, along, acrossZ));
+		for (int i = 0; i < 3; i++) {
+			double mid = from + each * (i + 0.5);
+			int alpha = (int) Math.min(255, base * (1.0 - 0.3 * i));
+			Vector3f move = new Vector3f(acrossX).mul((float) (-0.1 * depth)).add(new Vector3f(along).mul((float) (-0.5 * each)));
+			Transformation t = new Transformation(move, across, new Vector3f((float) (8 * depth), (float) (4 * each), 1F), NONE);
+			place(level, new Slot(key, 1 + i), gx + rx * mid, gy + ry * mid, z, t, (alpha << 24) | rgb, seen);
+		}
+		// one sheet standing in the plane the sun moves in, as wide as the gap to the next pane's shaft
+		double wide = Math.max(0.15, window ? Math.abs(rx) : Math.abs(ry)), whole = length - from, mid = from + whole / 2;
+		Vector3f sideX = new Vector3f(ry, -rx, 0F), sideZ = new Vector3f(0F, 0F, 1F);
+		Quaternionf side = new Quaternionf().setFromNormalized(new Matrix3f(sideX, along, sideZ));
+		Vector3f move = new Vector3f(sideX).mul((float) (-0.1 * wide)).add(new Vector3f(along).mul((float) (-0.5 * whole)));
+		Transformation t = new Transformation(move, side, new Vector3f((float) (8 * wide), (float) (4 * whole), 1F), NONE);
+		place(level, new Slot(key, 4), gx + rx * mid, gy + ry * mid, z, t, ((int) Math.min(255, base * 0.8) << 24) | rgb, seen);
+	}
+
+	/** Puts one rectangle of light where it belongs, making it if it isn't there yet. */
+	private boolean place(ClientLevel level, Slot slot, double x, double y, double z, Transformation t, int argb, Set<Slot> seen) {
+		Display.TextDisplay e = patches.get(slot);
 		if (e == null || e.isRemoved()) {
 			e = EntityTypes.TEXT_DISPLAY.create(level, EntitySpawnReason.LOAD);
 			if (e == null) return false;
 			e.setId(nextId--);
-			e.snapTo(px, py, z);
+			e.snapTo(x, y, z);
 			try { setText.invoke(e, Component.literal(" ")); setBrightness.invoke(e, Brightness.FULL_BRIGHT); } catch (ReflectiveOperationException ex) { return false; }
 			level.addEntity(e);
-			patches.put(key, e);
-		} else e.snapTo(px, py, z);
+			patches.put(slot, e);
+		} else e.snapTo(x, y, z);
 		try { setTransformation.invoke(e, t); setBackground.invoke(e, argb); } catch (ReflectiveOperationException ex) { return false; }
-		seen.add(key);
+		seen.add(slot);
 		return true;
 	}
 
