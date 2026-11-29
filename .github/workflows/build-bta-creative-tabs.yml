@@ -24,10 +24,9 @@ jobs:
       - name: API listing (class names and signatures, for writing the mod against)
         if: hashFiles('bta-creative-tabs/apidump.txt') != ''
         run: |
-          JAR=$(find ~/.gradle .gradle -name '*.jar' 2>/dev/null | grep -i 'minecraft' | xargs ls -S | head -1)
+          for j in $(find ~/.gradle .gradle -name '*.jar' 2>/dev/null | grep -i 'minecraft' | xargs ls -S); do unzip -Z1 "$j" 2>/dev/null | grep -q '^net/minecraft/client/gui/hud/component/HudComponentHealthBar.class$' && JAR=$j && break; done
           echo "JAR=$JAR"
-          find ~/.gradle .gradle -name '*.jar' 2>/dev/null | grep -i 'minecraft\|halplibe' | xargs ls -la
-          echo "=====CLASSLIST"
+                    echo "=====CLASSLIST"
           unzip -Z1 "$JAR" | grep '\.class$' | grep -v '\$' | sed 's/\.class$//' | grep -E "$(sed -n 1p apidump.txt)" || true
           echo "=====RESOURCES"
           unzip -Z1 "$JAR" | grep -v '\.class$' | grep -iE "$(sed -n 2p apidump.txt)" | head -300 || true
