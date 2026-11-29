@@ -1,0 +1,5 @@
+gui/hud/component/|TextureRegistry|stitcher/
+textures/gui/hud/
+xx
+@net.minecraft.client.gui.hud.component.HudComponentHealthBar|invoke|ldc|getstatic|render|String
+net.minecraft.client.render.texture.stitcher.TextureRegistry
