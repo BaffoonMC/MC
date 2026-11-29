@@ -110,7 +110,7 @@ public final class Client {
 		while (dimmer.consumeClick()) { intensity = Math.max(10, intensity - 10); said = "Stained Light brightness: " + intensity + "%"; }
 		while (further.consumeClick()) { radius = Math.min(40, radius + 4); said = "Stained Light range: " + radius + " blocks"; }
 		while (nearer.consumeClick()) { radius = Math.max(8, radius - 4); said = "Stained Light range: " + radius + " blocks"; }
-		if (said != null) { save(); mc.gui.setOverlayMessage(Component.literal(said), false); clock = 0; }   // clock = 0: redraw straight away
+		if (said != null) { save(); mc.player.sendOverlayMessage(Component.literal(said)); clock = 0; }   // clock = 0: redraw straight away
 		if (!mc.isPaused()) tick(level);
 	}
 
