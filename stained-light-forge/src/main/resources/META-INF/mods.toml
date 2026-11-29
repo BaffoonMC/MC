@@ -1,0 +1,22 @@
+modLoader="javafml"
+loaderVersion="[66,)"
+license="MIT"
+clientSideOnly=true
+[[mods]]
+modId="stainedlight"
+version="${mod_version}"
+displayName="Stained Light"
+authors="BaffoonMC"
+description='''Sunlight that passes through stained glass casts its colour on the floor and walls behind it.'''
+[[dependencies.stainedlight]]
+    modId="forge"
+    mandatory=true
+    versionRange="[66,)"
+    ordering="NONE"
+    side="CLIENT"
+[[dependencies.stainedlight]]
+    modId="minecraft"
+    mandatory=true
+    versionRange="[26.3,26.4)"
+    ordering="NONE"
+    side="CLIENT"
