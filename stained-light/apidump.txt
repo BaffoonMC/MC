@@ -1,12 +1,12 @@
-net.minecraft.world.entity.Display
-net.minecraft.world.entity.Display$TextDisplay
 net.minecraft.client.multiplayer.ClientLevel|public
-net.minecraft.world.level.Level|public
-net.minecraft.world.level.block.StainedGlassBlock
-net.minecraft.world.level.block.StainedGlassPaneBlock
-net.minecraft.world.level.block.state.BlockBehaviour$BlockStateBase|public
-net.minecraft.world.item.DyeColor
-net.minecraft.world.entity.EntityType|create|TEXT_DISPLAY
-net.minecraft.world.entity.Entity|setPos|discard|setId|RemovalReason|snapTo|moveTo
-net.minecraft.util.Brightness
 net.minecraft.client.Minecraft|public.*(level|player|getInstance|isPaused)
+com.mojang.math.Transformation|public
+net.minecraft.world.level.dimension.DimensionType|public
+net.minecraft.world.level.LevelHeightAccessor
+net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents
+net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents$EndLevelTick
+net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents$EndWorldTick
+net.minecraft.world.level.block.IronBarsBlock|public
+net.minecraft.world.level.block.CrossCollisionBlock|public static
+@net.minecraft.client.renderer.entity.DisplayRenderer$TextDisplayRenderer|.
+@net.minecraft.world.entity.Display$TextDisplay|cacheDisplay|CachedInfo|invoke|fconst|ldc|return
