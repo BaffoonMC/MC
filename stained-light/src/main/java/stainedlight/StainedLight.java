@@ -11,7 +11,7 @@ import net.minecraft.util.Brightness;
 import net.minecraft.world.entity.Display;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntitySpawnReason;
-import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
@@ -130,7 +130,7 @@ public class StainedLight implements ClientModInitializer {
 		Transformation t = new Transformation(move, rot, new Vector3f((float) (8 * w), (float) (4 * h), 1F), NONE);
 		Display.TextDisplay e = patches.get(key);
 		if (e == null || e.isRemoved()) {
-			e = EntityType.TEXT_DISPLAY.create(level, EntitySpawnReason.LOAD);
+			e = EntityTypes.TEXT_DISPLAY.create(level, EntitySpawnReason.LOAD);
 			if (e == null) return false;
 			e.setId(nextId--);
 			e.snapTo(px, py, z);
