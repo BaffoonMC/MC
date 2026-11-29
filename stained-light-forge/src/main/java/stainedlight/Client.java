@@ -4,6 +4,11 @@ import com.mojang.math.Transformation;
 import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.resources.Identifier;
+import net.minecraft.world.level.LightLayer;
+import net.minecraftforge.client.event.AddGuiOverlayLayersEvent;
+import net.minecraftforge.client.gui.overlay.ForgeLayeredDraw;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
@@ -31,6 +36,7 @@ import java.io.OutputStream;
 import java.lang.reflect.Method;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayDeque;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Iterator;
@@ -46,7 +52,12 @@ import java.util.Set;
  * (a text display that only this client knows about). The patches slide as the sun moves and go out at night, in rain,
  * and when something solid stands between the glass and the sun.
  *
- * Keys (all can be rebound in Options > Controls): L turns it on and off, ] and [ make it brighter and dimmer,
+ * Room glow: when the daylight reaching the room you are standing in comes through stained glass, everything you
+ * see takes on that colour. The mod walks outward from you through the open space of the room, counts the stained
+ * windows that face daylight against the plain openings (doorways, clear glass, holes in the roof), and tints the
+ * view by how much of the room's light is coloured. It fades in and out as you walk between rooms.
+ *
+ * Keys (all can be rebound in Options > Controls): L turns it on and off, K turns the room glow on and off, ] and [ make it brighter and dimmer,
  * = and - make it reach further and nearer. The choices are kept in config/stainedlight.properties.
  */
 public final class Client {
@@ -63,9 +74,13 @@ public final class Client {
 	private boolean enabled = true;
 	private int intensity = 100;   // percent, 10 to 300
 	private int radius = 20;       // blocks, 8 to 40
+	private boolean roomGlow = true;
+	// the room glow now on screen, and the one it is easing towards: strength, red, green, blue (each 0 to 1)
+	private final float[] glow = new float[4], glowTarget = new float[4];
 	private final Path file = FMLPaths.CONFIGDIR.get().resolve("stainedlight.properties");
 
 	private final KeyMapping toggle = new KeyMapping("key.stainedlight.toggle", InputConstants.KEY_L, KeyMapping.Category.MISC);
+	private final KeyMapping room = new KeyMapping("key.stainedlight.room", InputConstants.KEY_K, KeyMapping.Category.MISC);
 	private final KeyMapping brighter = new KeyMapping("key.stainedlight.brighter", InputConstants.KEY_RBRACKET, KeyMapping.Category.MISC);
 	private final KeyMapping dimmer = new KeyMapping("key.stainedlight.dimmer", InputConstants.KEY_LBRACKET, KeyMapping.Category.MISC);
 	private final KeyMapping further = new KeyMapping("key.stainedlight.further", InputConstants.KEY_EQUALS, KeyMapping.Category.MISC);
@@ -80,8 +95,13 @@ public final class Client {
 	public static void start() {
 		Client c = new Client();
 		c.load();
-		RegisterKeyMappingsEvent.BUS.addListener(e -> { e.register(c.toggle); e.register(c.brighter); e.register(c.dimmer); e.register(c.further); e.register(c.nearer); });
+		RegisterKeyMappingsEvent.BUS.addListener(e -> { e.register(c.toggle); e.register(c.room); e.register(c.brighter); e.register(c.dimmer); e.register(c.further); e.register(c.nearer); });
 		TickEvent.ClientTickEvent.Post.BUS.addListener(e -> c.clientTick());
+		Identifier id = Identifier.fromNamespaceAndPath(StainedLight.MODID, "room_glow");
+		AddGuiOverlayLayersEvent.BUS.addListener(e -> {
+			e.getLayeredDraw().add(ForgeLayeredDraw.PRE_SLEEP_STACK, id, (gg, dt) -> c.drawGlow(gg));
+			e.getLayeredDraw().putBelow(ForgeLayeredDraw.PRE_SLEEP_STACK, id, ForgeLayeredDraw.CAMERA_OVERLAY);   // under the hotbar and the rest of the HUD
+		});
 	}
 
 	private void load() {
@@ -91,12 +111,13 @@ public final class Client {
 			enabled = Boolean.parseBoolean(p.getProperty("enabled", "true"));
 			intensity = (int) clamp(Integer.parseInt(p.getProperty("intensity", "100")), 10, 300);
 			radius = (int) clamp(Integer.parseInt(p.getProperty("radius", "20")), 8, 40);
+			roomGlow = Boolean.parseBoolean(p.getProperty("room_glow", "true"));
 		} catch (Exception ignored) { }
 	}
 
 	private void save() {
 		Properties p = new Properties();
-		p.setProperty("enabled", String.valueOf(enabled)); p.setProperty("intensity", String.valueOf(intensity)); p.setProperty("radius", String.valueOf(radius));
+		p.setProperty("enabled", String.valueOf(enabled)); p.setProperty("intensity", String.valueOf(intensity)); p.setProperty("radius", String.valueOf(radius)); p.setProperty("room_glow", String.valueOf(roomGlow));
 		try (OutputStream out = Files.newOutputStream(file)) { p.store(out, "Stained Light. intensity is a percentage (10 to 300), radius is in blocks (8 to 40)."); } catch (Exception ignored) { }
 	}
 
@@ -106,12 +127,70 @@ public final class Client {
 		if (level == null || mc.player == null) { patches.clear(); current = null; return; }
 		String said = null;
 		while (toggle.consumeClick()) { enabled = !enabled; said = "Stained Light: " + (enabled ? "on" : "off"); }
+		while (room.consumeClick()) { roomGlow = !roomGlow; said = "Stained Light room glow: " + (roomGlow ? "on" : "off"); }
 		while (brighter.consumeClick()) { intensity = Math.min(300, intensity + 10); said = "Stained Light brightness: " + intensity + "%"; }
 		while (dimmer.consumeClick()) { intensity = Math.max(10, intensity - 10); said = "Stained Light brightness: " + intensity + "%"; }
 		while (further.consumeClick()) { radius = Math.min(40, radius + 4); said = "Stained Light range: " + radius + " blocks"; }
 		while (nearer.consumeClick()) { radius = Math.max(8, radius - 4); said = "Stained Light range: " + radius + " blocks"; }
 		if (said != null) { save(); mc.player.sendOverlayMessage(Component.literal(said)); clock = 0; }   // clock = 0: redraw straight away
-		if (!mc.isPaused()) tick(level);
+		if (mc.isPaused()) return;
+		tick(level);
+		if (clock % 10 == 1) room(level, mc.player.blockPosition().above());
+		for (int i = 0; i < 4; i++) glow[i] += (glowTarget[i] - glow[i]) * (i == 0 ? 0.07F : 0.15F);   // ease, so walking between rooms fades instead of snapping
+	}
+
+	/** How high the sun is, 1 straight overhead, 0 on the horizon, below 0 at night. */
+	private static double sunHeight(ClientLevel level) {
+		double d = ((level.getOverworldClockTime() % 24000L) / 24000.0 - 0.25 + 1.0) % 1.0;
+		return Math.cos((d * 2.0 + (0.5 - Math.cos(d * Math.PI) / 2.0)) / 3.0 * Math.PI * 2.0);
+	}
+
+	private static final int[][] SIDES = {{1, 0, 0}, {-1, 0, 0}, {0, 1, 0}, {0, -1, 0}, {0, 0, 1}, {0, 0, -1}};
+
+	/** Works out what colour, and how strongly, the room around the player is lit through stained glass. */
+	private void room(ClientLevel level, BlockPos eye) {
+		glowTarget[0] = 0F;
+		if (!enabled || !roomGlow || level.dimension() != Level.OVERWORLD || !level.dimensionType().hasSkyLight()) return;
+		double day = clamp((sunHeight(level) - 0.05) / 0.3, 0.0, 1.0) * (1.0 - 0.6 * level.getRainLevel(1.0F));
+		if (day <= 0.0 || level.getBrightness(LightLayer.SKY, eye) >= 15) return;        // night, or standing under open sky
+		final int far = 10, most = 3000;
+		ArrayDeque<BlockPos> queue = new ArrayDeque<>();
+		Set<Long> been = new HashSet<>();
+		queue.add(eye); been.add(eye.asLong());
+		BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
+		double coloured = 0, plain = 0, r = 0, g = 0, b = 0;
+		while (!queue.isEmpty() && been.size() < most) {
+			BlockPos at = queue.poll();
+			for (int[] s : SIDES) {
+				p.set(at.getX() + s[0], at.getY() + s[1], at.getZ() + s[2]);
+				if (Math.abs(p.getX() - eye.getX()) > far || Math.abs(p.getY() - eye.getY()) > far || Math.abs(p.getZ() - eye.getZ()) > far) continue;
+				if (!been.add(p.asLong())) continue;
+				BlockState state = level.getBlockState(p);
+				Block block = state.getBlock();
+				DyeColor dye = block instanceof StainedGlassBlock sg ? sg.getColor() : block instanceof StainedGlassPaneBlock sp ? sp.getColor() : null;
+				if (dye != null) {                                                        // a stained window: counts if daylight reaches it
+					if (level.getBrightness(LightLayer.SKY, p) >= 12) {
+						int c = dye.getTextureDiffuseColor();
+						coloured++; r += (c >> 16 & 255) / 255.0; g += (c >> 8 & 255) / 255.0; b += (c & 255) / 255.0;
+					}
+					continue;
+				}
+				if (state.isSolidRender()) continue;                                      // a wall
+				if (level.getBrightness(LightLayer.SKY, p) >= 15) { plain++; continue; }  // a plain opening to the outside: uncoloured daylight comes in here
+				queue.add(p.immutable());
+			}
+		}
+		if (coloured == 0) return;
+		double share = coloured / (coloured + plain);                                  // how much of the room's daylight is coloured
+		double lamps = 1.0 - 0.7 * level.getBrightness(LightLayer.BLOCK, eye) / 15.0;    // torches and lamps wash the colour out
+		glowTarget[0] = (float) Math.min(0.55, 0.26 * share * Math.min(1.0, coloured / 4.0) * day * lamps * intensity / 100.0);
+		glowTarget[1] = (float) (r / coloured); glowTarget[2] = (float) (g / coloured); glowTarget[3] = (float) (b / coloured);
+	}
+
+	private void drawGlow(GuiGraphicsExtractor gg) {
+		if (glow[0] < 0.004F) return;
+		int argb = ((int) (glow[0] * 255) << 24) | ((int) (glow[1] * 255) << 16) | ((int) (glow[2] * 255) << 8) | (int) (glow[3] * 255);
+		gg.fill(0, 0, gg.guiWidth(), gg.guiHeight(), argb);
 	}
 
 	private void tick(ClientLevel level) {
