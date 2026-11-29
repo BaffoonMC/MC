@@ -1,4 +1,0 @@
-xxxx
-heart
-xx
-@net.minecraft.client.render.texture.stitcher.TextureRegistry|ldc|init|invoke
