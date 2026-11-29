@@ -1,0 +1,39 @@
+name: Build Stained Light
+on:
+  push:
+    paths: ['stained-light/**', '.github/workflows/build-stained-light.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: stained-light
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 25
+      - uses: gradle/actions/setup-gradle@v4
+      - run: chmod +x gradlew && ./gradlew build --no-daemon
+      - name: API listing (signatures, for writing the mod against)
+        if: hashFiles('stained-light/apidump.txt') != ''
+        run: |
+          for j in $(find ~/.gradle .gradle -name '*.jar' 2>/dev/null | grep -i minecraft); do unzip -Z1 "$j" 2>/dev/null | grep -q '^net/minecraft/world/entity/Display.class$' && JAR=$j && break; done
+          echo "JAR=$JAR"
+          CP="$JAR:$(find ~/.gradle -name 'fabric-*.jar' | tr '\n' ':')"
+          echo "=====JAVAP"
+          while IFS= read -r e; do c="${e%%|*}"; g="${e#*|}"; [ "$g" = "$e" ] && g="."; echo "#### $c"; javap -p -cp "$CP" "$c" 2>&1 | grep -E "$g" | head -400; done < apidump.txt
+      - name: Publish to the stained-light-latest release
+        if: github.ref == 'refs/heads/main' && hashFiles('stained-light/apidump.txt') == ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view stained-light-latest >/dev/null 2>&1 || gh release create stained-light-latest --title "Stained Light (latest)" --notes "Sunlight through stained glass casts its colour. Fabric, client-side." --latest=false
+          rm -f build/libs/*-sources.jar
+          gh release upload stained-light-latest build/libs/*.jar --clobber
+          new=$(basename build/libs/*.jar)
+          for old in $(gh release view stained-light-latest --json assets -q '.assets[].name'); do [ "$old" != "$new" ] && gh release delete-asset stained-light-latest "$old" -y || true; done

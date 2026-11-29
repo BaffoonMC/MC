@@ -1,0 +1,12 @@
+net.minecraft.world.entity.Display
+net.minecraft.world.entity.Display$TextDisplay
+net.minecraft.client.multiplayer.ClientLevel|public
+net.minecraft.world.level.Level|public
+net.minecraft.world.level.block.StainedGlassBlock
+net.minecraft.world.level.block.StainedGlassPaneBlock
+net.minecraft.world.level.block.state.BlockBehaviour$BlockStateBase|public
+net.minecraft.world.item.DyeColor
+net.minecraft.world.entity.EntityType|create|TEXT_DISPLAY
+net.minecraft.world.entity.Entity|setPos|discard|setId|RemovalReason|snapTo|moveTo
+net.minecraft.util.Brightness
+net.minecraft.client.Minecraft|public.*(level|player|getInstance|isPaused)

@@ -1,0 +1,13 @@
+{
+	"schemaVersion": 1,
+	"id": "stainedlight",
+	"version": "${version}",
+	"name": "Stained Light",
+	"description": "Sunlight that passes through stained glass casts its colour on the floor and walls behind it.",
+	"authors": ["BaffoonMC"],
+	"license": "MIT",
+	"environment": "client",
+	"entrypoints": { "client": ["stainedlight.StainedLight"] },
+	"mixins": ["stainedlight.mixins.json"],
+	"depends": { "fabricloader": ">=0.20.1", "minecraft": "~26.3", "java": ">=25", "fabric-api": "*" }
+}
