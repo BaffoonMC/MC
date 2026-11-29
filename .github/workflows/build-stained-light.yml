@@ -20,7 +20,7 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
       - run: chmod +x gradlew && ./gradlew build --no-daemon
       - name: API listing (signatures, for writing the mod against)
-        if: hashFiles('stained-light/apidump.txt') != ''
+        if: always() && hashFiles('stained-light/apidump.txt') != ''
         run: |
           for j in $(find ~/.gradle .gradle -name '*.jar' 2>/dev/null | grep -i minecraft); do unzip -Z1 "$j" 2>/dev/null | grep -q '^net/minecraft/world/entity/Display.class$' && JAR=$j && break; done
           echo "JAR=$JAR"
