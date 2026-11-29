@@ -1,0 +1,4 @@
+net.minecraft.client.gui.Gui|public
+net.minecraft.client.player.LocalPlayer|Message|message
+net.minecraft.world.entity.player.Player|Message|message
+net.minecraft.client.gui.Hud|public
