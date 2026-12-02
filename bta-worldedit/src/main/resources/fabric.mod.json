@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "id": "worldedit",
+  "version": "${version}",
+  "name": "WorldEdit for BTA",
+  "description": "WorldEdit-style building commands for Better than Adventure: //pos1, //pos2, //set, //replace, //walls, //sphere, //hsphere, //cyl, //hcyl and //undo.",
+  "authors": ["BaffoonMC"],
+  "contact": { "homepage": "", "sources": "" },
+  "environment": "*",
+  "entrypoints": {
+    "main": ["worldedit.WorldEditBta"]
+  },
+  "depends": {
+    "fabricloader": ">=${fabricloader}",
+    "halplibe": ">=${halplibe}",
+    "minecraft": "*",
+    "java": ">=${java}"
+  },
+  "suggests": { "modmenu": ">=${modmenu}" }
+}
