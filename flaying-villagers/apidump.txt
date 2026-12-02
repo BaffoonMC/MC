@@ -1,6 +1,5 @@
-LIST ^assets/minecraft/textures/entity/villager/type/|BlockElementRotation|FaceBakery|cuboid/
-B64 assets/minecraft/textures/entity/villager/type/plains.png
-CODE net.minecraft.client.resources.model.cuboid.FaceBakery (rotation|Axis|Quaternion|Matrix|rotat|invoke)
-CODE net.minecraft.client.renderer.block.model.FaceBakery (rotation|Axis|Quaternion|Matrix|rotat|invoke)
+CODE net.minecraft.client.resources.model.cuboid.CuboidRotation$SingleAxisRotation .
+CODE net.minecraft.client.resources.model.cuboid.CuboidRotation$EulerXYZRotation .
 net.minecraft.client.resources.model.cuboid.CuboidRotation
-net.minecraft.client.renderer.block.model.BlockElementRotation
+CODE net.minecraft.client.resources.model.cuboid.CuboidFace (getU|getV|shift|iadd|irem|iconst|Quadrant|lookupswitch|tableswitch|ireturn|freturn|fload|aload|iload)
+CODE net.minecraft.client.resources.model.cuboid.CuboidModelElement$Deserializer (ldc|String)
