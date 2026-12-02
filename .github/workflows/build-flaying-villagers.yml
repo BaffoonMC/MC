@@ -19,8 +19,9 @@ jobs:
           java-version: 25
       - uses: gradle/actions/setup-gradle@v4
       - run: chmod +x gradlew && ./gradlew build --no-daemon
+        id: build
       - name: API dump (only when apidump.txt exists)
-        if: hashFiles('flaying-villagers/apidump.txt') != ''
+        if: always() && hashFiles('flaying-villagers/apidump.txt') != ''
         run: |
           for j in $(find ~/.gradle .gradle -name '*.jar' 2>/dev/null | grep -i minecraft | xargs ls -S); do unzip -Z1 "$j" 2>/dev/null | grep -q '^net/minecraft/client/model/npc/VillagerModel.class$\|^net/minecraft/world/item/Item.class$' && JAR=$j && break; done
           echo "JAR=$JAR"

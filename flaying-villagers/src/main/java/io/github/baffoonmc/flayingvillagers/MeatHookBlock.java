@@ -1,5 +1,7 @@
 package io.github.baffoonmc.flayingvillagers;
 
+import java.util.List;
+
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.util.RandomSource;
@@ -29,34 +31,40 @@ import net.minecraft.world.phys.shapes.VoxelShape;
  *
  * <ul>
  *   <li>Right-click it with a Villager Carcass to hang the body upside down.</li>
- *   <li>Right-click the hung body with a Flaying Knife, one stage per cut:
- *       robe cut off (string, maybe an emerald), skin peeled (leather), fully flayed (leather),
- *       meat stripped (raw villager flesh) leaving a villager skeleton, then the skeleton
- *       taken down (bones and a Villager Skull), leaving the hook empty.</li>
+ *   <li>Right-click the hung body with a Flaying Knife to open the Butchery screen, where you choose
+ *       the next flaying cut or which organ to cut out.</li>
  *   <li>Right-click an un-cut body with an empty hand to take it back down, or a skeleton to take it apart.</li>
  * </ul>
+ *
+ * Stages: 0 = empty hook, 1 = whole body, 2 = robe cut off, 3 = half skinned, 4 = fully flayed, 5 = skeleton.
  */
 public class MeatHookBlock extends Block {
 	public static final int EMPTY = 0;
 	public static final int WHOLE = 1;
 	public static final int SKELETON = 5;
 
-	/** 0 = empty hook, 1 = whole body, 2 = robe cut off, 3 = half skinned, 4 = fully flayed, 5 = skeleton. */
 	public static final IntegerProperty STAGE = IntegerProperty.create("stage", EMPTY, SKELETON);
 
 	private static final VoxelShape SHAPE_EMPTY = Block.box(6.0, 3.0, 6.0, 10.0, 16.0, 10.0);
 	private static final VoxelShape SHAPE_HUNG = Block.box(3.0, 0.0, 3.0, 13.0, 16.0, 13.0);
 
+	private static final List<Item> STOMACH_CONTENTS = List.of(
+			Items.WHEAT, Items.BREAD, Items.CARROT, Items.POTATO, Items.BEETROOT, Items.APPLE);
+
 	public MeatHookBlock(Properties properties) {
 		super(properties);
-		this.registerDefaultState(this.stateDefinition.any()
+		this.registerDefaultState(clearOrgans(this.stateDefinition.any()
 				.setValue(BlockStateProperties.HORIZONTAL_FACING, Direction.SOUTH)
-				.setValue(STAGE, 0));
+				.setValue(STAGE, EMPTY)));
 	}
 
 	@Override
 	protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
 		builder.add(BlockStateProperties.HORIZONTAL_FACING, STAGE);
+
+		for (Organ organ : Organ.values()) {
+			builder.add(organ.removed());
+		}
 	}
 
 	@Override
@@ -72,7 +80,7 @@ public class MeatHookBlock extends Block {
 
 	@Override
 	protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
-		return state.getValue(STAGE) == 0 ? SHAPE_EMPTY : SHAPE_HUNG;
+		return state.getValue(STAGE) == EMPTY ? SHAPE_EMPTY : SHAPE_HUNG;
 	}
 
 	@Override
@@ -85,12 +93,12 @@ public class MeatHookBlock extends Block {
 		int stage = state.getValue(STAGE);
 
 		// Hang a body on an empty hook.
-		if (stage == 0 && stack.is(FlayingVillagers.VILLAGER_CARCASS_ITEM)) {
+		if (stage == EMPTY && stack.is(FlayingVillagers.VILLAGER_CARCASS_ITEM)) {
 			if (!level.isClientSide()) {
 				// The body faces the player who hangs it.
-				level.setBlock(pos, state
-						.setValue(STAGE, 1)
-						.setValue(BlockStateProperties.HORIZONTAL_FACING, player.getDirection().getOpposite()), Block.UPDATE_ALL);
+				level.setBlock(pos, clearOrgans(state
+						.setValue(STAGE, WHOLE)
+						.setValue(BlockStateProperties.HORIZONTAL_FACING, player.getDirection().getOpposite())), Block.UPDATE_ALL);
 				level.levelEvent(VillagerCarcassBlock.BREAK_PARTICLES_EVENT, pos, Block.getId(Blocks.BROWN_MUSHROOM_BLOCK.defaultBlockState()));
 				stack.consume(1, player);
 			}
@@ -98,11 +106,10 @@ public class MeatHookBlock extends Block {
 			return InteractionResult.SUCCESS;
 		}
 
-		// Flay a hung body.
-		if (stage > 0 && stack.is(FlayingVillagers.BUTCHERING_TOOLS)) {
+		// Open the Butchery screen to choose what to cut.
+		if (stage != EMPTY && stack.is(FlayingVillagers.BUTCHERING_TOOLS)) {
 			if (!level.isClientSide()) {
-				cut(state, level, pos, stage);
-				stack.hurtAndBreak(1, player, hand);
+				player.openMenu(new ButcheryMenuProvider(pos));
 			}
 
 			return InteractionResult.SUCCESS;
@@ -118,7 +125,7 @@ public class MeatHookBlock extends Block {
 
 		if (stage == SKELETON) {
 			if (!level.isClientSide()) {
-				cut(state, level, pos, stage);
+				flay(state, level, pos, player);
 			}
 
 			return InteractionResult.SUCCESS;
@@ -129,52 +136,101 @@ public class MeatHookBlock extends Block {
 		}
 
 		if (!level.isClientSide()) {
-			ItemStack body = new ItemStack(FlayingVillagers.VILLAGER_CARCASS_ITEM);
-
-			if (!player.addItem(body)) {
-				Block.popResource(level, pos.below(), body);
-			}
-
-			level.setBlock(pos, state.setValue(STAGE, EMPTY), Block.UPDATE_ALL);
+			give(player, level, pos, new ItemStack(FlayingVillagers.VILLAGER_CARCASS_ITEM));
+			level.setBlock(pos, clearOrgans(state.setValue(STAGE, EMPTY)), Block.UPDATE_ALL);
 		}
 
 		return InteractionResult.SUCCESS;
 	}
 
-	private static void cut(BlockState state, Level level, BlockPos pos, int stage) {
+	// ---- Butchery actions (called from the Butchery screen on the server) ----
+
+	/** Whether this organ can be cut out right now. */
+	public static boolean canExtract(BlockState state, Organ organ) {
+		int stage = state.getValue(STAGE);
+		return stage >= organ.minStage() && stage <= Organ.LAST_STAGE && !state.getValue(organ.removed());
+	}
+
+	/** Make the next flaying cut. Returns false if there is nothing to cut. */
+	public static boolean flay(BlockState state, Level level, BlockPos pos, Player player) {
+		int stage = state.getValue(STAGE);
+
+		if (stage == EMPTY) {
+			return false;
+		}
+
 		RandomSource random = level.getRandom();
-		BlockPos dropAt = pos.below();
+		BlockPos below = pos.below();
 
 		if (stage == SKELETON) {
 			// Bony clatter instead of the squishy sound.
-			level.levelEvent(VillagerCarcassBlock.BREAK_PARTICLES_EVENT, dropAt, Block.getId(Blocks.BONE_BLOCK.defaultBlockState()));
+			level.levelEvent(VillagerCarcassBlock.BREAK_PARTICLES_EVENT, below, Block.getId(Blocks.BONE_BLOCK.defaultBlockState()));
 		} else {
-			// Red, squishy particles and sound on the body.
-			level.levelEvent(VillagerCarcassBlock.BREAK_PARTICLES_EVENT, dropAt, Block.getId(Blocks.NETHER_WART_BLOCK.defaultBlockState()));
-			level.levelEvent(VillagerCarcassBlock.BREAK_PARTICLES_EVENT, pos, Block.getId(Blocks.NETHER_WART_BLOCK.defaultBlockState()));
+			squish(level, pos);
 		}
 
 		switch (stage) {
 			case 1 -> { // cut the robe off
-				drop(level, dropAt, Items.STRING, 1 + random.nextInt(2));
+				give(player, level, pos, new ItemStack(Items.STRING, 1 + random.nextInt(2)));
 				if (random.nextFloat() < 0.5F) {
-					drop(level, dropAt, Items.EMERALD, 1);
+					give(player, level, pos, new ItemStack(Items.EMERALD));
 				}
 			}
-			case 2 -> drop(level, dropAt, Items.LEATHER, 1 + random.nextInt(2));                    // peel the skin
-			case 3 -> drop(level, dropAt, Items.LEATHER, 1);                                        // finish skinning
-			case 4 -> drop(level, dropAt, FlayingVillagers.RAW_VILLAGER_FLESH, 3 + random.nextInt(3)); // strip the meat
-			default -> {                                                                            // take the skeleton down
-				drop(level, dropAt, Items.BONE, 3 + random.nextInt(3));
-				drop(level, dropAt, FlayingVillagers.VILLAGER_SKULL_ITEM, 1);
+			case 2 -> give(player, level, pos, new ItemStack(Items.LEATHER, 1 + random.nextInt(2)));                    // peel the skin
+			case 3 -> give(player, level, pos, new ItemStack(Items.LEATHER));                                          // finish skinning
+			case 4 -> give(player, level, pos, new ItemStack(FlayingVillagers.RAW_VILLAGER_FLESH, 3 + random.nextInt(3))); // strip the meat
+			default -> {                                                                                              // take the skeleton down
+				give(player, level, pos, new ItemStack(Items.BONE, 3 + random.nextInt(3)));
+				give(player, level, pos, new ItemStack(FlayingVillagers.VILLAGER_SKULL_ITEM));
 			}
 		}
 
-		int next = stage >= SKELETON ? EMPTY : stage + 1;
-		level.setBlock(pos, state.setValue(STAGE, next), Block.UPDATE_ALL);
+		BlockState next = stage >= SKELETON ? clearOrgans(state.setValue(STAGE, EMPTY)) : state.setValue(STAGE, stage + 1);
+		level.setBlock(pos, next, Block.UPDATE_ALL);
+		return true;
 	}
 
-	private static void drop(Level level, BlockPos pos, Item item, int count) {
-		Block.popResource(level, pos, new ItemStack(item, count));
+	/** Cut out one organ. Returns false if it can't be reached or is already gone. */
+	public static boolean extract(BlockState state, Level level, BlockPos pos, Player player, Organ organ) {
+		if (!canExtract(state, organ)) {
+			return false;
+		}
+
+		squish(level, pos);
+		give(player, level, pos, new ItemStack(organ.item(), organ.count()));
+
+		if (organ == Organ.STOMACH) {
+			// Whatever the villager last ate.
+			RandomSource random = level.getRandom();
+			give(player, level, pos, new ItemStack(STOMACH_CONTENTS.get(random.nextInt(STOMACH_CONTENTS.size())), 1 + random.nextInt(2)));
+
+			if (random.nextFloat() < 0.15F) {
+				give(player, level, pos, new ItemStack(Items.EMERALD)); // a swallowed emerald
+			}
+		}
+
+		level.setBlock(pos, state.setValue(organ.removed(), true), Block.UPDATE_ALL);
+		return true;
+	}
+
+	private static BlockState clearOrgans(BlockState state) {
+		for (Organ organ : Organ.values()) {
+			state = state.setValue(organ.removed(), false);
+		}
+
+		return state;
+	}
+
+	private static void squish(Level level, BlockPos pos) {
+		// Red, squishy particles and sound on the body.
+		level.levelEvent(VillagerCarcassBlock.BREAK_PARTICLES_EVENT, pos.below(), Block.getId(Blocks.NETHER_WART_BLOCK.defaultBlockState()));
+		level.levelEvent(VillagerCarcassBlock.BREAK_PARTICLES_EVENT, pos, Block.getId(Blocks.NETHER_WART_BLOCK.defaultBlockState()));
+	}
+
+	/** Put the item in the player's inventory, or drop it under the body if it's full. */
+	private static void give(Player player, Level level, BlockPos pos, ItemStack stack) {
+		if (player == null || !player.addItem(stack)) {
+			Block.popResource(level, pos.below(), stack);
+		}
 	}
 }

@@ -3,12 +3,19 @@
 	"id": "flaying_villagers",
 	"version": "${version}",
 	"name": "Flaying Villagers",
-	"description": "Villagers leave a carcass when they die. Butcher it with a sword to get the loot before it rots away.",
-	"authors": ["Lirdi Ramku"],
+	"description": "Villager butchery: hang bodies on meat hooks, flay them with a Flaying Knife, cut out organs in the Butchery screen.",
+	"authors": [
+		"Lirdi Ramku"
+	],
 	"license": "CC0-1.0",
 	"environment": "*",
 	"entrypoints": {
-		"main": ["io.github.baffoonmc.flayingvillagers.FlayingVillagers"]
+		"main": [
+			"io.github.baffoonmc.flayingvillagers.FlayingVillagers"
+		],
+		"client": [
+			"io.github.baffoonmc.flayingvillagers.client.FlayingVillagersClient"
+		]
 	},
 	"depends": {
 		"fabricloader": ">=0.20.1",

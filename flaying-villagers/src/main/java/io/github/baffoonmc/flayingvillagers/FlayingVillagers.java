@@ -14,6 +14,7 @@ import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.food.FoodProperties;
+import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.CreativeModeTabs;
 import net.minecraft.world.item.Item;
@@ -26,6 +27,7 @@ import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.creativetab.v1.CreativeModeTabEvents;
 import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
+import net.fabricmc.fabric.api.menu.v1.ExtendedMenuType;
 
 public final class FlayingVillagers implements ModInitializer {
 	public static final String MOD_ID = "flaying_villagers";
@@ -78,6 +80,24 @@ public final class FlayingVillagers implements ModInitializer {
 	public static final Item COOKED_VILLAGER_FLESH = registerItem("cooked_villager_flesh",
 			props -> new Item(props.food(new FoodProperties.Builder().nutrition(8).saturationModifier(0.8F).build())));
 
+	// ---- Organs (cut out in the Butchery screen) ----
+
+	public static final Item VILLAGER_EYE = registerItem("villager_eye", Item::new);
+	public static final Item VILLAGER_BRAIN = registerItem("villager_brain", props -> new Item(props.food(food(2, 0.3F))));
+	public static final Item VILLAGER_HEART = registerItem("villager_heart", props -> new Item(props.food(food(4, 0.4F))));
+	public static final Item VILLAGER_LUNGS = registerItem("villager_lungs", props -> new Item(props.food(food(2, 0.2F))));
+	public static final Item VILLAGER_LIVER = registerItem("villager_liver", props -> new Item(props.food(food(3, 0.4F))));
+	public static final Item VILLAGER_STOMACH = registerItem("villager_stomach", Item::new);
+
+	// ---- Butchery screen ----
+
+	public static final MenuType<ButcheryMenu> BUTCHERY_MENU = Registry.register(BuiltInRegistries.MENU, id("butchery"),
+			new ExtendedMenuType<>(ButcheryMenu::new, BlockPos.STREAM_CODEC.cast()));
+
+	private static FoodProperties food(int nutrition, float saturation) {
+		return new FoodProperties.Builder().nutrition(nutrition).saturationModifier(saturation).build();
+	}
+
 	public static Identifier id(String path) {
 		return Identifier.fromNamespaceAndPath(MOD_ID, path);
 	}
@@ -107,6 +127,11 @@ public final class FlayingVillagers implements ModInitializer {
 		CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.FOOD_AND_DRINKS).register(output -> {
 			output.accept(RAW_VILLAGER_FLESH);
 			output.accept(COOKED_VILLAGER_FLESH);
+		});
+		CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.INGREDIENTS).register(output -> {
+			for (Organ organ : Organ.values()) {
+				output.accept(organ.item());
+			}
 		});
 	}
 
