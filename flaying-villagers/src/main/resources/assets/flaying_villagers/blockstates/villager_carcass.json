@@ -1,63 +1,63 @@
 {
   "variants": {
     "cuts=0,facing=north": {
-      "model": "flaying_villagers:block/villager_carcass"
+      "model": "flaying_villagers:block/villager_carcass_0"
     },
     "cuts=1,facing=north": {
-      "model": "flaying_villagers:block/villager_carcass"
+      "model": "flaying_villagers:block/villager_carcass_1"
     },
     "cuts=2,facing=north": {
-      "model": "flaying_villagers:block/villager_carcass_flayed"
+      "model": "flaying_villagers:block/villager_carcass_2"
     },
     "cuts=3,facing=north": {
-      "model": "flaying_villagers:block/villager_carcass_flayed"
+      "model": "flaying_villagers:block/villager_carcass_3"
     },
     "cuts=0,facing=east": {
-      "model": "flaying_villagers:block/villager_carcass",
+      "model": "flaying_villagers:block/villager_carcass_0",
       "y": 90
     },
     "cuts=1,facing=east": {
-      "model": "flaying_villagers:block/villager_carcass",
+      "model": "flaying_villagers:block/villager_carcass_1",
       "y": 90
     },
     "cuts=2,facing=east": {
-      "model": "flaying_villagers:block/villager_carcass_flayed",
+      "model": "flaying_villagers:block/villager_carcass_2",
       "y": 90
     },
     "cuts=3,facing=east": {
-      "model": "flaying_villagers:block/villager_carcass_flayed",
+      "model": "flaying_villagers:block/villager_carcass_3",
       "y": 90
     },
     "cuts=0,facing=south": {
-      "model": "flaying_villagers:block/villager_carcass",
+      "model": "flaying_villagers:block/villager_carcass_0",
       "y": 180
     },
     "cuts=1,facing=south": {
-      "model": "flaying_villagers:block/villager_carcass",
+      "model": "flaying_villagers:block/villager_carcass_1",
       "y": 180
     },
     "cuts=2,facing=south": {
-      "model": "flaying_villagers:block/villager_carcass_flayed",
+      "model": "flaying_villagers:block/villager_carcass_2",
       "y": 180
     },
     "cuts=3,facing=south": {
-      "model": "flaying_villagers:block/villager_carcass_flayed",
+      "model": "flaying_villagers:block/villager_carcass_3",
       "y": 180
     },
     "cuts=0,facing=west": {
-      "model": "flaying_villagers:block/villager_carcass",
+      "model": "flaying_villagers:block/villager_carcass_0",
       "y": 270
     },
     "cuts=1,facing=west": {
-      "model": "flaying_villagers:block/villager_carcass",
+      "model": "flaying_villagers:block/villager_carcass_1",
       "y": 270
     },
     "cuts=2,facing=west": {
-      "model": "flaying_villagers:block/villager_carcass_flayed",
+      "model": "flaying_villagers:block/villager_carcass_2",
       "y": 270
     },
     "cuts=3,facing=west": {
-      "model": "flaying_villagers:block/villager_carcass_flayed",
+      "model": "flaying_villagers:block/villager_carcass_3",
       "y": 270
     }
   }
