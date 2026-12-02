@@ -273,7 +273,7 @@ public class WeCommands implements CommandManager.CommandRegistry {
 	private static int place(World w, int x, int y, int z, int id, int meta, ArrayList<int[]> undo) {
 		if (undo.size() >= MAX_BLOCKS) return 0;
 		int oldId = w.getBlockId(x, y, z);
-		int oldMeta = w.getBlockData(x, y, z);
+		int oldMeta = w.getBlockMetadata(x, y, z);
 		if (oldId == id && oldMeta == meta) return 0;
 		undo.add(new int[]{ x, y, z, oldId, oldMeta });
 		w.setBlockAndMetadataWithNotify(x, y, z, id, meta);
