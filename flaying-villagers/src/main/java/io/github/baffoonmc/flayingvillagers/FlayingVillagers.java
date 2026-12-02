@@ -1,7 +1,6 @@
 package io.github.baffoonmc.flayingvillagers;
 
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.Direction;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
@@ -75,16 +74,19 @@ public final class FlayingVillagers implements ModInitializer {
 		level.scheduleTick(pos, VILLAGER_CARCASS, DECAY_TICKS);
 	}
 
-	/** Finds a free spot with solid ground under it at, just below, or just above where the mob died. */
+	/**
+	 * Finds a free spot with something under it near where the mob died. Works on paths, farmland,
+	 * slabs, stairs, carpet, snow and grass, and drops down a few blocks if it died in mid-air.
+	 */
 	private static BlockPos findSpot(ServerLevel level, BlockPos start) {
-		BlockPos[] candidates = {start, start.below(), start.above()};
+		BlockPos[] candidates = {start, start.above(), start.below(), start.below(2), start.below(3)};
 
 		for (BlockPos pos : candidates) {
 			BlockPos below = pos.below();
 
 			if (level.getBlockState(pos).canBeReplaced()
 					&& level.getFluidState(pos).isEmpty()
-					&& level.getBlockState(below).isFaceSturdy(level, below, Direction.UP)) {
+					&& !level.getBlockState(below).canBeReplaced()) {
 				return pos;
 			}
 		}
