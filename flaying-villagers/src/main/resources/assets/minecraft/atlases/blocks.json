@@ -3,6 +3,10 @@
   {
    "type": "minecraft:single",
    "resource": "minecraft:entity/villager/villager"
+  },
+  {
+   "type": "minecraft:single",
+   "resource": "minecraft:entity/villager/type/plains"
   }
  ]
 }

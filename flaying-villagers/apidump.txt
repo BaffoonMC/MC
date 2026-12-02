@@ -1,5 +1,0 @@
-CODE net.minecraft.client.resources.model.cuboid.CuboidRotation$SingleAxisRotation .
-CODE net.minecraft.client.resources.model.cuboid.CuboidRotation$EulerXYZRotation .
-net.minecraft.client.resources.model.cuboid.CuboidRotation
-CODE net.minecraft.client.resources.model.cuboid.CuboidFace (getU|getV|shift|iadd|irem|iconst|Quadrant|lookupswitch|tableswitch|ireturn|freturn|fload|aload|iload)
-CODE net.minecraft.client.resources.model.cuboid.CuboidModelElement$Deserializer (ldc|String)
