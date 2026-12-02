@@ -1,9 +1,8 @@
 {
-  "sources": [
-    {
-      "type": "minecraft:directory",
-      "source": "entity/villager",
-      "prefix": "entity/villager/"
-    }
-  ]
+ "sources": [
+  {
+   "type": "minecraft:single",
+   "resource": "minecraft:entity/villager/villager"
+  }
+ ]
 }

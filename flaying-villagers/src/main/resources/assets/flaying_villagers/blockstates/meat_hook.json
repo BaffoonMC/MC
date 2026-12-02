@@ -1,0 +1,79 @@
+{
+ "variants": {
+  "facing=south,stage=0": {
+   "model": "flaying_villagers:block/meat_hook_empty"
+  },
+  "facing=south,stage=1": {
+   "model": "flaying_villagers:block/meat_hook_1"
+  },
+  "facing=south,stage=2": {
+   "model": "flaying_villagers:block/meat_hook_2"
+  },
+  "facing=south,stage=3": {
+   "model": "flaying_villagers:block/meat_hook_3"
+  },
+  "facing=south,stage=4": {
+   "model": "flaying_villagers:block/meat_hook_4"
+  },
+  "facing=west,stage=0": {
+   "model": "flaying_villagers:block/meat_hook_empty",
+   "y": 90
+  },
+  "facing=west,stage=1": {
+   "model": "flaying_villagers:block/meat_hook_1",
+   "y": 90
+  },
+  "facing=west,stage=2": {
+   "model": "flaying_villagers:block/meat_hook_2",
+   "y": 90
+  },
+  "facing=west,stage=3": {
+   "model": "flaying_villagers:block/meat_hook_3",
+   "y": 90
+  },
+  "facing=west,stage=4": {
+   "model": "flaying_villagers:block/meat_hook_4",
+   "y": 90
+  },
+  "facing=north,stage=0": {
+   "model": "flaying_villagers:block/meat_hook_empty",
+   "y": 180
+  },
+  "facing=north,stage=1": {
+   "model": "flaying_villagers:block/meat_hook_1",
+   "y": 180
+  },
+  "facing=north,stage=2": {
+   "model": "flaying_villagers:block/meat_hook_2",
+   "y": 180
+  },
+  "facing=north,stage=3": {
+   "model": "flaying_villagers:block/meat_hook_3",
+   "y": 180
+  },
+  "facing=north,stage=4": {
+   "model": "flaying_villagers:block/meat_hook_4",
+   "y": 180
+  },
+  "facing=east,stage=0": {
+   "model": "flaying_villagers:block/meat_hook_empty",
+   "y": 270
+  },
+  "facing=east,stage=1": {
+   "model": "flaying_villagers:block/meat_hook_1",
+   "y": 270
+  },
+  "facing=east,stage=2": {
+   "model": "flaying_villagers:block/meat_hook_2",
+   "y": 270
+  },
+  "facing=east,stage=3": {
+   "model": "flaying_villagers:block/meat_hook_3",
+   "y": 270
+  },
+  "facing=east,stage=4": {
+   "model": "flaying_villagers:block/meat_hook_4",
+   "y": 270
+  }
+ }
+}

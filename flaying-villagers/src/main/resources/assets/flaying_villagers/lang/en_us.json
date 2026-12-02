@@ -1,3 +1,6 @@
 {
-  "block.flaying_villagers.villager_carcass": "Villager Carcass"
+ "block.flaying_villagers.villager_carcass": "Villager Carcass",
+ "block.flaying_villagers.meat_hook": "Meat Hook",
+ "item.flaying_villagers.raw_villager_flesh": "Raw Villager Flesh",
+ "item.flaying_villagers.cooked_villager_flesh": "Cooked Villager Flesh"
 }

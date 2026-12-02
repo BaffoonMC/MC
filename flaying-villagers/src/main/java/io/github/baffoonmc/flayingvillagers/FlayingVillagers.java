@@ -1,5 +1,7 @@
 package io.github.baffoonmc.flayingvillagers;
 
+import java.util.function.Function;
+
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -11,6 +13,9 @@ import net.minecraft.tags.TagKey;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.food.FoodProperties;
+import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.CreativeModeTabs;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockBehaviour;
@@ -18,38 +23,74 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 
 import net.fabricmc.api.ModInitializer;
+import net.fabricmc.fabric.api.creativetab.v1.CreativeModeTabEvents;
 import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
 
 public final class FlayingVillagers implements ModInitializer {
 	public static final String MOD_ID = "flaying_villagers";
 
-	/** How long a carcass lasts before it rots away: 6000 ticks = 5 minutes. */
-	public static final int DECAY_TICKS = 6000;
+	/** A body left on the ground after death rots away after this long: 12000 ticks = 10 minutes. */
+	public static final int DECAY_TICKS = 12000;
 
-	/** Mobs that leave a carcass (villagers and wandering traders by default; editable with a data pack). */
+	/** Mobs that leave a body (villagers and wandering traders by default; editable with a data pack). */
 	public static final TagKey<EntityType<?>> FLAYABLE = TagKey.create(Registries.ENTITY_TYPE, id("flayable"));
 
-	/** Items that can butcher a carcass (all swords by default; editable with a data pack). */
+	/** Items that can flay a hung body (swords and axes by default; editable with a data pack). */
 	public static final TagKey<Item> BUTCHERING_TOOLS = TagKey.create(Registries.ITEM, id("butchering_tools"));
 
-	public static final ResourceKey<Block> VILLAGER_CARCASS_KEY = ResourceKey.create(Registries.BLOCK, id("villager_carcass"));
+	// ---- Blocks ----
 
-	public static final Block VILLAGER_CARCASS = Registry.register(
-			BuiltInRegistries.BLOCK,
-			VILLAGER_CARCASS_KEY,
-			new VillagerCarcassBlock(BlockBehaviour.Properties.of()
-					.setId(VILLAGER_CARCASS_KEY)
-					// Can't be mined in survival: the only way to get the loot is butchering it with a sword.
+	public static final Block VILLAGER_CARCASS = registerBlock("villager_carcass", VillagerCarcassBlock::new,
+			BlockBehaviour.Properties.of()
+					// Can't be mined: pick it up with your hand instead.
 					.strength(-1.0F, 3600000.0F)
-					.noOcclusion()));
+					.noOcclusion());
+
+	public static final Block MEAT_HOOK = registerBlock("meat_hook", MeatHookBlock::new,
+			BlockBehaviour.Properties.of()
+					.strength(1.5F, 6.0F)
+					.noOcclusion());
+
+	// ---- Items ----
+
+	public static final Item VILLAGER_CARCASS_ITEM = registerItem("villager_carcass",
+			props -> new BlockItem(VILLAGER_CARCASS, props.stacksTo(1).useBlockDescriptionPrefix()));
+
+	public static final Item MEAT_HOOK_ITEM = registerItem("meat_hook",
+			props -> new BlockItem(MEAT_HOOK, props.useBlockDescriptionPrefix()));
+
+	public static final Item RAW_VILLAGER_FLESH = registerItem("raw_villager_flesh",
+			props -> new Item(props.food(new FoodProperties.Builder().nutrition(3).saturationModifier(0.3F).build())));
+
+	public static final Item COOKED_VILLAGER_FLESH = registerItem("cooked_villager_flesh",
+			props -> new Item(props.food(new FoodProperties.Builder().nutrition(8).saturationModifier(0.8F).build())));
 
 	public static Identifier id(String path) {
 		return Identifier.fromNamespaceAndPath(MOD_ID, path);
 	}
 
+	private static Block registerBlock(String name, Function<BlockBehaviour.Properties, Block> factory, BlockBehaviour.Properties props) {
+		ResourceKey<Block> key = ResourceKey.create(Registries.BLOCK, id(name));
+		return Registry.register(BuiltInRegistries.BLOCK, key, factory.apply(props.setId(key)));
+	}
+
+	private static Item registerItem(String name, Function<Item.Properties, Item> factory) {
+		ResourceKey<Item> key = ResourceKey.create(Registries.ITEM, id(name));
+		return Registry.register(BuiltInRegistries.ITEM, key, factory.apply(new Item.Properties().setId(key)));
+	}
+
 	@Override
 	public void onInitialize() {
 		ServerLivingEntityEvents.AFTER_DEATH.register(FlayingVillagers::onDeath);
+
+		CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.FUNCTIONAL_BLOCKS).register(output -> {
+			output.accept(MEAT_HOOK_ITEM);
+			output.accept(VILLAGER_CARCASS_ITEM);
+		});
+		CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.FOOD_AND_DRINKS).register(output -> {
+			output.accept(RAW_VILLAGER_FLESH);
+			output.accept(COOKED_VILLAGER_FLESH);
+		});
 	}
 
 	private static void onDeath(LivingEntity entity, DamageSource source) {
@@ -67,10 +108,10 @@ public final class FlayingVillagers implements ModInitializer {
 			return;
 		}
 
-		BlockState carcass = VILLAGER_CARCASS.defaultBlockState()
+		BlockState body = VILLAGER_CARCASS.defaultBlockState()
 				.setValue(BlockStateProperties.HORIZONTAL_FACING, entity.getDirection());
 
-		level.setBlock(pos, carcass, Block.UPDATE_ALL);
+		level.setBlock(pos, body, Block.UPDATE_ALL);
 		level.scheduleTick(pos, VILLAGER_CARCASS, DECAY_TICKS);
 	}
 

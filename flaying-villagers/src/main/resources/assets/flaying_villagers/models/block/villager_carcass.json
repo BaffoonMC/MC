@@ -3,36 +3,9 @@
  "ambientocclusion": false,
  "textures": {
   "base": "minecraft:entity/villager/villager",
-  "particle": "minecraft:entity/villager/villager",
-  "blood": "flaying_villagers:block/carcass_blood",
-  "pelt": "flaying_villagers:block/carcass_pelt",
-  "overlay": "flaying_villagers:block/flay_overlay_1"
+  "particle": "minecraft:entity/villager/villager"
  },
  "elements": [
-  {
-   "name": "pool",
-   "from": [
-    0,
-    0,
-    -6
-   ],
-   "to": [
-    16,
-    0.1,
-    18
-   ],
-   "faces": {
-    "up": {
-     "uv": [
-      0,
-      0,
-      16,
-      16
-     ],
-     "texture": "#blood"
-    }
-   }
-  },
   {
    "name": "head",
    "from": [
@@ -403,45 +376,45 @@
    "faces": {
     "up": {
      "uv": [
-      2.0,
-      6.5,
       1.0,
+      6.5,
+      2.0,
       9.5
      ],
      "texture": "#base"
     },
     "down": {
      "uv": [
-      3.0,
-      9.5,
       4.0,
+      9.5,
+      3.0,
       6.5
      ],
      "texture": "#base"
     },
     "north": {
      "uv": [
-      1.0,
-      6.5,
       2.0,
+      6.5,
+      1.0,
       5.5
      ],
      "texture": "#base"
     },
     "south": {
      "uv": [
-      3.0,
-      6.5,
       2.0,
+      6.5,
+      3.0,
       5.5
      ],
      "texture": "#base"
     },
     "west": {
      "uv": [
-      2.0,
+      1.0,
       9.5,
-      3.0,
+      0.0,
       6.5
      ],
      "texture": "#base",
@@ -449,9 +422,9 @@
     },
     "east": {
      "uv": [
-      1.0,
+      2.0,
       6.5,
-      0.0,
+      3.0,
       9.5
      ],
      "texture": "#base",
@@ -460,7 +433,7 @@
    }
   },
   {
-   "name": "arm_side_r",
+   "name": "arm_r",
    "from": [
     0.0,
     3.0,
@@ -531,16 +504,16 @@
    },
    "rotation": {
     "origin": [
-     8,
-     5,
-     4
+     8.0,
+     5.0,
+     4.0
     ],
     "axis": "x",
     "angle": -45
    }
   },
   {
-   "name": "arm_side_l",
+   "name": "arm_l",
    "from": [
     12.0,
     3.0,
@@ -554,45 +527,45 @@
    "faces": {
     "up": {
      "uv": [
-      13.0,
-      6.5,
       12.0,
+      6.5,
+      13.0,
       8.5
      ],
      "texture": "#base"
     },
     "down": {
      "uv": [
-      14.0,
-      8.5,
       15.0,
+      8.5,
+      14.0,
       6.5
      ],
      "texture": "#base"
     },
     "north": {
      "uv": [
-      12.0,
-      6.5,
       13.0,
+      6.5,
+      12.0,
       5.5
      ],
      "texture": "#base"
     },
     "south": {
      "uv": [
-      14.0,
-      6.5,
       13.0,
+      6.5,
+      14.0,
       5.5
      ],
      "texture": "#base"
     },
     "west": {
      "uv": [
-      13.0,
+      12.0,
       8.5,
-      14.0,
+      11.0,
       6.5
      ],
      "texture": "#base",
@@ -600,9 +573,9 @@
     },
     "east": {
      "uv": [
-      12.0,
+      13.0,
       6.5,
-      11.0,
+      14.0,
       8.5
      ],
      "texture": "#base",
@@ -611,9 +584,9 @@
    },
    "rotation": {
     "origin": [
-     8,
-     5,
-     4
+     8.0,
+     5.0,
+     4.0
     ],
     "axis": "x",
     "angle": -45
@@ -691,211 +664,9 @@
    },
    "rotation": {
     "origin": [
-     8,
-     5,
-     4
-    ],
-    "axis": "x",
-    "angle": -45
-   }
-  },
-  {
-   "name": "head",
-   "from": [
-    3.96,
-    -0.04,
-    -9.04
-   ],
-   "to": [
-    12.04,
-    8.04,
-    1.04
-   ],
-   "faces": {}
-  },
-  {
-   "name": "nose",
-   "from": [
-    6.96,
-    7.96,
-    -2.04
-   ],
-   "to": [
-    9.04,
-    10.04,
-    2.04
-   ],
-   "faces": {}
-  },
-  {
-   "name": "body",
-   "from": [
-    3.96,
-    0.96,
-    0.96
-   ],
-   "to": [
-    12.04,
-    7.04,
-    13.04
-   ],
-   "faces": {}
-  },
-  {
-   "name": "jacket",
-   "from": [
-    3.46,
-    0.46,
-    0.46
-   ],
-   "to": [
-    12.54,
-    7.54,
-    21.54
-   ],
-   "faces": {
-    "up": {
-     "uv": [
-      1.5,
-      11.0,
-      3.5,
-      16.0
-     ],
-     "texture": "#overlay"
-    },
-    "down": {
-     "uv": [
-      7.0,
-      16.0,
-      5.0,
-      11.0
-     ],
-     "texture": "#overlay"
-    },
-    "west": {
-     "uv": [
-      1.5,
-      16.0,
-      0.0,
-      11.0
-     ],
-     "texture": "#overlay",
-     "rotation": 90
-    },
-    "east": {
-     "uv": [
-      3.5,
-      11.0,
-      5.0,
-      16.0
-     ],
-     "texture": "#overlay",
-     "rotation": 90
-    }
-   }
-  },
-  {
-   "name": "leg_r",
-   "from": [
-    3.96,
-    1.96,
-    12.96
-   ],
-   "to": [
-    8.04,
-    6.04,
-    25.04
-   ],
-   "faces": {}
-  },
-  {
-   "name": "leg_l",
-   "from": [
-    7.96,
-    1.96,
-    12.96
-   ],
-   "to": [
-    12.04,
-    6.04,
-    25.04
-   ],
-   "faces": {}
-  },
-  {
-   "name": "arm_side_r",
-   "from": [
-    -0.04,
-    2.96,
-    1.96
-   ],
-   "to": [
-    4.04,
-    7.04,
-    10.04
-   ],
-   "faces": {},
-   "rotation": {
-    "origin": [
-     8,
-     5,
-     4
-    ],
-    "axis": "x",
-    "angle": -45
-   }
-  },
-  {
-   "name": "arm_side_l",
-   "from": [
-    11.96,
-    2.96,
-    1.96
-   ],
-   "to": [
-    16.04,
-    7.04,
-    10.04
-   ],
-   "faces": {},
-   "rotation": {
-    "origin": [
-     8,
-     5,
-     4
-    ],
-    "axis": "x",
-    "angle": -45
-   }
-  },
-  {
-   "name": "arms",
-   "from": [
-    3.96,
-    2.96,
-    5.96
-   ],
-   "to": [
-    12.04,
-    7.04,
-    10.04
-   ],
-   "faces": {
-    "up": {
-     "uv": [
-      11.0,
-      10.5,
-      13.0,
-      11.5
-     ],
-     "texture": "#overlay"
-    }
-   },
-   "rotation": {
-    "origin": [
-     8,
-     5,
-     4
+     8.0,
+     5.0,
+     4.0
     ],
     "axis": "x",
     "angle": -45

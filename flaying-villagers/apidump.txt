@@ -1,26 +1,6 @@
-net.minecraft.world.item.Item$Properties
-net.minecraft.world.food.FoodProperties
-net.minecraft.world.food.FoodProperties$Builder
-net.minecraft.world.food.Foods (PORKCHOP|COOKED_PORKCHOP|ROTTEN|BEEF)
-net.minecraft.world.item.BlockItem public
-net.minecraft.world.level.block.state.BlockBehaviour (useWithoutItem|useItemOn|canSurvive|getStateForPlacement|getShape|getCollisionShape|tick|updateShape|animateTick|getDrops)
-net.minecraft.world.level.block.Block (popResource|getStateForPlacement|dropResources|UPDATE_ALL|registerDefaultState)
-net.minecraft.world.entity.player.Inventory (boolean add|placeItemBackInInventory)
-net.minecraft.world.entity.player.Player (isCreative|addItem|getAbilities|drop\()
-net.minecraft.world.item.ItemStack (consume|shrink|boolean is\(|hurtAndBreak)
-net.minecraft.world.item.Items (IRON_NUGGET|IRON_INGOT|LEATHER|BONE|STRING|EMERALD|IRON_CHAIN|CHAIN|ROTTEN_FLESH)
-net.minecraft.world.item.context.BlockPlaceContext (Direction|getPlayer|getClickedPos|getLevel)
-net.minecraft.world.level.Level (random|getRandom)
-net.minecraft.world.level.block.state.properties.BlockStateProperties (HORIZONTAL_FACING)
-net.minecraft.world.level.block.LanternBlock
-CODE net.minecraft.client.model.npc.VillagerModel (texOffs|addBox|ldc|PartPose|bipush|sipush)
-LIST ^assets/minecraft/textures/entity/villager/villager\.png$|^assets/minecraft/atlases/|^assets/minecraft/items/(chain|iron_chain)\.json|^data/minecraft/recipe/cooked_porkchop
-FILE assets/minecraft/atlases/blocks.json
-FILE data/minecraft/recipe/cooked_porkchop_from_smoking.json
-FILE data/minecraft/recipe/cooked_porkchop.json
-FILE data/minecraft/recipe/cooked_porkchop_from_campfire_cooking.json
-FILE data/minecraft/recipe/lantern.json
-FILE assets/minecraft/items/porkchop.json
-FILE assets/minecraft/models/item/porkchop.json
-FILE data/minecraft/loot_table/blocks/lantern.json
-B64 assets/minecraft/textures/entity/villager/villager.png
+LIST ^assets/minecraft/textures/entity/villager/type/|BlockElementRotation|FaceBakery|cuboid/
+B64 assets/minecraft/textures/entity/villager/type/plains.png
+CODE net.minecraft.client.resources.model.cuboid.FaceBakery (rotation|Axis|Quaternion|Matrix|rotat|invoke)
+CODE net.minecraft.client.renderer.block.model.FaceBakery (rotation|Axis|Quaternion|Matrix|rotat|invoke)
+net.minecraft.client.resources.model.cuboid.CuboidRotation
+net.minecraft.client.renderer.block.model.BlockElementRotation
