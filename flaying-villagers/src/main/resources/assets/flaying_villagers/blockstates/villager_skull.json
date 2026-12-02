@@ -1,0 +1,19 @@
+{
+ "variants": {
+  "facing=south": {
+   "model": "flaying_villagers:block/villager_skull"
+  },
+  "facing=west": {
+   "model": "flaying_villagers:block/villager_skull",
+   "y": 90
+  },
+  "facing=north": {
+   "model": "flaying_villagers:block/villager_skull",
+   "y": 180
+  },
+  "facing=east": {
+   "model": "flaying_villagers:block/villager_skull",
+   "y": 270
+  }
+ }
+}

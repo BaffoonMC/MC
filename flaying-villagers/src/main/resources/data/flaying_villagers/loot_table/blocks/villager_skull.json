@@ -1,0 +1,18 @@
+{
+ "type": "minecraft:block",
+ "pools": [
+  {
+   "condition": {
+    "type": "minecraft:survives_explosion"
+   },
+   "entries": [
+    {
+     "type": "minecraft:item",
+     "name": "flaying_villagers:villager_skull"
+    }
+   ],
+   "rolls": 1
+  }
+ ],
+ "random_sequence": "flaying_villagers:blocks/villager_skull"
+}

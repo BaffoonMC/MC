@@ -15,6 +15,9 @@
   "facing=south,stage=4": {
    "model": "flaying_villagers:block/meat_hook_4"
   },
+  "facing=south,stage=5": {
+   "model": "flaying_villagers:block/meat_hook_5"
+  },
   "facing=west,stage=0": {
    "model": "flaying_villagers:block/meat_hook_empty",
    "y": 90
@@ -33,6 +36,10 @@
   },
   "facing=west,stage=4": {
    "model": "flaying_villagers:block/meat_hook_4",
+   "y": 90
+  },
+  "facing=west,stage=5": {
+   "model": "flaying_villagers:block/meat_hook_5",
    "y": 90
   },
   "facing=north,stage=0": {
@@ -55,6 +62,10 @@
    "model": "flaying_villagers:block/meat_hook_4",
    "y": 180
   },
+  "facing=north,stage=5": {
+   "model": "flaying_villagers:block/meat_hook_5",
+   "y": 180
+  },
   "facing=east,stage=0": {
    "model": "flaying_villagers:block/meat_hook_empty",
    "y": 270
@@ -73,6 +84,10 @@
   },
   "facing=east,stage=4": {
    "model": "flaying_villagers:block/meat_hook_4",
+   "y": 270
+  },
+  "facing=east,stage=5": {
+   "model": "flaying_villagers:block/meat_hook_5",
    "y": 270
   }
  }

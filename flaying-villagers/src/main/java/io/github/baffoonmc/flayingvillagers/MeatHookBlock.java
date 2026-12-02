@@ -29,15 +29,20 @@ import net.minecraft.world.phys.shapes.VoxelShape;
  *
  * <ul>
  *   <li>Right-click it with a Villager Carcass to hang the body upside down.</li>
- *   <li>Right-click the hung body with a sword or axe to flay it, one stage per cut:
+ *   <li>Right-click the hung body with a Flaying Knife, one stage per cut:
  *       robe cut off (string, maybe an emerald), skin peeled (leather), fully flayed (leather),
- *       then butchered down (raw villager flesh and bones), leaving the hook empty.</li>
- *   <li>Right-click an un-cut body with an empty hand to take it back down.</li>
+ *       meat stripped (raw villager flesh) leaving a villager skeleton, then the skeleton
+ *       taken down (bones and a Villager Skull), leaving the hook empty.</li>
+ *   <li>Right-click an un-cut body with an empty hand to take it back down, or a skeleton to take it apart.</li>
  * </ul>
  */
 public class MeatHookBlock extends Block {
-	/** 0 = empty hook, 1 = whole body, 2 = robe cut off, 3 = half skinned, 4 = fully flayed. */
-	public static final IntegerProperty STAGE = IntegerProperty.create("stage", 0, 4);
+	public static final int EMPTY = 0;
+	public static final int WHOLE = 1;
+	public static final int SKELETON = 5;
+
+	/** 0 = empty hook, 1 = whole body, 2 = robe cut off, 3 = half skinned, 4 = fully flayed, 5 = skeleton. */
+	public static final IntegerProperty STAGE = IntegerProperty.create("stage", EMPTY, SKELETON);
 
 	private static final VoxelShape SHAPE_EMPTY = Block.box(6.0, 3.0, 6.0, 10.0, 16.0, 10.0);
 	private static final VoxelShape SHAPE_HUNG = Block.box(3.0, 0.0, 3.0, 13.0, 16.0, 13.0);
@@ -106,10 +111,20 @@ public class MeatHookBlock extends Block {
 		return InteractionResult.TRY_WITH_EMPTY_HAND;
 	}
 
-	/** Take an un-cut body back down. */
+	/** Take an un-cut body back down, or take a skeleton apart. */
 	@Override
 	protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hitResult) {
-		if (state.getValue(STAGE) != 1) {
+		int stage = state.getValue(STAGE);
+
+		if (stage == SKELETON) {
+			if (!level.isClientSide()) {
+				cut(state, level, pos, stage);
+			}
+
+			return InteractionResult.SUCCESS;
+		}
+
+		if (stage != WHOLE) {
 			return InteractionResult.PASS;
 		}
 
@@ -120,7 +135,7 @@ public class MeatHookBlock extends Block {
 				Block.popResource(level, pos.below(), body);
 			}
 
-			level.setBlock(pos, state.setValue(STAGE, 0), Block.UPDATE_ALL);
+			level.setBlock(pos, state.setValue(STAGE, EMPTY), Block.UPDATE_ALL);
 		}
 
 		return InteractionResult.SUCCESS;
@@ -130,9 +145,14 @@ public class MeatHookBlock extends Block {
 		RandomSource random = level.getRandom();
 		BlockPos dropAt = pos.below();
 
-		// Red, squishy particles and sound on the body.
-		level.levelEvent(VillagerCarcassBlock.BREAK_PARTICLES_EVENT, dropAt, Block.getId(Blocks.NETHER_WART_BLOCK.defaultBlockState()));
-		level.levelEvent(VillagerCarcassBlock.BREAK_PARTICLES_EVENT, pos, Block.getId(Blocks.NETHER_WART_BLOCK.defaultBlockState()));
+		if (stage == SKELETON) {
+			// Bony clatter instead of the squishy sound.
+			level.levelEvent(VillagerCarcassBlock.BREAK_PARTICLES_EVENT, dropAt, Block.getId(Blocks.BONE_BLOCK.defaultBlockState()));
+		} else {
+			// Red, squishy particles and sound on the body.
+			level.levelEvent(VillagerCarcassBlock.BREAK_PARTICLES_EVENT, dropAt, Block.getId(Blocks.NETHER_WART_BLOCK.defaultBlockState()));
+			level.levelEvent(VillagerCarcassBlock.BREAK_PARTICLES_EVENT, pos, Block.getId(Blocks.NETHER_WART_BLOCK.defaultBlockState()));
+		}
 
 		switch (stage) {
 			case 1 -> { // cut the robe off
@@ -141,15 +161,16 @@ public class MeatHookBlock extends Block {
 					drop(level, dropAt, Items.EMERALD, 1);
 				}
 			}
-			case 2 -> drop(level, dropAt, Items.LEATHER, 1 + random.nextInt(2)); // peel the skin
-			case 3 -> drop(level, dropAt, Items.LEATHER, 1);                     // finish skinning
-			default -> {                                                         // butcher the meat
-				drop(level, dropAt, FlayingVillagers.RAW_VILLAGER_FLESH, 3 + random.nextInt(3));
-				drop(level, dropAt, Items.BONE, 2 + random.nextInt(2));
+			case 2 -> drop(level, dropAt, Items.LEATHER, 1 + random.nextInt(2));                    // peel the skin
+			case 3 -> drop(level, dropAt, Items.LEATHER, 1);                                        // finish skinning
+			case 4 -> drop(level, dropAt, FlayingVillagers.RAW_VILLAGER_FLESH, 3 + random.nextInt(3)); // strip the meat
+			default -> {                                                                            // take the skeleton down
+				drop(level, dropAt, Items.BONE, 3 + random.nextInt(3));
+				drop(level, dropAt, FlayingVillagers.VILLAGER_SKULL_ITEM, 1);
 			}
 		}
 
-		int next = stage >= 4 ? 0 : stage + 1;
+		int next = stage >= SKELETON ? EMPTY : stage + 1;
 		level.setBlock(pos, state.setValue(STAGE, next), Block.UPDATE_ALL);
 	}
 

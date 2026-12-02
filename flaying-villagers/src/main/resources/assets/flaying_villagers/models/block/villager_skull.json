@@ -1,0 +1,148 @@
+{
+ "parent": "minecraft:block/block",
+ "ambientocclusion": false,
+ "textures": {
+  "skel": "flaying_villagers:block/villager_skeleton",
+  "particle": "flaying_villagers:block/villager_skeleton"
+ },
+ "elements": [
+  {
+   "name": "skull",
+   "from": [
+    4.0,
+    0.0,
+    4.0
+   ],
+   "to": [
+    12.0,
+    10.0,
+    12.0
+   ],
+   "faces": {
+    "up": {
+     "uv": [
+      2.0,
+      0.0,
+      4.0,
+      2.0
+     ],
+     "texture": "#skel"
+    },
+    "down": {
+     "uv": [
+      4.0,
+      2.0,
+      6.0,
+      0.0
+     ],
+     "texture": "#skel"
+    },
+    "north": {
+     "uv": [
+      6.0,
+      2.0,
+      8.0,
+      4.5
+     ],
+     "texture": "#skel"
+    },
+    "south": {
+     "uv": [
+      2.0,
+      2.0,
+      4.0,
+      4.5
+     ],
+     "texture": "#skel"
+    },
+    "west": {
+     "uv": [
+      0.0,
+      2.0,
+      2.0,
+      4.5
+     ],
+     "texture": "#skel"
+    },
+    "east": {
+     "uv": [
+      4.0,
+      2.0,
+      6.0,
+      4.5
+     ],
+     "texture": "#skel"
+    }
+   }
+  },
+  {
+   "name": "skull_nose",
+   "from": [
+    7.0,
+    -1.0,
+    12.0
+   ],
+   "to": [
+    9.0,
+    3.0,
+    14.0
+   ],
+   "faces": {
+    "up": {
+     "uv": [
+      6.5,
+      0.0,
+      7.0,
+      0.5
+     ],
+     "texture": "#skel"
+    },
+    "down": {
+     "uv": [
+      7.0,
+      0.5,
+      7.5,
+      0.0
+     ],
+     "texture": "#skel"
+    },
+    "north": {
+     "uv": [
+      7.5,
+      0.5,
+      8.0,
+      1.5
+     ],
+     "texture": "#skel"
+    },
+    "south": {
+     "uv": [
+      6.5,
+      0.5,
+      7.0,
+      1.5
+     ],
+     "texture": "#skel"
+    },
+    "west": {
+     "uv": [
+      6.0,
+      0.5,
+      6.5,
+      1.5
+     ],
+     "texture": "#skel"
+    },
+    "east": {
+     "uv": [
+      7.0,
+      0.5,
+      7.5,
+      1.5
+     ],
+     "texture": "#skel"
+    }
+   }
+  }
+ ]
+}

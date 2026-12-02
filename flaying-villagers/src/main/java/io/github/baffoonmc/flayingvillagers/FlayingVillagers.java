@@ -17,6 +17,7 @@ import net.minecraft.world.food.FoodProperties;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.CreativeModeTabs;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ToolMaterial;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
@@ -35,7 +36,7 @@ public final class FlayingVillagers implements ModInitializer {
 	/** Mobs that leave a body (villagers and wandering traders by default; editable with a data pack). */
 	public static final TagKey<EntityType<?>> FLAYABLE = TagKey.create(Registries.ENTITY_TYPE, id("flayable"));
 
-	/** Items that can flay a hung body (swords and axes by default; editable with a data pack). */
+	/** Items that can flay a hung body (the Flaying Knife by default; editable with a data pack). */
 	public static final TagKey<Item> BUTCHERING_TOOLS = TagKey.create(Registries.ITEM, id("butchering_tools"));
 
 	// ---- Blocks ----
@@ -51,6 +52,11 @@ public final class FlayingVillagers implements ModInitializer {
 					.strength(1.5F, 6.0F)
 					.noOcclusion());
 
+	public static final Block VILLAGER_SKULL = registerBlock("villager_skull", VillagerSkullBlock::new,
+			BlockBehaviour.Properties.of()
+					.strength(1.0F)
+					.noOcclusion());
+
 	// ---- Items ----
 
 	public static final Item VILLAGER_CARCASS_ITEM = registerItem("villager_carcass",
@@ -58,6 +64,13 @@ public final class FlayingVillagers implements ModInitializer {
 
 	public static final Item MEAT_HOOK_ITEM = registerItem("meat_hook",
 			props -> new BlockItem(MEAT_HOOK, props.useBlockDescriptionPrefix()));
+
+	public static final Item VILLAGER_SKULL_ITEM = registerItem("villager_skull",
+			props -> new BlockItem(VILLAGER_SKULL, props.useBlockDescriptionPrefix()));
+
+	/** The flaying tool: an iron skinning knife. Also a quick, light weapon (4 damage, fast swings). */
+	public static final Item FLAYING_KNIFE = registerItem("flaying_knife",
+			props -> new Item(props.sword(ToolMaterial.IRON, 1.0F, -2.0F)));
 
 	public static final Item RAW_VILLAGER_FLESH = registerItem("raw_villager_flesh",
 			props -> new Item(props.food(new FoodProperties.Builder().nutrition(3).saturationModifier(0.3F).build())));
@@ -86,6 +99,10 @@ public final class FlayingVillagers implements ModInitializer {
 		CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.FUNCTIONAL_BLOCKS).register(output -> {
 			output.accept(MEAT_HOOK_ITEM);
 			output.accept(VILLAGER_CARCASS_ITEM);
+			output.accept(VILLAGER_SKULL_ITEM);
+		});
+		CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.TOOLS_AND_UTILITIES).register(output -> {
+			output.accept(FLAYING_KNIFE);
 		});
 		CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.FOOD_AND_DRINKS).register(output -> {
 			output.accept(RAW_VILLAGER_FLESH);

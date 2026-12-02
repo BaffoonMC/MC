@@ -1,7 +1,6 @@
 {
  "replace": false,
  "values": [
-  "#minecraft:swords",
-  "#minecraft:axes"
+  "flaying_villagers:flaying_knife"
  ]
 }
