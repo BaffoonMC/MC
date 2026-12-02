@@ -19,12 +19,27 @@ jobs:
           java-version: 25
       - uses: gradle/actions/setup-gradle@v4
       - run: chmod +x gradlew && ./gradlew build --no-daemon
+      - name: API dump (only when apidump.txt exists)
+        if: hashFiles('flaying-villagers/apidump.txt') != ''
+        run: |
+          for j in $(find ~/.gradle .gradle -name '*.jar' 2>/dev/null | grep -i minecraft | xargs ls -S); do unzip -Z1 "$j" 2>/dev/null | grep -q '^net/minecraft/client/model/npc/VillagerModel.class$\|^net/minecraft/world/item/Item.class$' && JAR=$j && break; done
+          echo "JAR=$JAR"
+          while IFS= read -r line; do
+            case "$line" in
+              "#"*|"") ;;
+              LIST\ *) echo "#### LIST ${line#LIST }"; unzip -Z1 "$JAR" | grep -E "${line#LIST }" | head -200 ;;
+              FILE\ *) echo "#### FILE ${line#FILE }"; unzip -p "$JAR" "${line#FILE }" | head -c 6000; echo ;;
+              B64\ *) echo "#### B64 ${line#B64 }"; unzip -p "$JAR" "${line#B64 }" | base64 -w0; echo ;;
+              CODE\ *) set -- ${line#CODE }; echo "#### CODE $1 | $2"; javap -c -p -constants -cp "$JAR" "$1" 2>&1 | grep -E "$2" | cut -c1-220 | head -400 ;;
+              *) set -- $line; echo "#### JAVAP $1 | ${2:-.}"; javap -p -cp "$JAR" "$1" 2>&1 | grep -E "${2:-.}" | head -300 ;;
+            esac
+          done < apidump.txt
       - uses: actions/upload-artifact@v4
         with:
           name: flaying-villagers-jar
           path: flaying-villagers/build/libs/
       - name: Publish to the flaying-villagers-latest release
-        if: github.ref == 'refs/heads/main'
+        if: github.ref == 'refs/heads/main' && hashFiles('flaying-villagers/apidump.txt') == ''
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
