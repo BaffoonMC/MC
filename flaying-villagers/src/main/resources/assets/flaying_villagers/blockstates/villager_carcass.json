@@ -1,0 +1,64 @@
+{
+  "variants": {
+    "cuts=0,facing=north": {
+      "model": "flaying_villagers:block/villager_carcass"
+    },
+    "cuts=1,facing=north": {
+      "model": "flaying_villagers:block/villager_carcass"
+    },
+    "cuts=2,facing=north": {
+      "model": "flaying_villagers:block/villager_carcass_flayed"
+    },
+    "cuts=3,facing=north": {
+      "model": "flaying_villagers:block/villager_carcass_flayed"
+    },
+    "cuts=0,facing=east": {
+      "model": "flaying_villagers:block/villager_carcass",
+      "y": 90
+    },
+    "cuts=1,facing=east": {
+      "model": "flaying_villagers:block/villager_carcass",
+      "y": 90
+    },
+    "cuts=2,facing=east": {
+      "model": "flaying_villagers:block/villager_carcass_flayed",
+      "y": 90
+    },
+    "cuts=3,facing=east": {
+      "model": "flaying_villagers:block/villager_carcass_flayed",
+      "y": 90
+    },
+    "cuts=0,facing=south": {
+      "model": "flaying_villagers:block/villager_carcass",
+      "y": 180
+    },
+    "cuts=1,facing=south": {
+      "model": "flaying_villagers:block/villager_carcass",
+      "y": 180
+    },
+    "cuts=2,facing=south": {
+      "model": "flaying_villagers:block/villager_carcass_flayed",
+      "y": 180
+    },
+    "cuts=3,facing=south": {
+      "model": "flaying_villagers:block/villager_carcass_flayed",
+      "y": 180
+    },
+    "cuts=0,facing=west": {
+      "model": "flaying_villagers:block/villager_carcass",
+      "y": 270
+    },
+    "cuts=1,facing=west": {
+      "model": "flaying_villagers:block/villager_carcass",
+      "y": 270
+    },
+    "cuts=2,facing=west": {
+      "model": "flaying_villagers:block/villager_carcass_flayed",
+      "y": 270
+    },
+    "cuts=3,facing=west": {
+      "model": "flaying_villagers:block/villager_carcass_flayed",
+      "y": 270
+    }
+  }
+}

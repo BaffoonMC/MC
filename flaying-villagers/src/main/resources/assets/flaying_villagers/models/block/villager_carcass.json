@@ -1,0 +1,206 @@
+{
+  "parent": "minecraft:block/block",
+  "ambientocclusion": false,
+  "textures": {
+    "particle": "flaying_villagers:block/carcass_robe",
+    "skin": "flaying_villagers:block/carcass_skin",
+    "face": "flaying_villagers:block/carcass_face",
+    "robe": "flaying_villagers:block/carcass_robe",
+    "robe_top": "flaying_villagers:block/carcass_robe",
+    "blood": "flaying_villagers:block/carcass_blood"
+  },
+  "elements": [
+    {
+      "from": [
+        6,
+        0,
+        1
+      ],
+      "to": [
+        10,
+        4,
+        6
+      ],
+      "faces": {
+        "north": {
+          "texture": "#skin"
+        },
+        "south": {
+          "texture": "#skin"
+        },
+        "east": {
+          "texture": "#skin"
+        },
+        "west": {
+          "texture": "#skin"
+        },
+        "down": {
+          "texture": "#skin"
+        },
+        "up": {
+          "texture": "#face"
+        }
+      }
+    },
+    {
+      "from": [
+        7.5,
+        4,
+        3
+      ],
+      "to": [
+        8.5,
+        5.5,
+        4.5
+      ],
+      "faces": {
+        "north": {
+          "texture": "#skin"
+        },
+        "south": {
+          "texture": "#skin"
+        },
+        "east": {
+          "texture": "#skin"
+        },
+        "west": {
+          "texture": "#skin"
+        },
+        "down": {
+          "texture": "#skin"
+        },
+        "up": {
+          "texture": "#skin"
+        }
+      }
+    },
+    {
+      "from": [
+        5,
+        0,
+        6
+      ],
+      "to": [
+        11,
+        3,
+        15
+      ],
+      "faces": {
+        "north": {
+          "texture": "#robe"
+        },
+        "south": {
+          "texture": "#robe"
+        },
+        "east": {
+          "texture": "#robe"
+        },
+        "west": {
+          "texture": "#robe"
+        },
+        "down": {
+          "texture": "#robe"
+        },
+        "up": {
+          "texture": "#robe_top"
+        }
+      }
+    },
+    {
+      "from": [
+        4.5,
+        3,
+        7
+      ],
+      "to": [
+        11.5,
+        4,
+        9.5
+      ],
+      "faces": {
+        "north": {
+          "texture": "#robe"
+        },
+        "south": {
+          "texture": "#robe"
+        },
+        "east": {
+          "texture": "#robe"
+        },
+        "west": {
+          "texture": "#robe"
+        },
+        "down": {
+          "texture": "#robe"
+        },
+        "up": {
+          "texture": "#robe"
+        }
+      }
+    },
+    {
+      "from": [
+        7,
+        3,
+        9.5
+      ],
+      "to": [
+        9,
+        3.8,
+        10.5
+      ],
+      "faces": {
+        "north": {
+          "texture": "#skin"
+        },
+        "south": {
+          "texture": "#skin"
+        },
+        "east": {
+          "texture": "#skin"
+        },
+        "west": {
+          "texture": "#skin"
+        },
+        "down": {
+          "texture": "#skin"
+        },
+        "up": {
+          "texture": "#skin"
+        }
+      }
+    },
+    {
+      "from": [
+        5.5,
+        0,
+        15
+      ],
+      "to": [
+        10.5,
+        2,
+        16
+      ],
+      "faces": {
+        "north": {
+          "texture": "#robe"
+        },
+        "south": {
+          "texture": "#robe"
+        },
+        "east": {
+          "texture": "#robe"
+        },
+        "west": {
+          "texture": "#robe"
+        },
+        "down": {
+          "texture": "#robe"
+        },
+        "up": {
+          "texture": "#robe"
+        }
+      }
+    }
+  ]
+}

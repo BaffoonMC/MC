@@ -1,0 +1,19 @@
+{
+	"schemaVersion": 1,
+	"id": "flaying_villagers",
+	"version": "${version}",
+	"name": "Flaying Villagers",
+	"description": "Villagers leave a carcass when they die. Butcher it with a sword to get the loot before it rots away.",
+	"authors": ["Lirdi Ramku"],
+	"license": "CC0-1.0",
+	"environment": "*",
+	"entrypoints": {
+		"main": ["io.github.baffoonmc.flayingvillagers.FlayingVillagers"]
+	},
+	"depends": {
+		"fabricloader": ">=0.20.1",
+		"minecraft": "~26.3",
+		"java": ">=25",
+		"fabric-api": "*"
+	}
+}
