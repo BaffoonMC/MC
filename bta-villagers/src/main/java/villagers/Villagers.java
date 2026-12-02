@@ -59,6 +59,11 @@ public class Villagers implements ModInitializer {
 			.addInput(Items.BUCKET_IRON).addInput(Blocks.GLASS).create("fermenter", new ItemStack(fermenter, 1));
 		RecipeBuilder.Shapeless(MOD_ID).addInput(Items.TOOL_SHEARS).addInput(Items.STRING)
 			.create("tailor_shears", new ItemStack(tailorShears, 1));
+		// creative entries live here: registered any earlier, they get dropped
+		CreativeInventoryRegistry.INSTANCE.register(tailorShears, new CreativeInventoryPlacement.After(() -> Items.EGG_CHICKEN));
+		CreativeInventoryRegistry.INSTANCE.register(heart, new CreativeInventoryPlacement.After(() -> Items.EGG_CHICKEN));
+		for (int i = eggs.length - 1; i >= 0; i--)
+			CreativeInventoryRegistry.INSTANCE.register(eggs[i], new CreativeInventoryPlacement.After(() -> Items.EGG_CHICKEN));
 	}
 
 	private void items() {
@@ -67,14 +72,9 @@ public class Villagers implements ModInitializer {
 		for (int i = 0; i < PROFESSIONS.length; i++)
 			eggs[1 + i] = new ItemVillagerEgg(MOD_ID + ".egg_" + PROFESSIONS[i], MOD_ID + ":item/egg_" + PROFESSIONS[i], id + 1 + i, i);
 		heart = new ItemHeartOfDarkness(MOD_ID + ".heart_of_darkness", MOD_ID + ":item/heart_of_darkness", id + 1 + PROFESSIONS.length);
-		CreativeInventoryRegistry.INSTANCE.register(heart, new CreativeInventoryPlacement.After(() -> Items.EGG_CHICKEN));
 		rottenMeat = new ItemRottenMeat(MOD_ID + ".rotten_meat", MOD_ID + ":item/rotten_meat", id + 2 + PROFESSIONS.length);
 		tailorShears = new Item(MOD_ID + ".tailor_shears", MOD_ID + ":item/tailor_shears", id + 3 + PROFESSIONS.length);
-		CreativeInventoryRegistry.INSTANCE.register(tailorShears, new CreativeInventoryPlacement.After(() -> Items.EGG_CHICKEN));
 		fermenter = new BlockBuilder(MOD_ID).setHardness(2.0F).setResistance(6.0F).setTicking(true)
 			.build("fermenter", "fermenter", cfg.getInt("fermenter_block_id"), BlockLogicFermenter::new);
-		// creative menu: all six eggs after the chicken egg, in order
-		for (int i = eggs.length - 1; i >= 0; i--)
-			CreativeInventoryRegistry.INSTANCE.register(eggs[i], new CreativeInventoryPlacement.After(() -> Items.EGG_CHICKEN));
 	}
 }
