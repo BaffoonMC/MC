@@ -42,9 +42,7 @@ public class ButcheryScreen extends AbstractContainerScreen<ButcheryMenu> {
 	private final Map<Organ, Button> organButtons = new EnumMap<>(Organ.class);
 
 	public ButcheryScreen(ButcheryMenu menu, Inventory inventory, Component title) {
-		super(menu, inventory, title);
-		this.imageWidth = 230;
-		this.imageHeight = 180;
+		super(menu, inventory, title, 230, 180);
 	}
 
 	@Override

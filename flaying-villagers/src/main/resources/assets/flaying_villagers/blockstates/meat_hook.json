@@ -1,94 +1,496 @@
 {
- "variants": {
-  "facing=south,stage=0": {
-   "model": "flaying_villagers:block/meat_hook_empty"
+ "multipart": [
+  {
+   "when": {
+    "facing": "south",
+    "stage": "0"
+   },
+   "apply": {
+    "model": "flaying_villagers:block/meat_hook_empty"
+   }
   },
-  "facing=south,stage=1": {
-   "model": "flaying_villagers:block/meat_hook_1"
+  {
+   "when": {
+    "facing": "south",
+    "stage": "1"
+   },
+   "apply": {
+    "model": "flaying_villagers:block/meat_hook_1"
+   }
   },
-  "facing=south,stage=2": {
-   "model": "flaying_villagers:block/meat_hook_2"
+  {
+   "when": {
+    "facing": "south",
+    "stage": "2"
+   },
+   "apply": {
+    "model": "flaying_villagers:block/meat_hook_2"
+   }
   },
-  "facing=south,stage=3": {
-   "model": "flaying_villagers:block/meat_hook_3"
+  {
+   "when": {
+    "facing": "south",
+    "stage": "3"
+   },
+   "apply": {
+    "model": "flaying_villagers:block/meat_hook_3"
+   }
   },
-  "facing=south,stage=4": {
-   "model": "flaying_villagers:block/meat_hook_4"
+  {
+   "when": {
+    "facing": "south",
+    "stage": "4"
+   },
+   "apply": {
+    "model": "flaying_villagers:block/meat_hook_4"
+   }
   },
-  "facing=south,stage=5": {
-   "model": "flaying_villagers:block/meat_hook_5"
+  {
+   "when": {
+    "facing": "south",
+    "stage": "5"
+   },
+   "apply": {
+    "model": "flaying_villagers:block/meat_hook_5"
+   }
   },
-  "facing=west,stage=0": {
-   "model": "flaying_villagers:block/meat_hook_empty",
-   "y": 90
+  {
+   "when": {
+    "facing": "south",
+    "stage": "1|2|3|4",
+    "eyes_out": "true"
+   },
+   "apply": {
+    "model": "flaying_villagers:block/meat_hook_eyes_out"
+   }
   },
-  "facing=west,stage=1": {
-   "model": "flaying_villagers:block/meat_hook_1",
-   "y": 90
+  {
+   "when": {
+    "facing": "south",
+    "stage": "3|4",
+    "brain_out": "true"
+   },
+   "apply": {
+    "model": "flaying_villagers:block/meat_hook_brain_out"
+   }
   },
-  "facing=west,stage=2": {
-   "model": "flaying_villagers:block/meat_hook_2",
-   "y": 90
+  {
+   "when": {
+    "facing": "south",
+    "stage": "3|4",
+    "heart_out": "true"
+   },
+   "apply": {
+    "model": "flaying_villagers:block/meat_hook_heart_out"
+   }
   },
-  "facing=west,stage=3": {
-   "model": "flaying_villagers:block/meat_hook_3",
-   "y": 90
+  {
+   "when": {
+    "facing": "south",
+    "stage": "3|4",
+    "lungs_out": "true"
+   },
+   "apply": {
+    "model": "flaying_villagers:block/meat_hook_lungs_out"
+   }
   },
-  "facing=west,stage=4": {
-   "model": "flaying_villagers:block/meat_hook_4",
-   "y": 90
+  {
+   "when": {
+    "facing": "south",
+    "stage": "3|4",
+    "liver_out": "true"
+   },
+   "apply": {
+    "model": "flaying_villagers:block/meat_hook_liver_out"
+   }
   },
-  "facing=west,stage=5": {
-   "model": "flaying_villagers:block/meat_hook_5",
-   "y": 90
+  {
+   "when": {
+    "facing": "south",
+    "stage": "3|4",
+    "stomach_out": "true"
+   },
+   "apply": {
+    "model": "flaying_villagers:block/meat_hook_stomach_out"
+   }
   },
-  "facing=north,stage=0": {
-   "model": "flaying_villagers:block/meat_hook_empty",
-   "y": 180
+  {
+   "when": {
+    "facing": "west",
+    "stage": "0"
+   },
+   "apply": {
+    "model": "flaying_villagers:block/meat_hook_empty",
+    "y": 90
+   }
   },
-  "facing=north,stage=1": {
-   "model": "flaying_villagers:block/meat_hook_1",
-   "y": 180
+  {
+   "when": {
+    "facing": "west",
+    "stage": "1"
+   },
+   "apply": {
+    "model": "flaying_villagers:block/meat_hook_1",
+    "y": 90
+   }
   },
-  "facing=north,stage=2": {
-   "model": "flaying_villagers:block/meat_hook_2",
-   "y": 180
+  {
+   "when": {
+    "facing": "west",
+    "stage": "2"
+   },
+   "apply": {
+    "model": "flaying_villagers:block/meat_hook_2",
+    "y": 90
+   }
   },
-  "facing=north,stage=3": {
-   "model": "flaying_villagers:block/meat_hook_3",
-   "y": 180
+  {
+   "when": {
+    "facing": "west",
+    "stage": "3"
+   },
+   "apply": {
+    "model": "flaying_villagers:block/meat_hook_3",
+    "y": 90
+   }
   },
-  "facing=north,stage=4": {
-   "model": "flaying_villagers:block/meat_hook_4",
-   "y": 180
+  {
+   "when": {
+    "facing": "west",
+    "stage": "4"
+   },
+   "apply": {
+    "model": "flaying_villagers:block/meat_hook_4",
+    "y": 90
+   }
   },
-  "facing=north,stage=5": {
-   "model": "flaying_villagers:block/meat_hook_5",
-   "y": 180
+  {
+   "when": {
+    "facing": "west",
+    "stage": "5"
+   },
+   "apply": {
+    "model": "flaying_villagers:block/meat_hook_5",
+    "y": 90
+   }
   },
-  "facing=east,stage=0": {
-   "model": "flaying_villagers:block/meat_hook_empty",
-   "y": 270
+  {
+   "when": {
+    "facing": "west",
+    "stage": "1|2|3|4",
+    "eyes_out": "true"
+   },
+   "apply": {
+    "model": "flaying_villagers:block/meat_hook_eyes_out",
+    "y": 90
+   }
   },
-  "facing=east,stage=1": {
-   "model": "flaying_villagers:block/meat_hook_1",
-   "y": 270
+  {
+   "when": {
+    "facing": "west",
+    "stage": "3|4",
+    "brain_out": "true"
+   },
+   "apply": {
+    "model": "flaying_villagers:block/meat_hook_brain_out",
+    "y": 90
+   }
   },
-  "facing=east,stage=2": {
-   "model": "flaying_villagers:block/meat_hook_2",
-   "y": 270
+  {
+   "when": {
+    "facing": "west",
+    "stage": "3|4",
+    "heart_out": "true"
+   },
+   "apply": {
+    "model": "flaying_villagers:block/meat_hook_heart_out",
+    "y": 90
+   }
   },
-  "facing=east,stage=3": {
-   "model": "flaying_villagers:block/meat_hook_3",
-   "y": 270
+  {
+   "when": {
+    "facing": "west",
+    "stage": "3|4",
+    "lungs_out": "true"
+   },
+   "apply": {
+    "model": "flaying_villagers:block/meat_hook_lungs_out",
+    "y": 90
+   }
   },
-  "facing=east,stage=4": {
-   "model": "flaying_villagers:block/meat_hook_4",
-   "y": 270
+  {
+   "when": {
+    "facing": "west",
+    "stage": "3|4",
+    "liver_out": "true"
+   },
+   "apply": {
+    "model": "flaying_villagers:block/meat_hook_liver_out",
+    "y": 90
+   }
   },
-  "facing=east,stage=5": {
-   "model": "flaying_villagers:block/meat_hook_5",
-   "y": 270
+  {
+   "when": {
+    "facing": "west",
+    "stage": "3|4",
+    "stomach_out": "true"
+   },
+   "apply": {
+    "model": "flaying_villagers:block/meat_hook_stomach_out",
+    "y": 90
+   }
+  },
+  {
+   "when": {
+    "facing": "north",
+    "stage": "0"
+   },
+   "apply": {
+    "model": "flaying_villagers:block/meat_hook_empty",
+    "y": 180
+   }
+  },
+  {
+   "when": {
+    "facing": "north",
+    "stage": "1"
+   },
+   "apply": {
+    "model": "flaying_villagers:block/meat_hook_1",
+    "y": 180
+   }
+  },
+  {
+   "when": {
+    "facing": "north",
+    "stage": "2"
+   },
+   "apply": {
+    "model": "flaying_villagers:block/meat_hook_2",
+    "y": 180
+   }
+  },
+  {
+   "when": {
+    "facing": "north",
+    "stage": "3"
+   },
+   "apply": {
+    "model": "flaying_villagers:block/meat_hook_3",
+    "y": 180
+   }
+  },
+  {
+   "when": {
+    "facing": "north",
+    "stage": "4"
+   },
+   "apply": {
+    "model": "flaying_villagers:block/meat_hook_4",
+    "y": 180
+   }
+  },
+  {
+   "when": {
+    "facing": "north",
+    "stage": "5"
+   },
+   "apply": {
+    "model": "flaying_villagers:block/meat_hook_5",
+    "y": 180
+   }
+  },
+  {
+   "when": {
+    "facing": "north",
+    "stage": "1|2|3|4",
+    "eyes_out": "true"
+   },
+   "apply": {
+    "model": "flaying_villagers:block/meat_hook_eyes_out",
+    "y": 180
+   }
+  },
+  {
+   "when": {
+    "facing": "north",
+    "stage": "3|4",
+    "brain_out": "true"
+   },
+   "apply": {
+    "model": "flaying_villagers:block/meat_hook_brain_out",
+    "y": 180
+   }
+  },
+  {
+   "when": {
+    "facing": "north",
+    "stage": "3|4",
+    "heart_out": "true"
+   },
+   "apply": {
+    "model": "flaying_villagers:block/meat_hook_heart_out",
+    "y": 180
+   }
+  },
+  {
+   "when": {
+    "facing": "north",
+    "stage": "3|4",
+    "lungs_out": "true"
+   },
+   "apply": {
+    "model": "flaying_villagers:block/meat_hook_lungs_out",
+    "y": 180
+   }
+  },
+  {
+   "when": {
+    "facing": "north",
+    "stage": "3|4",
+    "liver_out": "true"
+   },
+   "apply": {
+    "model": "flaying_villagers:block/meat_hook_liver_out",
+    "y": 180
+   }
+  },
+  {
+   "when": {
+    "facing": "north",
+    "stage": "3|4",
+    "stomach_out": "true"
+   },
+   "apply": {
+    "model": "flaying_villagers:block/meat_hook_stomach_out",
+    "y": 180
+   }
+  },
+  {
+   "when": {
+    "facing": "east",
+    "stage": "0"
+   },
+   "apply": {
+    "model": "flaying_villagers:block/meat_hook_empty",
+    "y": 270
+   }
+  },
+  {
+   "when": {
+    "facing": "east",
+    "stage": "1"
+   },
+   "apply": {
+    "model": "flaying_villagers:block/meat_hook_1",
+    "y": 270
+   }
+  },
+  {
+   "when": {
+    "facing": "east",
+    "stage": "2"
+   },
+   "apply": {
+    "model": "flaying_villagers:block/meat_hook_2",
+    "y": 270
+   }
+  },
+  {
+   "when": {
+    "facing": "east",
+    "stage": "3"
+   },
+   "apply": {
+    "model": "flaying_villagers:block/meat_hook_3",
+    "y": 270
+   }
+  },
+  {
+   "when": {
+    "facing": "east",
+    "stage": "4"
+   },
+   "apply": {
+    "model": "flaying_villagers:block/meat_hook_4",
+    "y": 270
+   }
+  },
+  {
+   "when": {
+    "facing": "east",
+    "stage": "5"
+   },
+   "apply": {
+    "model": "flaying_villagers:block/meat_hook_5",
+    "y": 270
+   }
+  },
+  {
+   "when": {
+    "facing": "east",
+    "stage": "1|2|3|4",
+    "eyes_out": "true"
+   },
+   "apply": {
+    "model": "flaying_villagers:block/meat_hook_eyes_out",
+    "y": 270
+   }
+  },
+  {
+   "when": {
+    "facing": "east",
+    "stage": "3|4",
+    "brain_out": "true"
+   },
+   "apply": {
+    "model": "flaying_villagers:block/meat_hook_brain_out",
+    "y": 270
+   }
+  },
+  {
+   "when": {
+    "facing": "east",
+    "stage": "3|4",
+    "heart_out": "true"
+   },
+   "apply": {
+    "model": "flaying_villagers:block/meat_hook_heart_out",
+    "y": 270
+   }
+  },
+  {
+   "when": {
+    "facing": "east",
+    "stage": "3|4",
+    "lungs_out": "true"
+   },
+   "apply": {
+    "model": "flaying_villagers:block/meat_hook_lungs_out",
+    "y": 270
+   }
+  },
+  {
+   "when": {
+    "facing": "east",
+    "stage": "3|4",
+    "liver_out": "true"
+   },
+   "apply": {
+    "model": "flaying_villagers:block/meat_hook_liver_out",
+    "y": 270
+   }
+  },
+  {
+   "when": {
+    "facing": "east",
+    "stage": "3|4",
+    "stomach_out": "true"
+   },
+   "apply": {
+    "model": "flaying_villagers:block/meat_hook_stomach_out",
+    "y": 270
+   }
   }
- }
+ ]
 }

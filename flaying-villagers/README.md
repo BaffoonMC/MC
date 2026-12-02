@@ -7,17 +7,24 @@ A Fabric mod for Minecraft 26.3 that adds villager butchery.
 1. **Kill a villager.** Adult villagers and wandering traders leave their body on the ground: the real villager model, pale with its eyes closed. A body left on the ground rots away after 10 minutes.
 2. **Pick it up.** Right-click the body to get a **Villager Carcass** item. You can right-click the ground to put it back down.
 3. **Hang it up.** Craft a **Meat Hook** (an iron chain on top of an iron ingot) and place it on the underside of a block, like a hanging lantern. Right-click the hook with the carcass to hang it upside down by the ankles. Right-click an uncut body with an empty hand to take it back down.
-4. **Flay it.** Craft a **Flaying Knife** (an iron ingot diagonally above a stick, like a short sword) and right-click the hanging body with it. Each cut takes it one stage further and uses 1 durability:
+4. **Butcher it.** Craft a **Flaying Knife** (an iron ingot diagonally above a stick) and right-click the hanging body with it. The **Butchery** screen opens: an anatomy diagram on the left, and on the right the next cut plus a button for each organ. Hover an organ button to see where it is; click to cut it out. Everything goes straight into your inventory, and each action uses 1 knife durability.
 
-| Cut | What happens | Drops |
+| Next cut | What happens | You get |
 |---|---|---|
-| 1 | The robe is cut off and the bare body is bloody | 1–2 string, 50% chance of an emerald |
-| 2 | The scalp, face and chest are skinned, showing muscle and ribs | 1–2 leather |
-| 3 | It's fully flayed to red muscle, with lidless eyes and teeth | 1 leather |
-| 4 | The meat is stripped off, leaving a villager-shaped skeleton | 3–5 Raw Villager Flesh |
-| 5 | The skeleton is taken down and the hook is empty again | 3–5 bones and a Villager Skull |
+| Cut off robe | The robe comes off, leaving the bare, pale body | 1–2 string, 50% chance of an emerald |
+| Peel the skin | The scalp, face and chest are skinned, opening the chest | 1–2 leather |
+| Finish skinning | It's fully flayed to red muscle | 1 leather |
+| Strip the meat | Leaves a villager-shaped skeleton (organs still inside are lost) | 3–5 Raw Villager Flesh |
+| Take down skeleton | The hook is empty again | 3–5 bones and a Villager Skull |
 
-You can also take the skeleton down with your hand.
+| Organ | When you can cut it out | You get |
+|---|---|---|
+| Eyes | Any time before the meat is stripped | 2 Villager Eyes |
+| Brain | Once the skin is peeled | Villager Brain |
+| Heart, Lungs, Liver | Once the skin is peeled | One of each |
+| Stomach | Once the skin is peeled | Villager Stomach + whatever it last ate, sometimes a swallowed emerald |
+
+Each organ you remove leaves a hole on the hanging body. Brain, heart, lungs and liver can be eaten raw; eyes and stomachs are ingredients for later. You can also take a skeleton down by hand.
 
 5. **Cook it.** Raw Villager Flesh (3 hunger) cooks into Cooked Villager Flesh (8 hunger, like steak) in a furnace, smoker or campfire.
 6. **Keep the skull.** The Villager Skull is a decoration block that faces you when you place it.

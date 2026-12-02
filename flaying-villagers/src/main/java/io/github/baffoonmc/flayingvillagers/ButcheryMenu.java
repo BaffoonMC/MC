@@ -1,6 +1,7 @@
 package io.github.baffoonmc.flayingvillagers;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
@@ -75,8 +76,8 @@ public class ButcheryMenu extends AbstractContainerMenu {
 			player.getItemInHand(hand).hurtAndBreak(1, player, hand);
 
 			// Nothing left on the hook: close the screen.
-			if (level.getBlockState(pos).getValue(MeatHookBlock.STAGE) == MeatHookBlock.EMPTY) {
-				player.closeContainer();
+			if (level.getBlockState(pos).getValue(MeatHookBlock.STAGE) == MeatHookBlock.EMPTY && player instanceof ServerPlayer serverPlayer) {
+				serverPlayer.closeContainer();
 			}
 		}
 
