@@ -3,7 +3,7 @@
 A Fabric mod for Minecraft 26.3. When a villager (or wandering trader) dies, its body stays on the ground as a carcass.
 
 - Right-click the carcass with any sword to cut it. It takes 4 cuts, and each one uses 1 durability.
-- The body is a full-size villager lying on its back. Each cut strips it further: slashed robe and blood, then half-skinned (scalp and chest peeled, ribs showing), then fully flayed to red muscle with lidless eyes and bared teeth, with the peeled hide in a heap beside it.
+- The body is a full-size vanilla villager (the game's own model and villager texture) lying on its back. Each cut edits it further: slashed robe and blood, then half-skinned (scalp and chest peeled, ribs showing), then fully flayed to red muscle with lidless eyes and bared teeth, with the peeled hide in a heap beside it.
 - The last cut drops leather, bones, string and sometimes an emerald or two.
 - Survival players can't mine a carcass. If nobody butchers it, it rots away after 5 minutes.
 - Baby villagers don't leave a carcass.
