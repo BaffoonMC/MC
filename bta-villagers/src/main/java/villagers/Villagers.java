@@ -34,12 +34,13 @@ public class Villagers implements ModInitializer {
 	public static final Item[] eggs = new Item[1 + PROFESSIONS.length];
 	public static Item heart;
 	public static Item rottenMeat;
+	public static Item tailorShears;
 	public static Block<BlockLogicFermenter> fermenter;
 
 	@Override
 	public void onInitialize() {
 		Toml def = new Toml("Villagers");
-		def.addEntry("egg_item_id", "first of 8 item ids in a row (six spawn eggs, the Heart of Darkness, Rotten Meat). change if it clashes with another mod", 23600);
+		def.addEntry("egg_item_id", "first of 9 item ids in a row (six spawn eggs, the Heart of Darkness, Rotten Meat, the Tailor's Shears). change if it clashes with another mod", 23600);
 		def.addEntry("fermenter_block_id", "the Fermenter block. change if it clashes with another mod", 2460);
 		cfg = new TomlConfigHandler(MOD_ID, def);
 
@@ -56,6 +57,8 @@ public class Villagers implements ModInitializer {
 	private void recipes() {
 		RecipeBuilder.Shapeless(MOD_ID).addInput(Items.INGOT_STEEL).addInput(Items.INGOT_STEEL).addInput(Items.INGOT_STEEL).addInput(Items.INGOT_STEEL)
 			.addInput(Items.BUCKET_IRON).addInput(Blocks.GLASS).create("fermenter", new ItemStack(fermenter, 1));
+		RecipeBuilder.Shapeless(MOD_ID).addInput(Items.TOOL_SHEARS).addInput(Items.STRING)
+			.create("tailor_shears", new ItemStack(tailorShears, 1));
 	}
 
 	private void items() {
@@ -66,6 +69,8 @@ public class Villagers implements ModInitializer {
 		heart = new ItemHeartOfDarkness(MOD_ID + ".heart_of_darkness", MOD_ID + ":item/heart_of_darkness", id + 1 + PROFESSIONS.length);
 		CreativeInventoryRegistry.INSTANCE.register(heart, new CreativeInventoryPlacement.After(() -> Items.EGG_CHICKEN));
 		rottenMeat = new ItemRottenMeat(MOD_ID + ".rotten_meat", MOD_ID + ":item/rotten_meat", id + 2 + PROFESSIONS.length);
+		tailorShears = new Item(MOD_ID + ".tailor_shears", MOD_ID + ":item/tailor_shears", id + 3 + PROFESSIONS.length);
+		CreativeInventoryRegistry.INSTANCE.register(tailorShears, new CreativeInventoryPlacement.After(() -> Items.EGG_CHICKEN));
 		fermenter = new BlockBuilder(MOD_ID).setHardness(2.0F).setResistance(6.0F).setTicking(true)
 			.build("fermenter", "fermenter", cfg.getInt("fermenter_block_id"), BlockLogicFermenter::new);
 		// creative menu: all six eggs after the chicken egg, in order

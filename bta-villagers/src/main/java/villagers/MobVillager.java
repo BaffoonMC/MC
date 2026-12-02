@@ -48,6 +48,15 @@ public class MobVillager extends MobPathfinder {
 	@Override
 	public boolean interact(Player player) {
 		if (this.world.isClientSide) return true;
+		// the Tailor's Shears re-dress the villager as the next profession
+		ItemStack held = player.inventory.getCurrentItem();
+		if (held != null && held.getItem() == Villagers.tailorShears) {
+			int next = Math.floorMod(this.getSkinVariant() + 1, Villagers.PROFESSIONS.length);
+			this.setSkinVariant(next);
+			this.world.playSoundAtEntity(null, this, "random.pop", 0.8F, 1.2F);
+			player.sendStatusMessage("Snip, stitch - now dressed as a " + Villagers.PROFESSIONS[next] + " (trades change with the outfit).");
+			return true;
+		}
 		customer = player;
 		customerTicks = 20 * 30;
 		if (Inhuman.is(player) && !Inhuman.headCovered(player)) {

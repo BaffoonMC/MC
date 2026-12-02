@@ -17,3 +17,5 @@ tile.btavillagers.fermenter.name=Fermenter
 tile.btavillagers.fermenter.desc=A steel tank that rots raw meat and fish.
 item.btavillagers.rotten_meat.name=Rotten Meat
 item.btavillagers.rotten_meat.desc=Fermented until it turned. Not for the living.
+item.btavillagers.tailor_shears.name=Tailor's Shears
+item.btavillagers.tailor_shears.desc=Use on a villager to re-dress them as the next profession. Trades change with the outfit.
