@@ -86,7 +86,7 @@ public class MeatHookBlock extends Block {
 				level.setBlock(pos, state
 						.setValue(STAGE, 1)
 						.setValue(BlockStateProperties.HORIZONTAL_FACING, player.getDirection().getOpposite()), Block.UPDATE_ALL);
-				level.levelEvent(VillagerCarcassBlock.BREAK_PARTICLES_EVENT, pos, Block.getId(Blocks.BROWN_WOOL.defaultBlockState()));
+				level.levelEvent(VillagerCarcassBlock.BREAK_PARTICLES_EVENT, pos, Block.getId(Blocks.BROWN_MUSHROOM_BLOCK.defaultBlockState()));
 				stack.consume(1, player);
 			}
 

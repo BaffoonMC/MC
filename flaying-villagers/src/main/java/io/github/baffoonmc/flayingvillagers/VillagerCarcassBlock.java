@@ -70,7 +70,7 @@ public class VillagerCarcassBlock extends Block {
 			Block.popResource(level, pos, body);
 		}
 
-		level.levelEvent(BREAK_PARTICLES_EVENT, pos, Block.getId(Blocks.BROWN_WOOL.defaultBlockState()));
+		level.levelEvent(BREAK_PARTICLES_EVENT, pos, Block.getId(Blocks.BROWN_MUSHROOM_BLOCK.defaultBlockState()));
 		level.removeBlock(pos, false);
 		return InteractionResult.SUCCESS;
 	}
