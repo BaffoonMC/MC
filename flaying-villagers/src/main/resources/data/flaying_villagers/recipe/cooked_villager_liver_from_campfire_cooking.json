@@ -1,0 +1,10 @@
+{
+ "type": "minecraft:campfire_cooking",
+ "category": "food",
+ "cookingtime": 600,
+ "experience": 0.35,
+ "ingredient": "flaying_villagers:villager_liver",
+ "result": {
+  "id": "flaying_villagers:cooked_villager_liver"
+ }
+}

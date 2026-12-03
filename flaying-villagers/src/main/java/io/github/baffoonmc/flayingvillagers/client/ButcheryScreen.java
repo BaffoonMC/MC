@@ -84,7 +84,7 @@ public class ButcheryScreen extends AbstractContainerScreen<ButcheryMenu> {
 	}
 
 	private static Component organName(Organ organ) {
-		return Component.translatable("item.flaying_villagers.villager_" + organ.id());
+		return Component.translatable("item.flaying_villagers." + organ.itemId());
 	}
 
 	/** Update button labels, enabled states and tooltips from the hook's current block state. */

@@ -89,6 +89,15 @@ public final class FlayingVillagers implements ModInitializer {
 	public static final Item VILLAGER_LIVER = registerItem("villager_liver", props -> new Item(props.food(food(3, 0.4F))));
 	public static final Item VILLAGER_STOMACH = registerItem("villager_stomach", Item::new);
 
+	// ---- Cooked organs (furnace, smoker or campfire) ----
+
+	public static final Item COOKED_VILLAGER_EYE = registerItem("cooked_villager_eye", props -> new Item(props.food(food(2, 0.3F))));
+	public static final Item COOKED_VILLAGER_BRAIN = registerItem("cooked_villager_brain", props -> new Item(props.food(food(5, 0.6F))));
+	public static final Item COOKED_VILLAGER_HEART = registerItem("cooked_villager_heart", props -> new Item(props.food(food(7, 0.8F))));
+	public static final Item COOKED_VILLAGER_LUNGS = registerItem("cooked_villager_lungs", props -> new Item(props.food(food(4, 0.5F))));
+	public static final Item COOKED_VILLAGER_LIVER = registerItem("cooked_villager_liver", props -> new Item(props.food(food(6, 0.8F))));
+	public static final Item COOKED_VILLAGER_STOMACH = registerItem("cooked_villager_stomach", props -> new Item(props.food(food(5, 0.6F))));
+
 	// ---- Butchery screen ----
 
 	public static final MenuType<ButcheryMenu> BUTCHERY_MENU = Registry.register(BuiltInRegistries.MENU, id("butchery"),
@@ -127,6 +136,12 @@ public final class FlayingVillagers implements ModInitializer {
 		CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.FOOD_AND_DRINKS).register(output -> {
 			output.accept(RAW_VILLAGER_FLESH);
 			output.accept(COOKED_VILLAGER_FLESH);
+			output.accept(COOKED_VILLAGER_EYE);
+			output.accept(COOKED_VILLAGER_BRAIN);
+			output.accept(COOKED_VILLAGER_HEART);
+			output.accept(COOKED_VILLAGER_LUNGS);
+			output.accept(COOKED_VILLAGER_LIVER);
+			output.accept(COOKED_VILLAGER_STOMACH);
 		});
 		CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.INGREDIENTS).register(output -> {
 			for (Organ organ : Organ.values()) {

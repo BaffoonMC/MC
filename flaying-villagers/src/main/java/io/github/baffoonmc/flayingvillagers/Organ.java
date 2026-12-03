@@ -62,6 +62,11 @@ public enum Organ {
 		};
 	}
 
+	/** Registry name of the organ item (the eyes give "villager_eye" items). */
+	public String itemId() {
+		return this == EYES ? "villager_eye" : "villager_" + id;
+	}
+
 	/** How many of the organ item you get. */
 	public int count() {
 		return this == EYES ? 2 : 1;

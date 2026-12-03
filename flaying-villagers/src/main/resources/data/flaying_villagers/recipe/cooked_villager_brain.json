@@ -1,0 +1,10 @@
+{
+ "type": "minecraft:smelting",
+ "category": "food",
+ "cookingtime": 200,
+ "experience": 0.35,
+ "ingredient": "flaying_villagers:villager_brain",
+ "result": {
+  "id": "flaying_villagers:cooked_villager_brain"
+ }
+}

@@ -24,7 +24,7 @@ A Fabric mod for Minecraft 26.3 that adds villager butchery.
 | Heart, Lungs, Liver | Once the skin is peeled | One of each |
 | Stomach | Once the skin is peeled | Villager Stomach + whatever it last ate, sometimes a swallowed emerald |
 
-Each organ you remove leaves a hole on the hanging body. Brain, heart, lungs and liver can be eaten raw; eyes and stomachs are ingredients for later. You can also take a skeleton down by hand.
+Each organ you remove leaves a hole on the hanging body. Brain, heart, lungs and liver can be eaten raw. Every organ can be cooked in a furnace, smoker or campfire: Cooked Villager Heart (7 hunger), Liver (6), Brain (5), Villager Tripe from the stomach (5), Lungs (4) and Eye (2). You can also take a skeleton down by hand.
 
 5. **Cook it.** Raw Villager Flesh (3 hunger) cooks into Cooked Villager Flesh (8 hunger, like steak) in a furnace, smoker or campfire.
 6. **Keep the skull.** The Villager Skull is a decoration block that faces you when you place it.
