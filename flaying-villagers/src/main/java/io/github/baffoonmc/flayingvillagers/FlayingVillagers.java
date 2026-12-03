@@ -32,9 +32,6 @@ import net.fabricmc.fabric.api.menu.v1.ExtendedMenuType;
 public final class FlayingVillagers implements ModInitializer {
 	public static final String MOD_ID = "flaying_villagers";
 
-	/** A body left on the ground after death rots away after this long: 12000 ticks = 10 minutes. */
-	public static final int DECAY_TICKS = 12000;
-
 	/** Mobs that leave a body (villagers and wandering traders by default; editable with a data pack). */
 	public static final TagKey<EntityType<?>> FLAYABLE = TagKey.create(Registries.ENTITY_TYPE, id("flayable"));
 
@@ -169,7 +166,6 @@ public final class FlayingVillagers implements ModInitializer {
 				.setValue(BlockStateProperties.HORIZONTAL_FACING, entity.getDirection());
 
 		level.setBlock(pos, body, Block.UPDATE_ALL);
-		level.scheduleTick(pos, VILLAGER_CARCASS, DECAY_TICKS);
 	}
 
 	/**

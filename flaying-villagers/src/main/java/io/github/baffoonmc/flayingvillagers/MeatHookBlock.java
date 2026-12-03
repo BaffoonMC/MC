@@ -37,6 +37,8 @@ import net.minecraft.world.phys.shapes.VoxelShape;
  * </ul>
  *
  * Stages: 0 = empty hook, 1 = whole body, 2 = robe cut off, 3 = half skinned, 4 = fully flayed, 5 = skeleton.
+ * A body left hanging slowly rots ({@link Rot}); rotting meat and organs turn into rotten flesh, and a fully
+ * decayed body falls apart into its skeleton. Ice touching the hook's block keeps it fresh.
  */
 public class MeatHookBlock extends Block {
 	public static final int EMPTY = 0;
@@ -55,12 +57,13 @@ public class MeatHookBlock extends Block {
 		super(properties);
 		this.registerDefaultState(clearOrgans(this.stateDefinition.any()
 				.setValue(BlockStateProperties.HORIZONTAL_FACING, Direction.SOUTH)
-				.setValue(STAGE, EMPTY)));
+				.setValue(STAGE, EMPTY)
+				.setValue(Rot.ROT, Rot.FRESH)));
 	}
 
 	@Override
 	protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
-		builder.add(BlockStateProperties.HORIZONTAL_FACING, STAGE);
+		builder.add(BlockStateProperties.HORIZONTAL_FACING, STAGE, Rot.ROT);
 
 		for (Organ organ : Organ.values()) {
 			builder.add(organ.removed());
@@ -98,6 +101,7 @@ public class MeatHookBlock extends Block {
 				// The body faces the player who hangs it.
 				level.setBlock(pos, clearOrgans(state
 						.setValue(STAGE, WHOLE)
+						.setValue(Rot.ROT, Rot.rotOf(stack))
 						.setValue(BlockStateProperties.HORIZONTAL_FACING, player.getDirection().getOpposite())), Block.UPDATE_ALL);
 				level.levelEvent(VillagerCarcassBlock.BREAK_PARTICLES_EVENT, pos, Block.getId(Blocks.BROWN_MUSHROOM_BLOCK.defaultBlockState()));
 				stack.consume(1, player);
@@ -136,8 +140,8 @@ public class MeatHookBlock extends Block {
 		}
 
 		if (!level.isClientSide()) {
-			give(player, level, pos, new ItemStack(FlayingVillagers.VILLAGER_CARCASS_ITEM));
-			level.setBlock(pos, clearOrgans(state.setValue(STAGE, EMPTY)), Block.UPDATE_ALL);
+			give(player, level, pos, Rot.withRot(new ItemStack(FlayingVillagers.VILLAGER_CARCASS_ITEM), state.getValue(Rot.ROT)));
+			level.setBlock(pos, clearOrgans(state.setValue(STAGE, EMPTY)).setValue(Rot.ROT, Rot.FRESH), Block.UPDATE_ALL);
 		}
 
 		return InteractionResult.SUCCESS;
@@ -161,6 +165,7 @@ public class MeatHookBlock extends Block {
 
 		RandomSource random = level.getRandom();
 		BlockPos below = pos.below();
+		int rot = state.getValue(Rot.ROT);
 
 		if (stage == SKELETON) {
 			// Bony clatter instead of the squishy sound.
@@ -176,9 +181,24 @@ public class MeatHookBlock extends Block {
 					give(player, level, pos, new ItemStack(Items.EMERALD));
 				}
 			}
-			case 2 -> give(player, level, pos, new ItemStack(Items.LEATHER, 1 + random.nextInt(2)));                    // peel the skin
-			case 3 -> give(player, level, pos, new ItemStack(Items.LEATHER));                                          // finish skinning
-			case 4 -> give(player, level, pos, new ItemStack(FlayingVillagers.RAW_VILLAGER_FLESH, 3 + random.nextInt(3))); // strip the meat
+			case 2 -> { // peel the skin
+				if (rot >= Rot.DECAYED || (rot == Rot.ROTTING && random.nextBoolean())) {
+					give(player, level, pos, new ItemStack(Items.ROTTEN_FLESH));
+				} else {
+					give(player, level, pos, new ItemStack(Items.LEATHER, rot == Rot.ROTTING ? 1 : 1 + random.nextInt(2)));
+				}
+			}
+			case 3 -> give(player, level, pos, new ItemStack(rot >= Rot.ROTTING ? Items.ROTTEN_FLESH : Items.LEATHER)); // finish skinning
+			case 4 -> { // strip the meat
+				if (rot <= Rot.BLOATED) {
+					give(player, level, pos, new ItemStack(FlayingVillagers.RAW_VILLAGER_FLESH, 3 + random.nextInt(3)));
+				} else if (rot == Rot.ROTTING) {
+					give(player, level, pos, new ItemStack(FlayingVillagers.RAW_VILLAGER_FLESH, 1 + random.nextInt(2)));
+					give(player, level, pos, new ItemStack(Items.ROTTEN_FLESH, 2));
+				} else {
+					give(player, level, pos, new ItemStack(Items.ROTTEN_FLESH, 3 + random.nextInt(3)));
+				}
+			}
 			default -> {                                                                                              // take the skeleton down
 				give(player, level, pos, new ItemStack(Items.BONE, 3 + random.nextInt(3)));
 				give(player, level, pos, new ItemStack(FlayingVillagers.VILLAGER_SKULL_ITEM));
@@ -186,6 +206,11 @@ public class MeatHookBlock extends Block {
 		}
 
 		BlockState next = stage >= SKELETON ? clearOrgans(state.setValue(STAGE, EMPTY)) : state.setValue(STAGE, stage + 1);
+
+		if (next.getValue(STAGE) == SKELETON || next.getValue(STAGE) == EMPTY) {
+			next = next.setValue(Rot.ROT, Rot.FRESH);
+		}
+
 		level.setBlock(pos, next, Block.UPDATE_ALL);
 		return true;
 	}
@@ -197,6 +222,13 @@ public class MeatHookBlock extends Block {
 		}
 
 		squish(level, pos);
+
+		if (isRotten(state)) {
+			give(player, level, pos, new ItemStack(Items.ROTTEN_FLESH));
+			level.setBlock(pos, state.setValue(organ.removed(), true), Block.UPDATE_ALL);
+			return true;
+		}
+
 		give(player, level, pos, new ItemStack(organ.item(), organ.count()));
 
 		if (organ == Organ.STOMACH) {
@@ -211,6 +243,43 @@ public class MeatHookBlock extends Block {
 
 		level.setBlock(pos, state.setValue(organ.removed(), true), Block.UPDATE_ALL);
 		return true;
+	}
+
+	/** Rotting or worse: organs and meat are spoiled. */
+	public static boolean isRotten(BlockState state) {
+		return state.getValue(Rot.ROT) >= Rot.ROTTING;
+	}
+
+	@Override
+	protected boolean isRandomlyTicking(BlockState state) {
+		int stage = state.getValue(STAGE);
+		return stage >= WHOLE && stage <= Organ.LAST_STAGE;
+	}
+
+	/** On average about every nine minutes a hanging body rots one level; fully decayed, it falls apart into its skeleton. */
+	@Override
+	protected void randomTick(BlockState state, net.minecraft.server.level.ServerLevel level, BlockPos pos, RandomSource random) {
+		if (random.nextInt(8) != 0 || Rot.isPreserved(level, pos)) {
+			return;
+		}
+
+		int rot = state.getValue(Rot.ROT);
+
+		if (rot < Rot.DECAYED) {
+			level.setBlock(pos, state.setValue(Rot.ROT, rot + 1), Block.UPDATE_ALL);
+		} else {
+			level.levelEvent(VillagerCarcassBlock.BREAK_PARTICLES_EVENT, pos.below(), Block.getId(Blocks.BROWN_MUSHROOM_BLOCK.defaultBlockState()));
+			level.setBlock(pos, clearOrgans(state.setValue(STAGE, SKELETON)).setValue(Rot.ROT, Rot.FRESH), Block.UPDATE_ALL);
+		}
+	}
+
+	@Override
+	public void animateTick(BlockState state, Level level, BlockPos pos, RandomSource random) {
+		int stage = state.getValue(STAGE);
+
+		if (stage >= WHOLE && stage <= Organ.LAST_STAGE) {
+			Rot.flies(state.getValue(Rot.ROT), level, pos.getX() + 0.5, pos.getY() - 0.8, pos.getZ() + 0.5, random);
+		}
 	}
 
 	private static BlockState clearOrgans(BlockState state) {

@@ -4,7 +4,7 @@ A Fabric mod for Minecraft 26.3 that adds villager butchery.
 
 ## How it works
 
-1. **Kill a villager.** Adult villagers and wandering traders leave their body on the ground: the real villager model, pale with its eyes closed. A body left on the ground rots away after 10 minutes.
+1. **Kill a villager.** Adult villagers and wandering traders leave their body on the ground: the real villager model, pale with its eyes closed.
 2. **Pick it up.** Right-click the body to get a **Villager Carcass** item. You can right-click the ground to put it back down.
 3. **Hang it up.** Craft a **Meat Hook** (an iron chain on top of an iron ingot) and place it on the underside of a block, like a hanging lantern. Right-click the hook with the carcass to hang it upside down by the ankles. Right-click an uncut body with an empty hand to take it back down.
 4. **Butcher it.** Craft a **Flaying Knife** (an iron ingot diagonally above a stick) and right-click the hanging body with it. The **Butchery** screen opens: an anatomy diagram on the left, and on the right the next cut plus a button for each organ. Hover an organ button to see where it is; click to cut it out. Everything goes straight into your inventory, and each action uses 1 knife durability.
@@ -30,6 +30,16 @@ Each organ you remove leaves a hole on the hanging body. Brain, heart, lungs and
 6. **Keep the skull.** The Villager Skull is a decoration block that faces you when you place it.
 
 The Flaying Knife also works as a light, fast weapon (4 damage). It can be repaired with iron ingots.
+
+## Rot
+
+Bodies left alone slowly decompose: **fresh → bloated → rotting → decayed**, each with its own look (greenish marbling, then dark patches, maggots and sunken eyes, then dried skin with bone showing) and flies buzzing around.
+
+- On the ground it takes roughly 5–6 minutes per level; a fully decayed body crumbles into a few bones.
+- On a hook it takes roughly 9 minutes per level; a fully decayed body falls apart into its skeleton.
+- Rotting or decayed bodies give rotten flesh instead of good meat, leather and organs (the Butchery screen shows the rot level).
+- A carried Villager Carcass keeps its rot level, but doesn't rot further while in your inventory.
+- **Ice touching the body's block (e.g. the block the hook hangs from) stops the rot**: build a cold room.
 
 ## Installing
 

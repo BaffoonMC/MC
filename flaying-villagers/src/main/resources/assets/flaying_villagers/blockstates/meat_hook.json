@@ -491,6 +491,135 @@
     "model": "flaying_villagers:block/meat_hook_stomach_out",
     "y": 270
    }
+  },
+  {
+   "when": {
+    "facing": "south",
+    "stage": "1|2|3|4",
+    "rot": "1"
+   },
+   "apply": {
+    "model": "flaying_villagers:block/meat_hook_rot_1"
+   }
+  },
+  {
+   "when": {
+    "facing": "south",
+    "stage": "1|2|3|4",
+    "rot": "2"
+   },
+   "apply": {
+    "model": "flaying_villagers:block/meat_hook_rot_2"
+   }
+  },
+  {
+   "when": {
+    "facing": "south",
+    "stage": "1|2|3|4",
+    "rot": "3"
+   },
+   "apply": {
+    "model": "flaying_villagers:block/meat_hook_rot_3"
+   }
+  },
+  {
+   "when": {
+    "facing": "west",
+    "stage": "1|2|3|4",
+    "rot": "1"
+   },
+   "apply": {
+    "model": "flaying_villagers:block/meat_hook_rot_1",
+    "y": 90
+   }
+  },
+  {
+   "when": {
+    "facing": "west",
+    "stage": "1|2|3|4",
+    "rot": "2"
+   },
+   "apply": {
+    "model": "flaying_villagers:block/meat_hook_rot_2",
+    "y": 90
+   }
+  },
+  {
+   "when": {
+    "facing": "west",
+    "stage": "1|2|3|4",
+    "rot": "3"
+   },
+   "apply": {
+    "model": "flaying_villagers:block/meat_hook_rot_3",
+    "y": 90
+   }
+  },
+  {
+   "when": {
+    "facing": "north",
+    "stage": "1|2|3|4",
+    "rot": "1"
+   },
+   "apply": {
+    "model": "flaying_villagers:block/meat_hook_rot_1",
+    "y": 180
+   }
+  },
+  {
+   "when": {
+    "facing": "north",
+    "stage": "1|2|3|4",
+    "rot": "2"
+   },
+   "apply": {
+    "model": "flaying_villagers:block/meat_hook_rot_2",
+    "y": 180
+   }
+  },
+  {
+   "when": {
+    "facing": "north",
+    "stage": "1|2|3|4",
+    "rot": "3"
+   },
+   "apply": {
+    "model": "flaying_villagers:block/meat_hook_rot_3",
+    "y": 180
+   }
+  },
+  {
+   "when": {
+    "facing": "east",
+    "stage": "1|2|3|4",
+    "rot": "1"
+   },
+   "apply": {
+    "model": "flaying_villagers:block/meat_hook_rot_1",
+    "y": 270
+   }
+  },
+  {
+   "when": {
+    "facing": "east",
+    "stage": "1|2|3|4",
+    "rot": "2"
+   },
+   "apply": {
+    "model": "flaying_villagers:block/meat_hook_rot_2",
+    "y": 270
+   }
+  },
+  {
+   "when": {
+    "facing": "east",
+    "stage": "1|2|3|4",
+    "rot": "3"
+   },
+   "apply": {
+    "model": "flaying_villagers:block/meat_hook_rot_3",
+    "y": 270
+   }
   }
  ]
 }

@@ -17,6 +17,7 @@ import io.github.baffoonmc.flayingvillagers.ButcheryMenu;
 import io.github.baffoonmc.flayingvillagers.FlayingVillagers;
 import io.github.baffoonmc.flayingvillagers.MeatHookBlock;
 import io.github.baffoonmc.flayingvillagers.Organ;
+import io.github.baffoonmc.flayingvillagers.Rot;
 
 /**
  * The Butchery screen: an anatomy diagram of the hung villager on the left, and on the right
@@ -118,6 +119,10 @@ public class ButcheryScreen extends AbstractContainerScreen<ButcheryMenu> {
 				}
 			}
 
+			if (reason == null && available && MeatHookBlock.isRotten(state)) {
+				reason = "rotten_organ";
+			}
+
 			button.setTooltip(reason == null ? null : Tooltip.create(Component.translatable("gui.flaying_villagers." + reason)));
 		}
 	}
@@ -130,7 +135,14 @@ public class ButcheryScreen extends AbstractContainerScreen<ButcheryMenu> {
 
 		BlockState state = hookState();
 		int stage = state == null ? MeatHookBlock.EMPTY : state.getValue(MeatHookBlock.STAGE);
-		graphics.text(this.font, Component.translatable("gui.flaying_villagers.stage." + stage), leftPos + COLUMN_X, topPos + 20, TEXT, false);
+		Component stageText = Component.translatable("gui.flaying_villagers.stage." + stage);
+
+		if (state != null && stage >= MeatHookBlock.WHOLE && stage <= Organ.LAST_STAGE) {
+			stageText = Component.translatable("gui.flaying_villagers.stage." + stage).append(" - ")
+					.append(Component.translatable("gui.flaying_villagers.rot." + state.getValue(Rot.ROT)));
+		}
+
+		graphics.text(this.font, stageText, leftPos + COLUMN_X, topPos + 20, TEXT, false);
 		graphics.text(this.font, Component.translatable("gui.flaying_villagers.organs"), leftPos + COLUMN_X, topPos + 60, TEXT, false);
 
 		extractTooltip(graphics, mouseX, mouseY);

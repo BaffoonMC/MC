@@ -1,19 +1,156 @@
 {
- "variants": {
-  "facing=north": {
-   "model": "flaying_villagers:block/villager_carcass"
+ "multipart": [
+  {
+   "when": {
+    "facing": "north"
+   },
+   "apply": {
+    "model": "flaying_villagers:block/villager_carcass"
+   }
   },
-  "facing=east": {
-   "model": "flaying_villagers:block/villager_carcass",
-   "y": 90
+  {
+   "when": {
+    "facing": "north",
+    "rot": "1"
+   },
+   "apply": {
+    "model": "flaying_villagers:block/carcass_rot_1"
+   }
   },
-  "facing=south": {
-   "model": "flaying_villagers:block/villager_carcass",
-   "y": 180
+  {
+   "when": {
+    "facing": "north",
+    "rot": "2"
+   },
+   "apply": {
+    "model": "flaying_villagers:block/carcass_rot_2"
+   }
   },
-  "facing=west": {
-   "model": "flaying_villagers:block/villager_carcass",
-   "y": 270
+  {
+   "when": {
+    "facing": "north",
+    "rot": "3"
+   },
+   "apply": {
+    "model": "flaying_villagers:block/carcass_rot_3"
+   }
+  },
+  {
+   "when": {
+    "facing": "east"
+   },
+   "apply": {
+    "model": "flaying_villagers:block/villager_carcass",
+    "y": 90
+   }
+  },
+  {
+   "when": {
+    "facing": "east",
+    "rot": "1"
+   },
+   "apply": {
+    "model": "flaying_villagers:block/carcass_rot_1",
+    "y": 90
+   }
+  },
+  {
+   "when": {
+    "facing": "east",
+    "rot": "2"
+   },
+   "apply": {
+    "model": "flaying_villagers:block/carcass_rot_2",
+    "y": 90
+   }
+  },
+  {
+   "when": {
+    "facing": "east",
+    "rot": "3"
+   },
+   "apply": {
+    "model": "flaying_villagers:block/carcass_rot_3",
+    "y": 90
+   }
+  },
+  {
+   "when": {
+    "facing": "south"
+   },
+   "apply": {
+    "model": "flaying_villagers:block/villager_carcass",
+    "y": 180
+   }
+  },
+  {
+   "when": {
+    "facing": "south",
+    "rot": "1"
+   },
+   "apply": {
+    "model": "flaying_villagers:block/carcass_rot_1",
+    "y": 180
+   }
+  },
+  {
+   "when": {
+    "facing": "south",
+    "rot": "2"
+   },
+   "apply": {
+    "model": "flaying_villagers:block/carcass_rot_2",
+    "y": 180
+   }
+  },
+  {
+   "when": {
+    "facing": "south",
+    "rot": "3"
+   },
+   "apply": {
+    "model": "flaying_villagers:block/carcass_rot_3",
+    "y": 180
+   }
+  },
+  {
+   "when": {
+    "facing": "west"
+   },
+   "apply": {
+    "model": "flaying_villagers:block/villager_carcass",
+    "y": 270
+   }
+  },
+  {
+   "when": {
+    "facing": "west",
+    "rot": "1"
+   },
+   "apply": {
+    "model": "flaying_villagers:block/carcass_rot_1",
+    "y": 270
+   }
+  },
+  {
+   "when": {
+    "facing": "west",
+    "rot": "2"
+   },
+   "apply": {
+    "model": "flaying_villagers:block/carcass_rot_2",
+    "y": 270
+   }
+  },
+  {
+   "when": {
+    "facing": "west",
+    "rot": "3"
+   },
+   "apply": {
+    "model": "flaying_villagers:block/carcass_rot_3",
+    "y": 270
+   }
   }
- }
+ ]
 }
