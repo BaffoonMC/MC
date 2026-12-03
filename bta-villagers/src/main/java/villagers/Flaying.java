@@ -68,7 +68,21 @@ public final class Flaying {
 		RecipeBuilder.Furnace(M).setInput(fleshRaw).create("villager_flesh_cooked", new ItemStack(fleshCooked, 1));
 		for (int i = 0; i < 6; i++)
 			RecipeBuilder.Furnace(M).setInput(organ[i]).create("villager_" + ORGANS[i] + "_cooked", new ItemStack(organCooked[i], 1));
-		CreativeInventoryRegistry.INSTANCE.register(knife, new CreativeInventoryPlacement.After(() -> Items.TOOL_SWORD_IRON));
+		// everything in one run of the creative menu, right after the iron sword
+		net.minecraft.core.item.IItemConvertible[] line = new net.minecraft.core.item.IItemConvertible[22];
+		int n = 0;
+		line[n++] = knife; line[n++] = carcassItem; line[n++] = meatHook; line[n++] = carcass;
+		line[n++] = fleshRaw; line[n++] = fleshCooked;
+		for (int i = 0; i < 6; i++) line[n++] = organ[i];
+		for (int i = 0; i < 6; i++) line[n++] = organCooked[i];
+		for (int i = 0; i < 6; i++) line[n++] = organRotten[i];
+		net.minecraft.core.item.IItemConvertible prev = Items.TOOL_SWORD_IRON;
+		for (net.minecraft.core.item.IItemConvertible it : line) {
+			if (it == null) continue;
+			final net.minecraft.core.item.IItemConvertible anchor = prev;
+			CreativeInventoryRegistry.INSTANCE.register(it, new CreativeInventoryPlacement.After(() -> anchor));
+			prev = it;
+		}
 	}
 
 	/** Where a dead villager's body lands: the death spot, or the nearest open block just above or below it. */
