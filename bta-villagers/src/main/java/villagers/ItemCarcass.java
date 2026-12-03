@@ -1,0 +1,32 @@
+package villagers;
+
+import net.minecraft.core.entity.player.Player;
+import net.minecraft.core.item.Item;
+import net.minecraft.core.item.ItemStack;
+import net.minecraft.core.util.helper.Side;
+import net.minecraft.core.world.World;
+import net.minecraft.core.world.pos.TilePosc;
+
+/** A villager's body over your shoulder. Lay it down on the ground, or hang it on a meat hook. Its rot travels with it. */
+public class ItemCarcass extends Item {
+	public ItemCarcass(String key, String texture, int id) {
+		super(key, texture, id);
+		setMaxStackSize(1);
+	}
+
+	@Override
+	public boolean onUseOnBlock(ItemStack stack, World w, Player p, TilePosc pos, Side side, double xHit, double yHit) {
+		int x = pos.x(), y = pos.y(), z = pos.z();
+		// clicking the hook is handled by the hook itself
+		if (w.getBlockId(x, y, z) == Flaying.meatHook.id()) return false;
+		int tx = x + side.offsetX(), ty = y + side.offsetY(), tz = z + side.offsetZ();
+		if (w.getBlockId(tx, ty, tz) != 0 || w.getBlockId(tx, ty - 1, tz) == 0) return false;
+		if (!w.isClientSide) {
+			int facing = ((int) Math.floor((p.yRot * 4.0F / 360.0F) + 0.5)) & 3;
+			int rot = stack.getMetadata() & 3;
+			w.setBlockAndMetadataWithNotify(tx, ty, tz, Flaying.carcass.id(), facing | (rot << 2));
+			stack.consumeItem(p);
+		}
+		return true;
+	}
+}

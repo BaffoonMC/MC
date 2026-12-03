@@ -42,13 +42,19 @@ public class Villagers implements ModInitializer {
 		Toml def = new Toml("Villagers");
 		def.addEntry("egg_item_id", "first of 9 item ids in a row (six spawn eggs, the Heart of Darkness, Rotten Meat, the Tailor's Shears). change if it clashes with another mod", 23600);
 		def.addEntry("fermenter_block_id", "the Fermenter block. change if it clashes with another mod", 2460);
+		def.addEntry("flaying_item_id", "first of 22 item ids in a row for the butchery items (knife, carcass, flesh, organs). change if it clashes", 23620);
+		def.addEntry("flaying_block_id", "first of 2 block ids in a row (Villager Carcass, Meat Hook). change if it clashes", 2461);
 		cfg = new TomlConfigHandler(MOD_ID, def);
+		Flaying.init();
 
 		EntityDispatcher.getInstance().addMapping(MobVillager.class, new NamespaceID(MOD_ID, "villager"), MobVillager::new,
 			"entity.btavillagers.villager.name");
 		NetworkHandler.registerNetworkMessage(OpenTradeMsg::new);
 		NetworkHandler.registerNetworkMessage(DoTradeMsg::new);
 		NetworkHandler.registerNetworkMessage(InhumanSyncMsg::new);
+		NetworkHandler.registerNetworkMessage(OpenButcheryMsg::new);
+		NetworkHandler.registerNetworkMessage(ButcherMsg::new);
+		NetworkHandler.registerNetworkMessage(SyncHookMsg::new);
 		CommonEvents.BEFORE_GAME_START.listen(Key.of(MOD_ID), this::items);
 		CommonEvents.RECIPES_READY.listen(Key.of(MOD_ID), this::recipes);
 		LOG.info("Villagers loaded.");
@@ -59,6 +65,7 @@ public class Villagers implements ModInitializer {
 			.addInput(Items.BUCKET_IRON).addInput(Blocks.GLASS).create("fermenter", new ItemStack(fermenter, 1));
 		RecipeBuilder.Shapeless(MOD_ID).addInput(Items.TOOL_SHEARS).addInput(Items.STRING)
 			.create("tailor_shears", new ItemStack(tailorShears, 1));
+		Flaying.recipes();
 		// creative entries live here: registered any earlier, they get dropped
 		CreativeInventoryRegistry.INSTANCE.register(tailorShears, new CreativeInventoryPlacement.After(() -> Items.EGG_CHICKEN));
 		CreativeInventoryRegistry.INSTANCE.register(heart, new CreativeInventoryPlacement.After(() -> Items.EGG_CHICKEN));
@@ -76,5 +83,6 @@ public class Villagers implements ModInitializer {
 		tailorShears = new Item(MOD_ID + ".tailor_shears", MOD_ID + ":item/tailor_shears", id + 3 + PROFESSIONS.length);
 		fermenter = new BlockBuilder(MOD_ID).setHardness(2.0F).setResistance(6.0F).setTicking(true)
 			.build("fermenter", "fermenter", cfg.getInt("fermenter_block_id"), BlockLogicFermenter::new);
+		Flaying.items(cfg.getInt("flaying_item_id"), cfg.getInt("flaying_block_id"));
 	}
 }

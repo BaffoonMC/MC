@@ -1,0 +1,81 @@
+package villagers;
+
+import net.minecraft.core.block.Block;
+import net.minecraft.core.block.BlockLogic;
+import net.minecraft.core.block.Blocks;
+import net.minecraft.core.block.entity.TileEntity;
+import net.minecraft.core.block.material.Materials;
+import net.minecraft.core.entity.player.Player;
+import net.minecraft.core.enums.EnumDropCause;
+import net.minecraft.core.item.ItemStack;
+import net.minecraft.core.util.helper.Side;
+import net.minecraft.core.world.World;
+import net.minecraft.core.world.WorldSource;
+import net.minecraft.core.world.pos.TilePosc;
+import org.joml.primitives.AABBd;
+import org.joml.primitives.AABBdc;
+
+import java.util.Random;
+
+/**
+ * A villager's body, lying where it fell. Meta: facing (low 2 bits) and rot (high 2 bits).
+ * Use it to pick it up (rot comes with it); it slowly decomposes unless ice sits beside it,
+ * and a fully decayed body crumbles to bones.
+ */
+public class BlockLogicCarcass extends BlockLogic {
+	public BlockLogicCarcass(Block<?> block) {
+		super(block, Materials.WOOD);
+		setBlockBounds(0.0, 0.0, 0.0, 1.0, 0.375, 1.0);
+	}
+
+	public static int rotOf(int data) { return (data >> 2) & 3; }
+
+	static boolean preserved(World w, int x, int y, int z) {
+		int ice = Blocks.ICE.id();
+		return w.getBlockId(x + 1, y, z) == ice || w.getBlockId(x - 1, y, z) == ice
+			|| w.getBlockId(x, y, z + 1) == ice || w.getBlockId(x, y, z - 1) == ice
+			|| w.getBlockId(x, y + 1, z) == ice || w.getBlockId(x, y - 1, z) == ice;
+	}
+
+	@Override
+	public boolean onInteracted(World w, TilePosc pos, Player p, Side side, double xHit, double yHit) {
+		if (w.isClientSide) return true;
+		int rot = rotOf(w.getBlockData(pos));
+		ItemStack body = new ItemStack(Flaying.carcassItem, 1);
+		body.setMetadata(rot);
+		w.setBlockWithNotify(pos.x(), pos.y(), pos.z(), 0);
+		w.dropItem(pos.x(), pos.y(), pos.z(), body);
+		w.playSoundEffectAtTile(null, net.minecraft.core.sound.SoundCategory.WORLD_SOUNDS, pos, "mob.slimeattack", 0.6F, 0.8F);
+		return true;
+	}
+
+	@Override
+	public void updateTick(World w, TilePosc pos, Random rand, boolean randomTick) {
+		if (!randomTick || w.isClientSide) return;
+		if (rand.nextInt(5) != 0) return;
+		int x = pos.x(), y = pos.y(), z = pos.z();
+		if (preserved(w, x, y, z)) return;
+		int data = w.getBlockData(pos);
+		int rot = rotOf(data);
+		if (rot < 3) {
+			w.setBlockMetadataWithNotify(x, y, z, (data & 3) | ((rot + 1) << 2));
+		} else {
+			w.setBlockWithNotify(x, y, z, 0);
+			int bones = 1 + rand.nextInt(3);
+			w.dropItem(x, y, z, new ItemStack(net.minecraft.core.item.Items.BONE, bones));
+		}
+	}
+
+	@Override
+	public ItemStack[] getBreakResult(World w, EnumDropCause cause, int data, TileEntity te) {
+		ItemStack body = new ItemStack(Flaying.carcassItem, 1);
+		body.setMetadata(rotOf(data));
+		return new ItemStack[]{body};
+	}
+
+	@Override
+	public AABBdc getBoundsFromState(WorldSource src, TilePosc pos) { return new AABBd(0.0, 0.0, 0.0, 1.0, 0.375, 1.0); }
+
+	@Override public boolean isCubeShaped() { return false; }
+	@Override public boolean isSolidRender() { return false; }
+}

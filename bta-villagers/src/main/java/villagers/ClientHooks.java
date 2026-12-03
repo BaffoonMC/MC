@@ -15,6 +15,26 @@ public final class ClientHooks {
 		mc.displayScreen(new ScreenVillagerTrade(entityId, profession, pricePercent));
 	}
 
+	public static void openButchery(int x, int y, int z, int stage, int rot, int organs) {
+		Minecraft mc = Minecraft.getMinecraft();
+		if (mc == null || mc.thePlayer == null) return;
+		syncHook(x, y, z, stage, rot, organs);
+		mc.displayScreen(new ScreenButchery(x, y, z, stage, rot, organs));
+	}
+
+	/** Write what the server says the hook holds into the client-side tile entity, and repaint it. */
+	public static void syncHook(int x, int y, int z, int stage, int rot, int organs) {
+		Minecraft mc = Minecraft.getMinecraft();
+		if (mc == null || mc.currentWorld == null) return;
+		net.minecraft.core.block.entity.TileEntity t = mc.currentWorld.getTileEntity(x, y, z);
+		if (t instanceof TileEntityMeatHook) {
+			TileEntityMeatHook h = (TileEntityMeatHook) t;
+			h.stage = stage; h.rot = rot; h.organs = organs;
+			mc.currentWorld.markBlockNeedsUpdate(x, y, z);
+		}
+		if (mc.currentScreen instanceof ScreenButchery) ((ScreenButchery) mc.currentScreen).refresh(x, y, z, stage, rot, organs);
+	}
+
 	public static void setInhuman(boolean inhuman) {
 		Minecraft mc = Minecraft.getMinecraft();
 		if (mc != null && mc.thePlayer instanceof InhumanHolder) ((InhumanHolder) mc.thePlayer).vil$setInhuman(inhuman);

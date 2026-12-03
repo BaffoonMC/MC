@@ -1,0 +1,170 @@
+package villagers;
+
+import net.minecraft.core.block.Block;
+import net.minecraft.core.block.BlockLogic;
+import net.minecraft.core.block.entity.TileEntity;
+import net.minecraft.core.block.material.Materials;
+import net.minecraft.core.entity.player.Player;
+import net.minecraft.core.enums.EnumDropCause;
+import net.minecraft.core.item.ItemStack;
+import net.minecraft.core.item.Items;
+import net.minecraft.core.sound.SoundCategory;
+import net.minecraft.core.util.helper.Side;
+import net.minecraft.core.world.World;
+import net.minecraft.core.world.WorldSource;
+import net.minecraft.core.world.pos.TilePosc;
+import org.joml.primitives.AABBd;
+import org.joml.primitives.AABBdc;
+
+import java.util.Random;
+
+/**
+ * The meat hook. Hang a carcass on it, then work it with the flaying knife:
+ * each pass takes the body one stage further - skin, flesh, deep flesh, bare bones -
+ * and the butchery window picks which organs come out along the way.
+ * Meta holds the facing; everything else lives in the tile entity.
+ */
+public class BlockLogicMeatHook extends BlockLogic {
+	public BlockLogicMeatHook(Block<?> block) {
+		super(block, Materials.METAL);
+		setBlockBounds(0.25, 0.0, 0.25, 0.75, 1.0, 0.75);
+	}
+
+	@Override
+	public void onPlacedByMob(World w, TilePosc pos, Side side, net.minecraft.core.entity.Mob mob, double xHit, double yHit) {
+		int facing = ((int) Math.floor((mob.yRot * 4.0F / 360.0F) + 0.5)) & 3;
+		w.setBlockMetadataWithNotify(pos.x(), pos.y(), pos.z(), facing);
+	}
+
+	static TileEntityMeatHook te(WorldSource w, int x, int y, int z) {
+		TileEntity t = w.getTileEntity(x, y, z);
+		return t instanceof TileEntityMeatHook ? (TileEntityMeatHook) t : null;
+	}
+
+	@Override
+	public boolean onInteracted(World w, TilePosc pos, Player p, Side side, double xHit, double yHit) {
+		TileEntityMeatHook hook = te(w, pos.x(), pos.y(), pos.z());
+		if (hook == null) return false;
+		ItemStack held = p.getHeldItem();
+		boolean knife = held != null && held.getItem() == Flaying.knife;
+
+		if (hook.stage == 0) {
+			if (held != null && held.getItem() == Flaying.carcassItem) {
+				if (!w.isClientSide) {
+					hook.stage = 1;
+					hook.rot = held.getMetadata() & 3;
+					hook.organs = 0;
+					held.consumeItem(p);
+					hook.sync();
+					w.playSoundEffectAtTile(null, SoundCategory.WORLD_SOUNDS, pos, "mob.slimeattack", 0.8F, 0.7F);
+				}
+				return true;
+			}
+			if (!w.isClientSide) p.sendStatusMessage("An empty meat hook. Hang a villager carcass on it.");
+			return true;
+		}
+
+		if (hook.stage == 5) {
+			if (!w.isClientSide) {
+				hook.stage = 0; hook.rot = 0; hook.organs = 0;
+				hook.sync();
+				w.dropItem(pos.x(), pos.y(), pos.z(), new ItemStack(Items.BONE, 3));
+				w.playSoundEffectAtTile(null, SoundCategory.WORLD_SOUNDS, pos, "random.pop", 0.8F, 0.9F);
+			}
+			return true;
+		}
+
+		if (knife) {
+			if (!w.isClientSide) hook.sync();
+			if (!w.isClientSide) NetworkHandler_openButchery(p, pos, hook);
+			return true;
+		}
+
+		if (hook.stage == 1) {
+			if (!w.isClientSide) {
+				ItemStack body = new ItemStack(Flaying.carcassItem, 1);
+				body.setMetadata(hook.rot);
+				hook.stage = 0; hook.rot = 0; hook.organs = 0;
+				hook.sync();
+				w.dropItem(pos.x(), pos.y(), pos.z(), body);
+			}
+			return true;
+		}
+		if (!w.isClientSide) p.sendStatusMessage("Half flayed already - use the flaying knife to finish the job.");
+		return true;
+	}
+
+	private static void NetworkHandler_openButchery(Player p, TilePosc pos, TileEntityMeatHook hook) {
+		turniplabs.halplibe.helper.network.NetworkHandler.sendToPlayer(p,
+			new OpenButcheryMsg(pos.x(), pos.y(), pos.z(), hook.stage, hook.rot, hook.organs));
+	}
+
+	/** One pass of the knife: stage forward, with the yield depending on how far gone the body is. */
+	public static void flay(World w, int x, int y, int z, Player p) {
+		TileEntityMeatHook hook = te(w, x, y, z);
+		if (hook == null || hook.stage < 1 || hook.stage > 4) return;
+		Random r = w.rand;
+		int rot = hook.rot;
+		switch (hook.stage) {
+			case 1: // the skin comes off
+				drop(w, x, y, z, rot >= 2 ? new ItemStack(Villagers.rottenMeat, 1) : new ItemStack(Items.LEATHER, 2));
+				break;
+			case 2:
+			case 3:
+				drop(w, x, y, z, rot >= 2 ? new ItemStack(Villagers.rottenMeat, 1)
+					: new ItemStack(Flaying.fleshRaw, 1 + r.nextInt(2)));
+				break;
+			case 4: // down to the bones
+				if (rot <= 1) drop(w, x, y, z, new ItemStack(Flaying.fleshRaw, 3 + r.nextInt(3)));
+				else if (rot == 2) { drop(w, x, y, z, new ItemStack(Flaying.fleshRaw, 1 + r.nextInt(2))); drop(w, x, y, z, new ItemStack(Villagers.rottenMeat, 2)); }
+				else drop(w, x, y, z, new ItemStack(Villagers.rottenMeat, 3 + r.nextInt(3)));
+				drop(w, x, y, z, new ItemStack(Items.BONE, 2));
+				break;
+		}
+		hook.stage++;
+		if (hook.stage == 5) { hook.rot = 0; hook.organs = 0; }
+		hook.sync();
+		w.playSoundEffect(null, SoundCategory.WORLD_SOUNDS, x + 0.5, y + 0.5, z + 0.5, "mob.slimeattack", 0.9F, 0.6F);
+	}
+
+	/** Cut organ i out, if the body is opened far enough and it is still there. */
+	public static void extract(World w, int x, int y, int z, int i, Player p) {
+		TileEntityMeatHook hook = te(w, x, y, z);
+		if (hook == null || i < 0 || i >= 6) return;
+		if (hook.stage < Flaying.ORGAN_MIN_STAGE[i] || hook.stage > 4 || hook.organTaken(i)) return;
+		boolean rotten = hook.rot >= 2;
+		ItemStack out = new ItemStack(rotten ? Flaying.organRotten[i] : Flaying.organ[i], Flaying.ORGAN_COUNT[i]);
+		drop(w, x, y, z, out);
+		if (i == 4 && !rotten) { // something half-digested in the stomach
+			ItemStack bonus = w.rand.nextInt(3) == 0 ? new ItemStack(Items.FOOD_BREAD, 1) : new ItemStack(Items.SEEDS_WHEAT, 2);
+			drop(w, x, y, z, bonus);
+		}
+		hook.organs |= 1 << i;
+		hook.sync();
+		w.playSoundEffect(null, SoundCategory.WORLD_SOUNDS, x + 0.5, y + 0.5, z + 0.5, "mob.slimeattack", 0.7F, 1.1F);
+	}
+
+	private static void drop(World w, int x, int y, int z, ItemStack s) { w.dropItem(x, y - 1, z, s); }
+
+	@Override
+	public ItemStack[] getBreakResult(World w, EnumDropCause cause, int data, TileEntity te) {
+		ItemStack hookItem = new ItemStack(this.block, 1);
+		if (te instanceof TileEntityMeatHook) {
+			TileEntityMeatHook h = (TileEntityMeatHook) te;
+			if (h.stage == 1) {
+				ItemStack body = new ItemStack(Flaying.carcassItem, 1);
+				body.setMetadata(h.rot);
+				return new ItemStack[]{hookItem, body};
+			}
+			if (h.stage > 1 && h.stage < 5) return new ItemStack[]{hookItem, new ItemStack(Flaying.fleshRaw, 1)};
+			if (h.stage == 5) return new ItemStack[]{hookItem, new ItemStack(Items.BONE, 3)};
+		}
+		return new ItemStack[]{hookItem};
+	}
+
+	@Override
+	public AABBdc getBoundsFromState(WorldSource src, TilePosc pos) { return new AABBd(0.25, 0.0, 0.25, 0.75, 1.0, 0.75); }
+
+	@Override public boolean isCubeShaped() { return false; }
+	@Override public boolean isSolidRender() { return false; }
+}

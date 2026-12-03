@@ -1,0 +1,88 @@
+package villagers;
+
+import net.minecraft.core.block.Block;
+import net.minecraft.core.block.entity.TileEntityDispatcher;
+import net.minecraft.core.item.Item;
+import net.minecraft.core.item.ItemFood;
+import net.minecraft.core.item.ItemStack;
+import net.minecraft.core.item.Items;
+import net.minecraft.core.item.tool.ItemToolSword;
+import net.minecraft.core.item.material.ToolMaterial;
+import net.minecraft.core.util.collection.NamespaceID;
+import net.minecraft.core.world.World;
+import turniplabs.halplibe.helper.BlockBuilder;
+import turniplabs.halplibe.helper.RecipeBuilder;
+import turniplabs.halplibe.helper.creativeInventory.CreativeInventoryPlacement;
+import turniplabs.halplibe.helper.creativeInventory.CreativeInventoryRegistry;
+
+/**
+ * The butchery half of the mod: dead villagers leave a full-size carcass you can carry,
+ * hang from a meat hook, and flay with the flaying knife - skin, then flesh, then the organs,
+ * down to a hanging skeleton. Bodies rot if you leave them out; ice nearby keeps them fresh.
+ */
+public final class Flaying {
+	private Flaying() {}
+
+	public static final String[] ORGANS = {"heart", "brain", "lungs", "liver", "stomach", "eye"};
+	/** The flay stage the body must have reached before this organ can be cut out. */
+	public static final int[] ORGAN_MIN_STAGE = {3, 2, 3, 3, 3, 1};
+	public static final int[] ORGAN_COUNT = {1, 1, 1, 1, 1, 2};
+	public static final int[] ORGAN_HEAL_RAW = {3, 2, 2, 3, 2, 1};
+	public static final int[] ORGAN_HEAL_COOKED = {6, 4, 4, 6, 4, 2};
+
+	public static Item knife, carcassItem, fleshRaw, fleshCooked;
+	public static final Item[] organ = new Item[6], organCooked = new Item[6], organRotten = new Item[6];
+	public static Block<BlockLogicCarcass> carcass;
+	public static Block<BlockLogicMeatHook> meatHook;
+
+	static void init() {
+		TileEntityDispatcher.addMapping(TileEntityMeatHook.class, new NamespaceID(Villagers.MOD_ID, "meat_hook"));
+	}
+
+	static void items(int id, int blockId) {
+		String M = Villagers.MOD_ID;
+		knife = new ItemToolSword(M + ".flaying_knife", M + ":item/flay_flaying_knife", id, ToolMaterial.iron);
+		carcassItem = new ItemCarcass(M + ".villager_carcass", M + ":item/flay_carcass", id + 1);
+		fleshRaw = new ItemFood(M + ".villager_flesh_raw", M + ":item/flay_raw_villager_flesh", id + 2, 2, 16, false, 8);
+		fleshCooked = new ItemFood(M + ".villager_flesh_cooked", M + ":item/flay_cooked_villager_flesh", id + 3, 6, 16, false, 8);
+		for (int i = 0; i < 6; i++) {
+			String o = ORGANS[i];
+			organ[i] = new ItemFood(M + ".villager_" + o, M + ":item/flay_villager_" + o, id + 4 + i, ORGAN_HEAL_RAW[i], 16, false, 8);
+			organCooked[i] = new ItemFood(M + ".villager_" + o + "_cooked", M + ":item/flay_cooked_villager_" + o, id + 10 + i, ORGAN_HEAL_COOKED[i], 16, false, 8);
+			organRotten[i] = new ItemOrganRotten(M + ".villager_" + o + "_rotten", M + ":item/flay_rotten_villager_" + o, id + 16 + i, ORGAN_HEAL_RAW[i]);
+		}
+		carcass = new BlockBuilder(M).setHardness(0.6F).setResistance(1.0F).setTicking(true)
+			.build("villager_carcass", "flay_carcass_r0", blockId, BlockLogicCarcass::new);
+		meatHook = new BlockBuilder(M).setHardness(2.5F).setResistance(8.0F)
+			.build("meat_hook", "meat_hook", blockId + 1, BlockLogicMeatHook::new);
+		meatHook.withEntity(TileEntityMeatHook::new);
+	}
+
+	static void recipes() {
+		String M = Villagers.MOD_ID;
+		RecipeBuilder.Shapeless(M).addInput(Items.INGOT_IRON).addInput(Items.INGOT_IRON).addInput(Items.STICK)
+			.create("flaying_knife", new ItemStack(knife, 1));
+		RecipeBuilder.Shapeless(M).addInput(Items.INGOT_IRON).addInput(Items.INGOT_IRON).addInput(Items.INGOT_IRON)
+			.addInput(net.minecraft.core.block.Blocks.FENCE_PLANKS_OAK)
+			.create("meat_hook", new ItemStack(meatHook, 1));
+		RecipeBuilder.Furnace(M).setInput(fleshRaw).create("villager_flesh_cooked", new ItemStack(fleshCooked, 1));
+		for (int i = 0; i < 6; i++)
+			RecipeBuilder.Furnace(M).setInput(organ[i]).create("villager_" + ORGANS[i] + "_cooked", new ItemStack(organCooked[i], 1));
+		CreativeInventoryRegistry.INSTANCE.register(knife, new CreativeInventoryPlacement.After(() -> Items.TOOL_SWORD_IRON));
+	}
+
+	/** Where a dead villager's body lands: the death spot, or the nearest open block just above or below it. */
+	static void placeCarcass(World w, double ex, double ey, double ez, float yaw) {
+		int x = (int) Math.floor(ex), z = (int) Math.floor(ez), y0 = (int) Math.floor(ey);
+		int facing = ((int) Math.floor((yaw * 4.0F / 360.0F) + 0.5)) & 3;
+		for (int dy : new int[]{0, 1, -1, -2, -3}) {
+			int y = y0 + dy;
+			if (y < 1 || y > w.getHeightBlocks() - 2) continue;
+			if (w.getBlockId(x, y, z) != 0) continue;
+			if (w.getBlockId(x, y - 1, z) == 0) continue;
+			w.setBlockAndMetadataWithNotify(x, y, z, carcass.id(), facing);
+			return;
+		}
+		w.dropItem(x, y0, z, new ItemStack(carcassItem, 1));
+	}
+}
