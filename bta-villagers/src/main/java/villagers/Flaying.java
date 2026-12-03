@@ -69,7 +69,7 @@ public final class Flaying {
 		for (int i = 0; i < 6; i++)
 			RecipeBuilder.Furnace(M).setInput(organ[i]).create("villager_" + ORGANS[i] + "_cooked", new ItemStack(organCooked[i], 1));
 		// everything in one run of the creative menu, right after the iron sword
-		net.minecraft.core.item.IItemConvertible[] line = new net.minecraft.core.item.IItemConvertible[22];
+		net.minecraft.core.item.IItemConvertible[] line = new net.minecraft.core.item.IItemConvertible[24];
 		int n = 0;
 		line[n++] = knife; line[n++] = carcassItem; line[n++] = meatHook; line[n++] = carcass;
 		line[n++] = fleshRaw; line[n++] = fleshCooked;
