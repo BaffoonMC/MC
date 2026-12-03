@@ -71,9 +71,9 @@ public final class Flaying {
 		beefCooked = new ItemFood(M + ".cooked_beef", M + ":item/flay_cooked_beef", id + 25, 8, 16, true, 8);
 		for (int i = 0; i < 6; i++) {
 			String o = ORGANS[i];
-			cowOrgan[i] = new ItemFood(M + ".cow_" + o, M + ":item/flay_villager_" + o, id + 26 + i, COW_ORGAN_HEAL_RAW[i], 16, true, 8);
-			cowOrganCooked[i] = new ItemFood(M + ".cow_" + o + "_cooked", M + ":item/flay_cooked_villager_" + o, id + 32 + i, COW_ORGAN_HEAL_COOKED[i], 16, true, 8);
-			cowOrganRotten[i] = new ItemOrganRotten(M + ".cow_" + o + "_rotten", M + ":item/flay_rotten_villager_" + o, id + 38 + i, COW_ORGAN_HEAL_RAW[i]);
+			cowOrgan[i] = new ItemFood(M + ".cow_" + o, M + ":item/flay_cow_" + o, id + 26 + i, COW_ORGAN_HEAL_RAW[i], 16, true, 8);
+			cowOrganCooked[i] = new ItemFood(M + ".cow_" + o + "_cooked", M + ":item/flay_cooked_cow_" + o, id + 32 + i, COW_ORGAN_HEAL_COOKED[i], 16, true, 8);
+			cowOrganRotten[i] = new ItemOrganRotten(M + ".cow_" + o + "_rotten", M + ":item/flay_rotten_cow_" + o, id + 38 + i, COW_ORGAN_HEAL_RAW[i]);
 		}
 		cowCarcass = new BlockBuilder(M).setHardness(0.7F).setResistance(1.0F).setTicking(true)
 			.build("cow_carcass", "flay_cowcarcass_r0", blockId + 3,
