@@ -1,0 +1,51 @@
+name: Build Legacy Era
+on:
+  push:
+    paths: ['legacy-era/**', '.github/workflows/build-legacy-era.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: legacy-era
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 25
+      - uses: gradle/actions/setup-gradle@v4
+      - run: chmod +x gradlew && ./gradlew build --no-daemon
+        id: build
+      - name: API dump (only when apidump.txt exists)
+        if: always() && hashFiles('legacy-era/apidump.txt') != ''
+        run: |
+          for j in $(find ~/.gradle .gradle -name '*.jar' 2>/dev/null | grep -i minecraft | xargs ls -S); do unzip -Z1 "$j" 2>/dev/null | grep -q '^net/minecraft/client/model/npc/VillagerModel.class$\|^net/minecraft/world/item/Item.class$' && JAR=$j && break; done
+          echo "JAR=$JAR"
+          while IFS= read -r line; do
+            case "$line" in
+              "#"*|"") ;;
+              LIST\ *) echo "#### LIST ${line#LIST }"; unzip -Z1 "$JAR" | grep -E "${line#LIST }" | head -200 ;;
+              FILE\ *) echo "#### FILE ${line#FILE }"; unzip -p "$JAR" "${line#FILE }" | head -c 6000; echo ;;
+              B64\ *) echo "#### B64 ${line#B64 }"; unzip -p "$JAR" "${line#B64 }" | base64 -w 200; echo "#### ENDB64" ;;
+              CODE\ *) set -- ${line#CODE }; echo "#### CODE $1 | $2"; javap -c -p -constants -cp "$JAR" "$1" 2>&1 | grep -E "$2" | cut -c1-220 | head -400 ;;
+              *) set -- $line; echo "#### JAVAP $1 | ${2:-.}"; javap -p -cp "$JAR" "$1" 2>&1 | grep -E "${2:-.}" | head -300 ;;
+            esac
+          done < apidump.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: legacy-era-jar
+          path: legacy-era/build/libs/
+      - name: Publish to the legacy-era-latest release
+        if: github.ref == 'refs/heads/main' && hashFiles('legacy-era/apidump.txt') == ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view legacy-era-latest >/dev/null 2>&1 || gh release create legacy-era-latest --title "Legacy Era (latest)" --notes "Pre-1.5.2 feel on modern Minecraft: Legacy world type, no deepslate, classic biomes, no modern structures or mobs. Fabric 26.3, needs Fabric API." --latest=false
+          rm -f build/libs/*-sources.jar
+          gh release upload legacy-era-latest build/libs/*.jar --clobber
+          new=$(basename build/libs/*.jar)
+          for old in $(gh release view legacy-era-latest --json assets -q '.assets[].name'); do [ "$old" != "$new" ] && gh release delete-asset legacy-era-latest "$old" -y || true; done

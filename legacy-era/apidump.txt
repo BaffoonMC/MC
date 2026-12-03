@@ -1,0 +1,11 @@
+# Worldgen data survey for the Legacy world type
+LIST data/minecraft/worldgen/noise_settings/
+LIST data/minecraft/worldgen/world_preset/
+LIST data/minecraft/worldgen/multi_noise_biome_source_parameter_list/
+LIST data/minecraft/worldgen/structure_set/
+LIST data/minecraft/tags/worldgen/biome/has_structure/
+LIST data/minecraft/worldgen/biome/
+B64 data/minecraft/worldgen/world_preset/normal.json
+B64 data/minecraft/worldgen/multi_noise_biome_source_parameter_list/overworld.json
+B64 data/minecraft/worldgen/biome/plains.json
+B64 data/minecraft/worldgen/noise_settings/overworld.json

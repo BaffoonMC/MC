@@ -1,0 +1,18 @@
+{
+	"schemaVersion": 1,
+	"id": "legacy_era",
+	"version": "${version}",
+	"name": "Legacy Era",
+	"description": "Strips modern Minecraft back to a pre-1.5.2 feel: a Legacy world type with no deepslate, classic 0-256 terrain, classic biomes only, and no modern structures or mobs.",
+	"authors": ["BaffoonMC"],
+	"license": "MIT",
+	"environment": "*",
+	"entrypoints": {
+		"main": ["io.github.baffoonmc.legacyera.LegacyEra"]
+	},
+	"depends": {
+		"fabricloader": ">=0.20.0",
+		"fabric-api": "*",
+		"minecraft": "~26.3"
+	}
+}
