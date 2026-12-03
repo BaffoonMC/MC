@@ -1,0 +1,34 @@
+{
+ "parent": "minecraft:block/block",
+ "ambientocclusion": false,
+ "textures": {
+  "holes": "flaying_villagers:block/brain_out_rotten",
+  "particle": "flaying_villagers:block/brain_out_rotten"
+ },
+ "elements": [
+  {
+   "name": "head",
+   "from": [
+    4.73,
+    -15.27,
+    4.73
+   ],
+   "to": [
+    11.27,
+    -7.13,
+    11.27
+   ],
+   "faces": {
+    "down": {
+     "uv": [
+      4.0,
+      2.0,
+      2.0,
+      0.0
+     ],
+     "texture": "#holes"
+    }
+   }
+  }
+ ]
+}
