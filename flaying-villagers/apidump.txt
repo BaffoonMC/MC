@@ -1,0 +1,7 @@
+net.minecraft.world.level.block.state.BlockBehaviour (randomTick|isRandomlyTicking|animateTick)
+net.minecraft.world.level.block.Block (animateTick)
+net.minecraft.world.item.component.BlockItemStateProperties
+net.minecraft.core.component.DataComponents (BLOCK_STATE)
+net.minecraft.tags.BlockTags ( ICE)
+net.minecraft.core.particles.ParticleTypes (MYCELIUM|ASH|SPORE|SQUID|SMOKE|FALLING_|WHITE_ASH)
+net.minecraft.world.level.Level (addParticle)
