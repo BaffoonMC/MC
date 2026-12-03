@@ -76,12 +76,11 @@ public final class Flaying {
 		for (int i = 0; i < 6; i++) line[n++] = organ[i];
 		for (int i = 0; i < 6; i++) line[n++] = organCooked[i];
 		for (int i = 0; i < 6; i++) line[n++] = organRotten[i];
-		net.minecraft.core.item.IItemConvertible prev = Items.TOOL_SWORD_IRON;
-		for (net.minecraft.core.item.IItemConvertible it : line) {
-			if (it == null) continue;
-			final net.minecraft.core.item.IItemConvertible anchor = prev;
-			CreativeInventoryRegistry.INSTANCE.register(it, new CreativeInventoryPlacement.After(() -> anchor));
-			prev = it;
+		// all anchored to the same vanilla item, registered in reverse so they come out in order
+		// (like the spawn eggs: placements chained to not-yet-placed mod items get dropped)
+		for (int i = line.length - 1; i >= 0; i--) {
+			if (line[i] == null) continue;
+			CreativeInventoryRegistry.INSTANCE.register(line[i], new CreativeInventoryPlacement.After(() -> Items.TOOL_SWORD_IRON));
 		}
 	}
 
