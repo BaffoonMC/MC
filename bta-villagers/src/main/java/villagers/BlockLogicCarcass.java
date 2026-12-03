@@ -23,9 +23,18 @@ import java.util.Random;
  * and a fully decayed body crumbles to bones.
  */
 public class BlockLogicCarcass extends BlockLogic {
+	private final java.util.function.Supplier<net.minecraft.core.item.Item> drop;
+	private final double height;
+	private final int bonesBase, bonesSpread;
+
 	public BlockLogicCarcass(Block<?> block) {
+		this(block, () -> Flaying.carcassItem, 0.375, 1, 3);
+	}
+
+	public BlockLogicCarcass(Block<?> block, java.util.function.Supplier<net.minecraft.core.item.Item> drop, double height, int bonesBase, int bonesSpread) {
 		super(block, Materials.WOOD);
-		setBlockBounds(0.0, 0.0, 0.0, 1.0, 0.375, 1.0);
+		this.drop = drop; this.height = height; this.bonesBase = bonesBase; this.bonesSpread = bonesSpread;
+		setBlockBounds(0.0, 0.0, 0.0, 1.0, height, 1.0);
 	}
 
 	public static int rotOf(int data) { return (data >> 2) & 3; }
@@ -41,7 +50,7 @@ public class BlockLogicCarcass extends BlockLogic {
 	public boolean onInteracted(World w, TilePosc pos, Player p, Side side, double xHit, double yHit) {
 		if (w.isClientSide) return true;
 		int rot = rotOf(w.getBlockData(pos));
-		ItemStack body = new ItemStack(Flaying.carcassItem, 1);
+		ItemStack body = new ItemStack(drop.get(), 1);
 		body.setMetadata(rot);
 		w.setBlockWithNotify(pos.x(), pos.y(), pos.z(), 0);
 		w.dropItem(pos.x(), pos.y(), pos.z(), body);
@@ -61,20 +70,20 @@ public class BlockLogicCarcass extends BlockLogic {
 			w.setBlockMetadataWithNotify(x, y, z, (data & 3) | ((rot + 1) << 2));
 		} else {
 			w.setBlockWithNotify(x, y, z, 0);
-			int bones = 1 + rand.nextInt(3);
+			int bones = bonesBase + rand.nextInt(bonesSpread);
 			w.dropItem(x, y, z, new ItemStack(net.minecraft.core.item.Items.BONE, bones));
 		}
 	}
 
 	@Override
 	public ItemStack[] getBreakResult(World w, EnumDropCause cause, int data, TileEntity te) {
-		ItemStack body = new ItemStack(Flaying.carcassItem, 1);
+		ItemStack body = new ItemStack(drop.get(), 1);
 		body.setMetadata(rotOf(data));
 		return new ItemStack[]{body};
 	}
 
 	@Override
-	public AABBdc getBoundsFromState(WorldSource src, TilePosc pos) { return new AABBd(0.0, 0.0, 0.0, 1.0, 0.375, 1.0); }
+	public AABBdc getBoundsFromState(WorldSource src, TilePosc pos) { return new AABBd(0.0, 0.0, 0.0, 1.0, height, 1.0); }
 
 	@Override public boolean isCubeShaped() { return false; }
 	@Override public boolean isSolidRender() { return false; }

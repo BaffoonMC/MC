@@ -9,8 +9,11 @@ import net.minecraft.core.world.pos.TilePosc;
 
 /** A villager's body over your shoulder. Lay it down on the ground, or hang it on a meat hook. Its rot travels with it. */
 public class ItemCarcass extends Item {
-	public ItemCarcass(String key, String texture, int id) {
+	private final java.util.function.Supplier<net.minecraft.core.block.Block<?>> target;
+
+	public ItemCarcass(String key, String texture, int id, java.util.function.Supplier<net.minecraft.core.block.Block<?>> target) {
 		super(key, texture, id);
+		this.target = target;
 		setMaxStackSize(1);
 	}
 
@@ -24,7 +27,7 @@ public class ItemCarcass extends Item {
 		if (!w.isClientSide) {
 			int facing = ((int) Math.floor((p.yRot * 4.0F / 360.0F) + 0.5)) & 3;
 			int rot = stack.getMetadata() & 3;
-			w.setBlockAndMetadataWithNotify(tx, ty, tz, Flaying.carcass.id(), facing | (rot << 2));
+			w.setBlockAndMetadataWithNotify(tx, ty, tz, target.get().id(), facing | (rot << 2));
 			stack.consumeItem(p);
 		}
 		return true;

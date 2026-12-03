@@ -18,19 +18,22 @@ import org.useless.dragonfly.models.block.StaticBlockModel;
 public class BlockModelMeatHook extends BlockModelGeneric<BlockLogicMeatHook> {
 	private static final int EYE = 5; // index in Flaying.ORGANS
 	private final StaticBlockModel[] empty = new StaticBlockModel[4];
-	private final StaticBlockModel[] skeleton = new StaticBlockModel[4];
-	private final StaticBlockModel[][][][] hung = new StaticBlockModel[5][4][4][2]; // [stage][rot][facing][eyes taken]
+	private final StaticBlockModel[][] skeleton = new StaticBlockModel[2][4]; // [kind][facing]
+	private final StaticBlockModel[][][][][] hung = new StaticBlockModel[2][5][4][4][2]; // [kind][stage][rot][facing][eyes taken]
 
 	public BlockModelMeatHook(Block<BlockLogicMeatHook> block, String base) {
 		super(block, BlockModelDispatcher.loadDataModel(base + "hook_0_0"));
+		String[] pre = {"hook_", "cowhook_"};
 		for (int k = 0; k < 4; k++) {
 			empty[k] = BlockModelDispatcher.loadDataModel(base + "hook_0_" + k).asModel();
-			skeleton[k] = BlockModelDispatcher.loadDataModel(base + "hook_5_" + k).asModel();
-			for (int st = 1; st <= 4; st++)
-				for (int r = 0; r < 4; r++) {
-					hung[st][r][k][0] = BlockModelDispatcher.loadDataModel(base + "hook_" + st + "_" + r + "_" + k).asModel();
-					hung[st][r][k][1] = BlockModelDispatcher.loadDataModel(base + "hook_" + st + "_" + r + "_" + k + "_ne").asModel();
-				}
+			for (int kd = 0; kd < 2; kd++) {
+				skeleton[kd][k] = BlockModelDispatcher.loadDataModel(base + pre[kd] + "5_" + k).asModel();
+				for (int st = 1; st <= 4; st++)
+					for (int r = 0; r < 4; r++) {
+						hung[kd][st][r][k][0] = BlockModelDispatcher.loadDataModel(base + pre[kd] + st + "_" + r + "_" + k).asModel();
+						hung[kd][st][r][k][1] = BlockModelDispatcher.loadDataModel(base + pre[kd] + st + "_" + r + "_" + k + "_ne").asModel();
+					}
+			}
 		}
 	}
 
@@ -40,8 +43,9 @@ public class BlockModelMeatHook extends BlockModelGeneric<BlockLogicMeatHook> {
 		TileEntity t = world.getTileEntity(pos);
 		if (t instanceof TileEntityMeatHook) {
 			TileEntityMeatHook h = (TileEntityMeatHook) t;
-			if (h.stage >= 1 && h.stage <= 4) return hung[h.stage][h.rot & 3][k][h.organTaken(EYE) ? 1 : 0];
-			if (h.stage == 5) return skeleton[k];
+			int kd = h.kind == 1 ? 1 : 0;
+			if (h.stage >= 1 && h.stage <= 4) return hung[kd][h.stage][h.rot & 3][k][h.organTaken(EYE) ? 1 : 0];
+			if (h.stage == 5) return skeleton[kd][k];
 		}
 		return empty[k];
 	}

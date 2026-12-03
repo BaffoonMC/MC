@@ -7,7 +7,7 @@ import turniplabs.halplibe.helper.network.NetworkHandler;
 
 /** What hangs from the hook: flay stage (0 empty .. 5 skeleton), rot (0..3), and which organs are gone (bitmask). */
 public class TileEntityMeatHook extends TileEntity {
-	public int stage, rot, organs;
+	public int stage, rot, organs, kind; // kind: 0 villager, 1 cow
 	private int clock;
 
 	public boolean organTaken(int i) { return (organs & (1 << i)) != 0; }
@@ -17,6 +17,7 @@ public class TileEntityMeatHook extends TileEntity {
 		stage = tag.getInteger("Stage");
 		rot = tag.getInteger("Rot");
 		organs = tag.getInteger("Organs");
+		kind = tag.getInteger("Kind");
 	}
 
 	@Override
@@ -24,6 +25,7 @@ public class TileEntityMeatHook extends TileEntity {
 		tag.putInt("Stage", stage);
 		tag.putInt("Rot", rot);
 		tag.putInt("Organs", organs);
+		tag.putInt("Kind", kind);
 	}
 
 	@Override
@@ -48,7 +50,7 @@ public class TileEntityMeatHook extends TileEntity {
 		for (Player p : worldObj.players) {
 			double dx = p.x - tilePos.x(), dy = p.y - tilePos.y(), dz = p.z - tilePos.z();
 			if (dx * dx + dy * dy + dz * dz < 64 * 64)
-				NetworkHandler.sendToPlayer(p, new SyncHookMsg(tilePos.x(), tilePos.y(), tilePos.z(), stage, rot, organs));
+				NetworkHandler.sendToPlayer(p, new SyncHookMsg(tilePos.x(), tilePos.y(), tilePos.z(), stage, rot, organs, kind));
 		}
 	}
 }

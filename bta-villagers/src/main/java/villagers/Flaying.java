@@ -31,8 +31,13 @@ public final class Flaying {
 	public static final int[] ORGAN_HEAL_COOKED = {6, 4, 4, 6, 4, 2};
 
 	public static Item knife, carcassItem, fleshRaw, fleshCooked, stew;
+	public static Item cowCarcassItem, beefRaw, beefCooked;
 	public static final Item[] organ = new Item[6], organCooked = new Item[6], organRotten = new Item[6];
+	public static final Item[] cowOrgan = new Item[6], cowOrganCooked = new Item[6], cowOrganRotten = new Item[6];
+	public static final int[] COW_ORGAN_HEAL_RAW = {4, 2, 3, 4, 3, 1};
+	public static final int[] COW_ORGAN_HEAL_COOKED = {8, 4, 6, 8, 6, 2};
 	public static Block<BlockLogicCarcass> carcass;
+	public static Block<BlockLogicCarcass> cowCarcass;
 	public static Block<BlockLogicMeatHook> meatHook;
 	public static Block<BlockLogicCauldron> cauldron;
 
@@ -43,7 +48,7 @@ public final class Flaying {
 	static void items(int id, int blockId) {
 		String M = Villagers.MOD_ID;
 		knife = new ItemToolSword(M + ".flaying_knife", M + ":item/flay_flaying_knife", id, ToolMaterial.iron);
-		carcassItem = new ItemCarcass(M + ".villager_carcass", M + ":item/flay_carcass", id + 1);
+		carcassItem = new ItemCarcass(M + ".villager_carcass", M + ":item/flay_carcass", id + 1, () -> carcass);
 		fleshRaw = new ItemFood(M + ".villager_flesh_raw", M + ":item/flay_raw_villager_flesh", id + 2, 2, 16, false, 8);
 		fleshCooked = new ItemFood(M + ".villager_flesh_cooked", M + ":item/flay_cooked_villager_flesh", id + 3, 6, 16, false, 8);
 		for (int i = 0; i < 6; i++) {
@@ -60,6 +65,19 @@ public final class Flaying {
 		stew = new net.minecraft.core.item.ItemSoup(M + ".hearty_stew", M + ":item/flay_hearty_stew", id + 22, 8, 16);
 		cauldron = new BlockBuilder(M).setHardness(2.5F).setResistance(8.0F)
 			.build("cauldron", "cauldron_side", blockId + 2, BlockLogicCauldron::new);
+		// the cow line
+		cowCarcassItem = new ItemCarcass(M + ".cow_carcass", M + ":item/flay_cow_carcass", id + 23, () -> cowCarcass);
+		beefRaw = new ItemFood(M + ".raw_beef", M + ":item/flay_raw_beef", id + 24, 3, 16, true, 8);
+		beefCooked = new ItemFood(M + ".cooked_beef", M + ":item/flay_cooked_beef", id + 25, 8, 16, true, 8);
+		for (int i = 0; i < 6; i++) {
+			String o = ORGANS[i];
+			cowOrgan[i] = new ItemFood(M + ".cow_" + o, M + ":item/flay_villager_" + o, id + 26 + i, COW_ORGAN_HEAL_RAW[i], 16, true, 8);
+			cowOrganCooked[i] = new ItemFood(M + ".cow_" + o + "_cooked", M + ":item/flay_cooked_villager_" + o, id + 32 + i, COW_ORGAN_HEAL_COOKED[i], 16, true, 8);
+			cowOrganRotten[i] = new ItemOrganRotten(M + ".cow_" + o + "_rotten", M + ":item/flay_rotten_villager_" + o, id + 38 + i, COW_ORGAN_HEAL_RAW[i]);
+		}
+		cowCarcass = new BlockBuilder(M).setHardness(0.7F).setResistance(1.0F).setTicking(true)
+			.build("cow_carcass", "flay_cowcarcass_r0", blockId + 3,
+				b -> new BlockLogicCarcass(b, () -> cowCarcassItem, 0.72, 2, 3));
 	}
 
 	static void recipes() {
@@ -72,24 +90,31 @@ public final class Flaying {
 		RecipeBuilder.Shaped(M, "i i", "i i", "iii").addInput('i', Items.INGOT_IRON)
 			.create("cauldron", new ItemStack(cauldron, 1));
 		RecipeBuilder.Furnace(M).setInput(fleshRaw).create("villager_flesh_cooked", new ItemStack(fleshCooked, 1));
-		for (int i = 0; i < 6; i++)
+		RecipeBuilder.Furnace(M).setInput(beefRaw).create("beef_cooked", new ItemStack(beefCooked, 1));
+		for (int i = 0; i < 6; i++) {
 			RecipeBuilder.Furnace(M).setInput(organ[i]).create("villager_" + ORGANS[i] + "_cooked", new ItemStack(organCooked[i], 1));
+			RecipeBuilder.Furnace(M).setInput(cowOrgan[i]).create("cow_" + ORGANS[i] + "_cooked", new ItemStack(cowOrganCooked[i], 1));
+		}
 		// everything in one run of the creative menu, right after the iron sword;
 		// all anchored to the same vanilla item, registered in reverse so they come out in order
 		// (like the spawn eggs: placements chained to not-yet-placed mod items get dropped)
 		java.util.List<net.minecraft.core.item.IItemConvertible> line = new java.util.ArrayList<>();
-		java.util.Collections.addAll(line, knife, carcassItem, meatHook, carcass, cauldron, stew, fleshRaw, fleshCooked);
+		java.util.Collections.addAll(line, knife, carcassItem, cowCarcassItem, meatHook, carcass, cowCarcass, cauldron, stew,
+			fleshRaw, fleshCooked, beefRaw, beefCooked);
 		java.util.Collections.addAll(line, organ);
 		java.util.Collections.addAll(line, organCooked);
 		java.util.Collections.addAll(line, organRotten);
+		java.util.Collections.addAll(line, cowOrgan);
+		java.util.Collections.addAll(line, cowOrganCooked);
+		java.util.Collections.addAll(line, cowOrganRotten);
 		for (int i = line.size() - 1; i >= 0; i--) {
 			if (line.get(i) == null) continue;
 			CreativeInventoryRegistry.INSTANCE.register(line.get(i), new CreativeInventoryPlacement.After(() -> Items.TOOL_SWORD_IRON));
 		}
 	}
 
-	/** Where a dead villager's body lands: the death spot, or the nearest open block just above or below it. */
-	static void placeCarcass(World w, double ex, double ey, double ez, float yaw) {
+	/** Where a dead body lands: the death spot, or the nearest open block just above or below it. */
+	static void placeBody(World w, double ex, double ey, double ez, float yaw, Block<?> blockToPlace, Item itemFallback) {
 		int x = (int) Math.floor(ex), z = (int) Math.floor(ez), y0 = (int) Math.floor(ey);
 		int facing = ((int) Math.floor((yaw * 4.0F / 360.0F) + 0.5)) & 3;
 		for (int dy : new int[]{0, 1, -1, -2, -3}) {
@@ -97,9 +122,17 @@ public final class Flaying {
 			if (y < 1 || y > w.getHeightBlocks() - 2) continue;
 			if (w.getBlockId(x, y, z) != 0) continue;
 			if (w.getBlockId(x, y - 1, z) == 0) continue;
-			w.setBlockAndMetadataWithNotify(x, y, z, carcass.id(), facing);
+			w.setBlockAndMetadataWithNotify(x, y, z, blockToPlace.id(), facing);
 			return;
 		}
-		w.dropItem(x, y0, z, new ItemStack(carcassItem, 1));
+		w.dropItem(x, y0, z, new ItemStack(itemFallback, 1));
+	}
+
+	static void placeCarcass(World w, double ex, double ey, double ez, float yaw) {
+		placeBody(w, ex, ey, ez, yaw, carcass, carcassItem);
+	}
+
+	public static void placeCowCarcass(World w, double ex, double ey, double ez, float yaw) {
+		placeBody(w, ex, ey, ez, yaw, cowCarcass, cowCarcassItem);
 	}
 }

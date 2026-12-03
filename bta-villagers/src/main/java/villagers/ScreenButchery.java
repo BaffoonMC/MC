@@ -18,14 +18,14 @@ public class ScreenButchery extends Screen {
 	private static final int W = 196, H = 148;
 	private static final String[] STAGES = {"Empty", "Whole", "Skinned", "Flayed", "Opened", "Skeleton"};
 	private static final String[] ROTS = {"Fresh", "Bloated", "Rotting", "Decayed"};
-	private final int x, y, z;
+	private final int x, y, z, kind;
 	private int stage, rot, organs;
 	private ItemElement items;
 	private int left, top;
 	private String status = "";
 
-	public ScreenButchery(int x, int y, int z, int stage, int rot, int organs) {
-		this.x = x; this.y = y; this.z = z;
+	public ScreenButchery(int x, int y, int z, int stage, int rot, int organs, int kind) {
+		this.x = x; this.y = y; this.z = z; this.kind = kind;
 		this.stage = stage; this.rot = rot; this.organs = organs;
 	}
 
@@ -79,7 +79,7 @@ public class ScreenButchery extends Screen {
 		drawRect(left, top, left + W - 2, top + H - 2, 0xFFFFFFFF);
 		drawRect(left + 2, top + 2, left + W - 2, top + H - 2, 0xFFC6C6C6);
 
-		drawStringCenteredNoShadow(fontRenderer, "Butchery", left + W / 2, top + 6, 0x404040);
+		drawStringCenteredNoShadow(fontRenderer, kind == 1 ? "Butchery - Cow" : "Butchery - Villager", left + W / 2, top + 6, 0x404040);
 		String state = STAGES[Math.min(stage, 5)] + (stage >= 1 && stage <= 4 ? " - " + ROTS[rot & 3] : "");
 		drawStringCenteredNoShadow(fontRenderer, state, left + W / 2, top + 18, rot >= 2 && stage >= 1 && stage <= 4 ? 0x6A7A30 : 0x804040);
 
@@ -103,7 +103,8 @@ public class ScreenButchery extends Screen {
 
 		for (int i = 0; i < 6; i++) {
 			if (organTaken(i)) continue;
-			ItemStack icon = new ItemStack(rot >= 2 ? Flaying.organRotten[i] : Flaying.organ[i], 1);
+			ItemStack icon = new ItemStack(rot >= 2 ? (kind == 1 ? Flaying.cowOrganRotten[i] : Flaying.organRotten[i])
+				: (kind == 1 ? Flaying.cowOrgan[i] : Flaying.organ[i]), 1);
 			items.render(icon, left + orgX(i) + 4, top + orgY(i) + 4);
 		}
 	}

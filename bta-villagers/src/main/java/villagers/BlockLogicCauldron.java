@@ -43,14 +43,16 @@ public class BlockLogicCauldron extends BlockLogic {
 	}
 
 	private static boolean isIngredient(Item it) {
-		if (it == Flaying.fleshRaw || it == Flaying.fleshCooked) return true;
+		if (it == Flaying.fleshRaw || it == Flaying.fleshCooked || it == Flaying.beefRaw || it == Flaying.beefCooked) return true;
 		for (int i = 0; i < 6; i++)
-			if (it == Flaying.organ[i] || it == Flaying.organCooked[i]) return true;
+			if (it == Flaying.organ[i] || it == Flaying.organCooked[i]
+				|| it == Flaying.cowOrgan[i] || it == Flaying.cowOrganCooked[i]) return true;
 		return false;
 	}
 
 	private static boolean isRottenIngredient(Item it) {
-		for (int i = 0; i < 6; i++) if (it == Flaying.organRotten[i]) return true;
+		for (int i = 0; i < 6; i++)
+			if (it == Flaying.organRotten[i] || it == Flaying.cowOrganRotten[i]) return true;
 		return it == Villagers.rottenMeat;
 	}
 

@@ -49,9 +49,12 @@ public class BlockLogicMeatHook extends BlockLogic {
 		boolean knife = held != null && held.getItem() == Flaying.knife;
 
 		if (hook.stage == 0) {
-			if (held != null && held.getItem() == Flaying.carcassItem) {
+			boolean villagerBody = held != null && held.getItem() == Flaying.carcassItem;
+			boolean cowBody = held != null && held.getItem() == Flaying.cowCarcassItem;
+			if (villagerBody || cowBody) {
 				if (!w.isClientSide) {
 					hook.stage = 1;
+					hook.kind = cowBody ? 1 : 0;
 					hook.rot = held.getMetadata() & 3;
 					hook.organs = 0;
 					held.consumeItem(p);
@@ -60,15 +63,16 @@ public class BlockLogicMeatHook extends BlockLogic {
 				}
 				return true;
 			}
-			if (!w.isClientSide) p.sendStatusMessage("An empty meat hook. Hang a villager carcass on it.");
+			if (!w.isClientSide) p.sendStatusMessage("An empty meat hook. Hang a carcass on it.");
 			return true;
 		}
 
 		if (hook.stage == 5) {
 			if (!w.isClientSide) {
-				hook.stage = 0; hook.rot = 0; hook.organs = 0;
+				int bones = hook.kind == 1 ? 5 : 3;
+				hook.stage = 0; hook.rot = 0; hook.organs = 0; hook.kind = 0;
 				hook.sync();
-				w.dropItem(pos.x(), pos.y(), pos.z(), new ItemStack(Items.BONE, 3));
+				w.dropItem(pos.x(), pos.y(), pos.z(), new ItemStack(Items.BONE, bones));
 				w.playSoundEffectAtTile(null, SoundCategory.WORLD_SOUNDS, pos, "random.pop", 0.8F, 0.9F);
 			}
 			return true;
@@ -82,9 +86,9 @@ public class BlockLogicMeatHook extends BlockLogic {
 
 		if (hook.stage == 1) {
 			if (!w.isClientSide) {
-				ItemStack body = new ItemStack(Flaying.carcassItem, 1);
+				ItemStack body = new ItemStack(hook.kind == 1 ? Flaying.cowCarcassItem : Flaying.carcassItem, 1);
 				body.setMetadata(hook.rot);
-				hook.stage = 0; hook.rot = 0; hook.organs = 0;
+				hook.stage = 0; hook.rot = 0; hook.organs = 0; hook.kind = 0;
 				hook.sync();
 				w.dropItem(pos.x(), pos.y(), pos.z(), body);
 			}
@@ -96,7 +100,7 @@ public class BlockLogicMeatHook extends BlockLogic {
 
 	private static void NetworkHandler_openButchery(Player p, TilePosc pos, TileEntityMeatHook hook) {
 		turniplabs.halplibe.helper.network.NetworkHandler.sendToPlayer(p,
-			new OpenButcheryMsg(pos.x(), pos.y(), pos.z(), hook.stage, hook.rot, hook.organs));
+			new OpenButcheryMsg(pos.x(), pos.y(), pos.z(), hook.stage, hook.rot, hook.organs, hook.kind));
 	}
 
 	/** One pass of the knife: stage forward, with the yield depending on how far gone the body is. */
@@ -105,20 +109,23 @@ public class BlockLogicMeatHook extends BlockLogic {
 		if (hook == null || hook.stage < 1 || hook.stage > 4) return;
 		Random r = w.rand;
 		int rot = hook.rot;
+		boolean cow = hook.kind == 1;
+		net.minecraft.core.item.Item meat = cow ? Flaying.beefRaw : Flaying.fleshRaw;
 		switch (hook.stage) {
 			case 1: // the skin comes off
-				drop(w, x, y, z, rot >= 2 ? new ItemStack(Villagers.rottenMeat, 1) : new ItemStack(Items.LEATHER, 2));
+				drop(w, x, y, z, rot >= 2 ? new ItemStack(Villagers.rottenMeat, cow ? 2 : 1)
+					: new ItemStack(Items.LEATHER, cow ? 3 : 2));
 				break;
 			case 2:
 			case 3:
 				drop(w, x, y, z, rot >= 2 ? new ItemStack(Villagers.rottenMeat, 1)
-					: new ItemStack(Flaying.fleshRaw, 1 + r.nextInt(2)));
+					: new ItemStack(meat, 1 + r.nextInt(cow ? 3 : 2)));
 				break;
 			case 4: // down to the bones
-				if (rot <= 1) drop(w, x, y, z, new ItemStack(Flaying.fleshRaw, 3 + r.nextInt(3)));
-				else if (rot == 2) { drop(w, x, y, z, new ItemStack(Flaying.fleshRaw, 1 + r.nextInt(2))); drop(w, x, y, z, new ItemStack(Villagers.rottenMeat, 2)); }
+				if (rot <= 1) drop(w, x, y, z, new ItemStack(meat, (cow ? 4 : 3) + r.nextInt(3)));
+				else if (rot == 2) { drop(w, x, y, z, new ItemStack(meat, 1 + r.nextInt(2))); drop(w, x, y, z, new ItemStack(Villagers.rottenMeat, 2)); }
 				else drop(w, x, y, z, new ItemStack(Villagers.rottenMeat, 3 + r.nextInt(3)));
-				drop(w, x, y, z, new ItemStack(Items.BONE, 2));
+				drop(w, x, y, z, new ItemStack(Items.BONE, cow ? 3 : 2));
 				break;
 		}
 		hook.stage++;
@@ -133,10 +140,14 @@ public class BlockLogicMeatHook extends BlockLogic {
 		if (hook == null || i < 0 || i >= 6) return;
 		if (hook.stage < Flaying.ORGAN_MIN_STAGE[i] || hook.stage > 4 || hook.organTaken(i)) return;
 		boolean rotten = hook.rot >= 2;
-		ItemStack out = new ItemStack(rotten ? Flaying.organRotten[i] : Flaying.organ[i], Flaying.ORGAN_COUNT[i]);
+		boolean cow = hook.kind == 1;
+		net.minecraft.core.item.Item[] fresh = cow ? Flaying.cowOrgan : Flaying.organ;
+		net.minecraft.core.item.Item[] bad = cow ? Flaying.cowOrganRotten : Flaying.organRotten;
+		ItemStack out = new ItemStack(rotten ? bad[i] : fresh[i], Flaying.ORGAN_COUNT[i]);
 		drop(w, x, y, z, out);
 		if (i == 4 && !rotten) { // something half-digested in the stomach
-			ItemStack bonus = w.rand.nextInt(3) == 0 ? new ItemStack(Items.FOOD_BREAD, 1) : new ItemStack(Items.SEEDS_WHEAT, 2);
+			ItemStack bonus = cow ? new ItemStack(Items.WHEAT, 1 + w.rand.nextInt(2))
+				: w.rand.nextInt(3) == 0 ? new ItemStack(Items.FOOD_BREAD, 1) : new ItemStack(Items.SEEDS_WHEAT, 2);
 			drop(w, x, y, z, bonus);
 		}
 		hook.organs |= 1 << i;
@@ -152,11 +163,11 @@ public class BlockLogicMeatHook extends BlockLogic {
 		if (te instanceof TileEntityMeatHook) {
 			TileEntityMeatHook h = (TileEntityMeatHook) te;
 			if (h.stage == 1) {
-				ItemStack body = new ItemStack(Flaying.carcassItem, 1);
+				ItemStack body = new ItemStack(h.kind == 1 ? Flaying.cowCarcassItem : Flaying.carcassItem, 1);
 				body.setMetadata(h.rot);
 				return new ItemStack[]{hookItem, body};
 			}
-			if (h.stage > 1 && h.stage < 5) return new ItemStack[]{hookItem, new ItemStack(Flaying.fleshRaw, 1)};
+			if (h.stage > 1 && h.stage < 5) return new ItemStack[]{hookItem, new ItemStack(h.kind == 1 ? Flaying.beefRaw : Flaying.fleshRaw, 1)};
 			if (h.stage == 5) return new ItemStack[]{hookItem, new ItemStack(Items.BONE, 3)};
 		}
 		return new ItemStack[]{hookItem};
