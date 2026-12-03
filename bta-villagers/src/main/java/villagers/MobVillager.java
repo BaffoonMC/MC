@@ -32,12 +32,6 @@ public class MobVillager extends MobPathfinder {
 		return did;
 	}
 
-	@Override
-	protected void updateAI() {
-		super.updateAI();
-		if (vilLastAttackerTicks > 0 && --vilLastAttackerTicks == 0) vilLastAttacker = null;
-	}
-
 	public int profession() { return Math.floorMod(this.getSkinVariant(), Villagers.PROFESSIONS.length); }
 
 	public String professionName() {
@@ -60,6 +54,7 @@ public class MobVillager extends MobPathfinder {
 	@Override
 	protected void updateAI() {
 		super.updateAI();
+		if (vilLastAttackerTicks > 0 && --vilLastAttackerTicks == 0) vilLastAttacker = null;
 		if (customer != null && (--customerTicks <= 0 || !customer.isAlive() || this.distanceToSqr(customer) > 6 * 6)) customer = null;
 		Player watch = customer != null ? customer : (this.hasPath() ? null : this.world.getClosestPlayerToEntity(this, 6.0));
 		if (watch != null) this.lookAt(watch, 8.0F, 20.0F);
