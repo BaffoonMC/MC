@@ -19,6 +19,7 @@ import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.CreativeModeTabs;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ToolMaterial;
+import net.minecraft.world.item.component.Consumables;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
@@ -95,6 +96,15 @@ public final class FlayingVillagers implements ModInitializer {
 	public static final Item COOKED_VILLAGER_LIVER = registerItem("cooked_villager_liver", props -> new Item(props.food(food(6, 0.8F))));
 	public static final Item COOKED_VILLAGER_STOMACH = registerItem("cooked_villager_stomach", props -> new Item(props.food(food(5, 0.6F))));
 
+	// ---- Rotten organs (cut from a rotting body): edible like rotten flesh, with the same chance of Hunger ----
+
+	public static final Item ROTTEN_VILLAGER_EYE = registerItem("rotten_villager_eye", props -> new Item(props.food(food(1, 0.1F), Consumables.ROTTEN_FLESH)));
+	public static final Item ROTTEN_VILLAGER_BRAIN = registerItem("rotten_villager_brain", props -> new Item(props.food(food(2, 0.1F), Consumables.ROTTEN_FLESH)));
+	public static final Item ROTTEN_VILLAGER_HEART = registerItem("rotten_villager_heart", props -> new Item(props.food(food(3, 0.1F), Consumables.ROTTEN_FLESH)));
+	public static final Item ROTTEN_VILLAGER_LUNGS = registerItem("rotten_villager_lungs", props -> new Item(props.food(food(2, 0.1F), Consumables.ROTTEN_FLESH)));
+	public static final Item ROTTEN_VILLAGER_LIVER = registerItem("rotten_villager_liver", props -> new Item(props.food(food(3, 0.1F), Consumables.ROTTEN_FLESH)));
+	public static final Item ROTTEN_VILLAGER_STOMACH = registerItem("rotten_villager_stomach", props -> new Item(props.food(food(2, 0.1F), Consumables.ROTTEN_FLESH)));
+
 	// ---- Butchery screen ----
 
 	public static final MenuType<ButcheryMenu> BUTCHERY_MENU = Registry.register(BuiltInRegistries.MENU, id("butchery"),
@@ -139,6 +149,10 @@ public final class FlayingVillagers implements ModInitializer {
 			output.accept(COOKED_VILLAGER_LUNGS);
 			output.accept(COOKED_VILLAGER_LIVER);
 			output.accept(COOKED_VILLAGER_STOMACH);
+
+			for (Organ organ : Organ.values()) {
+				output.accept(organ.rottenItem());
+			}
 		});
 		CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.INGREDIENTS).register(output -> {
 			for (Organ organ : Organ.values()) {

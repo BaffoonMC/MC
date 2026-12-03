@@ -67,6 +67,18 @@ public enum Organ {
 		return this == EYES ? "villager_eye" : "villager_" + id;
 	}
 
+	/** What you get instead when the body is rotting. */
+	public Item rottenItem() {
+		return switch (this) {
+			case EYES -> FlayingVillagers.ROTTEN_VILLAGER_EYE;
+			case BRAIN -> FlayingVillagers.ROTTEN_VILLAGER_BRAIN;
+			case HEART -> FlayingVillagers.ROTTEN_VILLAGER_HEART;
+			case LUNGS -> FlayingVillagers.ROTTEN_VILLAGER_LUNGS;
+			case LIVER -> FlayingVillagers.ROTTEN_VILLAGER_LIVER;
+			case STOMACH -> FlayingVillagers.ROTTEN_VILLAGER_STOMACH;
+		};
+	}
+
 	/** How many of the organ item you get. */
 	public int count() {
 		return this == EYES ? 2 : 1;

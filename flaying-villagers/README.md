@@ -37,7 +37,7 @@ Bodies left alone slowly decompose: **fresh → bloated → rotting → decayed*
 
 - On the ground it takes roughly 5–6 minutes per level; a fully decayed body crumbles into a few bones.
 - On a hook it takes roughly 9 minutes per level; a fully decayed body falls apart into its skeleton.
-- Rotting or decayed bodies give rotten flesh instead of good meat, leather and organs (the Butchery screen shows the rot level).
+- Rotting or decayed bodies give rotten flesh instead of good meat and leather, and organs come out as **rotten organs** (Rotten Villager Eye, Brain, Heart, Lungs, Liver, Stomach). They're edible like rotten flesh, with the same chance of giving you Hunger. The Butchery screen shows the rot level.
 - A carried Villager Carcass keeps its rot level, but doesn't rot further while in your inventory.
 - **Ice touching the body's block (e.g. the block the hook hangs from) stops the rot**: build a cold room.
 

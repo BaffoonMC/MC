@@ -224,7 +224,7 @@ public class MeatHookBlock extends Block {
 		squish(level, pos);
 
 		if (isRotten(state)) {
-			give(player, level, pos, new ItemStack(Items.ROTTEN_FLESH));
+			give(player, level, pos, new ItemStack(organ.rottenItem(), organ.count()));
 			level.setBlock(pos, state.setValue(organ.removed(), true), Block.UPDATE_ALL);
 			return true;
 		}
