@@ -1,11 +1,20 @@
-# Worldgen data survey for the Legacy world type
-LIST data/minecraft/worldgen/noise_settings/
-LIST data/minecraft/worldgen/world_preset/
-LIST data/minecraft/worldgen/multi_noise_biome_source_parameter_list/
-LIST data/minecraft/worldgen/structure_set/
-LIST data/minecraft/tags/worldgen/biome/has_structure/
-LIST data/minecraft/worldgen/biome/
-B64 data/minecraft/worldgen/world_preset/normal.json
-B64 data/minecraft/worldgen/multi_noise_biome_source_parameter_list/overworld.json
-B64 data/minecraft/worldgen/biome/plains.json
-B64 data/minecraft/worldgen/noise_settings/overworld.json
+# Round 2: material rules + classic biome JSONs
+LIST data/minecraft/worldgen/[a-z_]+/$
+LIST data/minecraft/tags/worldgen/
+LIST material_rule
+B64 data/minecraft/worldgen/material_rule/overworld.json
+B64 data/minecraft/worldgen/biome/desert.json
+B64 data/minecraft/worldgen/biome/forest.json
+B64 data/minecraft/worldgen/biome/taiga.json
+B64 data/minecraft/worldgen/biome/swamp.json
+B64 data/minecraft/worldgen/biome/jungle.json
+B64 data/minecraft/worldgen/biome/river.json
+B64 data/minecraft/worldgen/biome/beach.json
+B64 data/minecraft/worldgen/biome/ocean.json
+B64 data/minecraft/worldgen/biome/frozen_ocean.json
+B64 data/minecraft/worldgen/biome/frozen_river.json
+B64 data/minecraft/worldgen/biome/snowy_plains.json
+B64 data/minecraft/worldgen/biome/mushroom_fields.json
+B64 data/minecraft/worldgen/biome/windswept_hills.json
+B64 data/minecraft/worldgen/biome/nether_wastes.json
+B64 data/minecraft/worldgen/biome/the_end.json
