@@ -76,3 +76,6 @@ item.btavillagers.cow_lungs_rotten.name=Rotten Cow Lungs
 item.btavillagers.cow_liver_rotten.name=Rotten Cow Liver
 item.btavillagers.cow_stomach_rotten.name=Rotten Tripe
 item.btavillagers.cow_eye_rotten.name=Rotten Cow Eye
+entity.btavillagers.defendor.name=Defendor
+item.btavillagers.egg_defendor.name=Defendor Egg
+item.btavillagers.egg_defendor.desc=Hatches a villager who took up the sword.

@@ -49,6 +49,8 @@ public class Villagers implements ModInitializer {
 
 		EntityDispatcher.getInstance().addMapping(MobVillager.class, new NamespaceID(MOD_ID, "villager"), MobVillager::new,
 			"entity.btavillagers.villager.name");
+		EntityDispatcher.getInstance().addMapping(MobDefendor.class, new NamespaceID(MOD_ID, "defendor"), MobDefendor::new,
+			"entity.btavillagers.defendor.name");
 		NetworkHandler.registerNetworkMessage(OpenTradeMsg::new);
 		NetworkHandler.registerNetworkMessage(DoTradeMsg::new);
 		NetworkHandler.registerNetworkMessage(InhumanSyncMsg::new);

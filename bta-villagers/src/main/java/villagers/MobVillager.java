@@ -18,6 +18,26 @@ public class MobVillager extends MobPathfinder {
 		this.setSize(0.6F, 1.95F);
 	}
 
+	/** Who hit this villager last, and for how many more ticks that memory holds - the Defendor reads these. */
+	public net.minecraft.core.entity.Entity vilLastAttacker;
+	public int vilLastAttackerTicks;
+
+	@Override
+	public boolean hurt(net.minecraft.core.entity.Entity attacker, int damage, net.minecraft.core.util.helper.DamageType type) {
+		boolean did = super.hurt(attacker, damage, type);
+		if (did && attacker != null && attacker != this && !this.world.isClientSide) {
+			vilLastAttacker = attacker;
+			vilLastAttackerTicks = 100;
+		}
+		return did;
+	}
+
+	@Override
+	protected void updateAI() {
+		super.updateAI();
+		if (vilLastAttackerTicks > 0 && --vilLastAttackerTicks == 0) vilLastAttacker = null;
+	}
+
 	public int profession() { return Math.floorMod(this.getSkinVariant(), Villagers.PROFESSIONS.length); }
 
 	public String professionName() {

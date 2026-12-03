@@ -30,7 +30,7 @@ public final class Flaying {
 	public static final int[] ORGAN_HEAL_RAW = {3, 2, 2, 3, 2, 1};
 	public static final int[] ORGAN_HEAL_COOKED = {6, 4, 4, 6, 4, 2};
 
-	public static Item knife, carcassItem, fleshRaw, fleshCooked, stew;
+	public static Item knife, carcassItem, fleshRaw, fleshCooked, stew, defendorEgg;
 	public static Item cowCarcassItem, beefRaw, beefCooked;
 	public static final Item[] organ = new Item[6], organCooked = new Item[6], organRotten = new Item[6];
 	public static final Item[] cowOrgan = new Item[6], cowOrganCooked = new Item[6], cowOrganRotten = new Item[6];
@@ -75,6 +75,7 @@ public final class Flaying {
 			cowOrganCooked[i] = new ItemFood(M + ".cow_" + o + "_cooked", M + ":item/flay_cooked_cow_" + o, id + 32 + i, COW_ORGAN_HEAL_COOKED[i], 16, true, 8);
 			cowOrganRotten[i] = new ItemOrganRotten(M + ".cow_" + o + "_rotten", M + ":item/flay_rotten_cow_" + o, id + 38 + i, COW_ORGAN_HEAL_RAW[i]);
 		}
+		defendorEgg = new ItemDefendorEgg(M + ".egg_defendor", M + ":item/egg_defendor", id + 44);
 		cowCarcass = new BlockBuilder(M).setHardness(0.7F).setResistance(1.0F).setTicking(true)
 			.build("cow_carcass", "flay_cowcarcass_r0", blockId + 3,
 				b -> new BlockLogicCarcass(b, () -> cowCarcassItem, 0.72, 2, 3));
@@ -107,6 +108,7 @@ public final class Flaying {
 		java.util.Collections.addAll(line, cowOrgan);
 		java.util.Collections.addAll(line, cowOrganCooked);
 		java.util.Collections.addAll(line, cowOrganRotten);
+		line.add(defendorEgg);
 		for (int i = line.size() - 1; i >= 0; i--) {
 			if (line.get(i) == null) continue;
 			CreativeInventoryRegistry.INSTANCE.register(line.get(i), new CreativeInventoryPlacement.After(() -> Items.TOOL_SWORD_IRON));

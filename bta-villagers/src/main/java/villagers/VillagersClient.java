@@ -14,7 +14,10 @@ public class VillagersClient implements ClientModInitializer {
 			try { net.minecraft.client.sound.SoundRepository.namespaceAdded(Villagers.MOD_ID); }
 			catch (Throwable t) { Villagers.LOG.warn("Villagers: couldn't load the mod's sounds: {}", t.toString()); }
 		});
-		ClientEvents.ENTITY_RENDERER_RELOAD.listen(Key.of(Villagers.MOD_ID), d -> d.assignRenderer(MobVillager.class, new MobRendererVillager()));
+		ClientEvents.ENTITY_RENDERER_RELOAD.listen(Key.of(Villagers.MOD_ID), d -> {
+			d.assignRenderer(MobVillager.class, new MobRendererVillager());
+			d.assignRenderer(MobDefendor.class, new MobRendererDefendor());
+		});
 		ClientEvents.BLOCK_MODEL_RELOAD.listen(Key.of(Villagers.MOD_ID), d -> {
 			if (Villagers.fermenter != null) d.addDispatch(new BlockModelFermenter(Villagers.fermenter, Villagers.MOD_ID + ":block/fermenter/"));
 			String flay = Villagers.MOD_ID + ":block/flay/";
@@ -27,7 +30,7 @@ public class VillagersClient implements ClientModInitializer {
 			for (Item egg : Villagers.eggs) if (egg != null) d.addDispatch(new ItemModelStandard(egg));
 			if (Villagers.heart != null) d.addDispatch(new ItemModelStandard(Villagers.heart));
 			if (Villagers.rottenMeat != null) d.addDispatch(new ItemModelStandard(Villagers.rottenMeat));
-			for (Item it : new Item[]{Flaying.knife, Flaying.carcassItem, Flaying.fleshRaw, Flaying.fleshCooked, Flaying.stew, Flaying.cowCarcassItem, Flaying.beefRaw, Flaying.beefCooked})
+			for (Item it : new Item[]{Flaying.knife, Flaying.carcassItem, Flaying.fleshRaw, Flaying.fleshCooked, Flaying.stew, Flaying.cowCarcassItem, Flaying.beefRaw, Flaying.beefCooked, Flaying.defendorEgg})
 				if (it != null) d.addDispatch(new ItemModelStandard(it));
 			for (int i = 0; i < 6; i++) {
 				for (Item it : new Item[]{Flaying.organ[i], Flaying.organCooked[i], Flaying.organRotten[i],
