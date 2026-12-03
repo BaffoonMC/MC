@@ -1,7 +1,0 @@
-# Round 3: material rule internals + cave biome template
-B64 data/minecraft/worldgen/material_rule/overworld/underground.json
-B64 data/minecraft/worldgen/material_rule/overworld/surface.json
-B64 data/minecraft/worldgen/material_rule/overworld/biome_surface.json
-B64 data/minecraft/worldgen/material_rule/overworld/under_biome_surface.json
-B64 data/minecraft/worldgen/biome/dripstone_caves.json
-FILE data/minecraft/tags/worldgen/world_preset/normal.json
