@@ -21,7 +21,8 @@ public class MobDefendor extends MobVillager implements IItemHolding {
 
 	public MobDefendor(World world) {
 		super(world);
-		this.setTextureIdentifier(Villagers.MOD_ID, "entity/villager/defendor");
+		this.setTextureIdentifier(Villagers.MOD_ID, "defendor");
+		this.setSkinVariant(0);
 	}
 
 	@Override public ItemStack getHeldItem() { return sword; }

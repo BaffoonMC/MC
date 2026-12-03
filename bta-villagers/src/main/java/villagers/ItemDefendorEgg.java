@@ -20,6 +20,7 @@ public class ItemDefendorEgg extends Item {
 		MobDefendor d = new MobDefendor(world);
 		d.setPos(x, y, z);
 		d.spawnInit();
+		d.setSkinVariant(0);
 		if (stack.hasCustomName()) d.setNickname(stack.getCustomName());
 		world.entityJoinedWorld(d);
 		if (player != null) stack.consumeItem(player);
