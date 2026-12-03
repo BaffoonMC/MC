@@ -30,10 +30,11 @@ public final class Flaying {
 	public static final int[] ORGAN_HEAL_RAW = {3, 2, 2, 3, 2, 1};
 	public static final int[] ORGAN_HEAL_COOKED = {6, 4, 4, 6, 4, 2};
 
-	public static Item knife, carcassItem, fleshRaw, fleshCooked;
+	public static Item knife, carcassItem, fleshRaw, fleshCooked, stew;
 	public static final Item[] organ = new Item[6], organCooked = new Item[6], organRotten = new Item[6];
 	public static Block<BlockLogicCarcass> carcass;
 	public static Block<BlockLogicMeatHook> meatHook;
+	public static Block<BlockLogicCauldron> cauldron;
 
 	static void init() {
 		TileEntityDispatcher.addMapping(TileEntityMeatHook.class, new NamespaceID(Villagers.MOD_ID, "meat_hook"));
@@ -56,6 +57,9 @@ public final class Flaying {
 		meatHook = new BlockBuilder(M).setHardness(2.5F).setResistance(8.0F)
 			.build("meat_hook", "meat_hook", blockId + 1, BlockLogicMeatHook::new);
 		meatHook.withEntity(TileEntityMeatHook::new);
+		stew = new net.minecraft.core.item.ItemSoup(M + ".hearty_stew", M + ":item/flay_hearty_stew", id + 22, 8, 16);
+		cauldron = new BlockBuilder(M).setHardness(2.5F).setResistance(8.0F)
+			.build("cauldron", "cauldron_side", blockId + 2, BlockLogicCauldron::new);
 	}
 
 	static void recipes() {
@@ -65,22 +69,22 @@ public final class Flaying {
 		RecipeBuilder.Shapeless(M).addInput(Items.INGOT_IRON).addInput(Items.INGOT_IRON).addInput(Items.INGOT_IRON)
 			.addInput(net.minecraft.core.block.Blocks.FENCE_PLANKS_OAK)
 			.create("meat_hook", new ItemStack(meatHook, 1));
+		RecipeBuilder.Shaped(M, "i i", "i i", "iii").addInput('i', Items.INGOT_IRON)
+			.create("cauldron", new ItemStack(cauldron, 1));
 		RecipeBuilder.Furnace(M).setInput(fleshRaw).create("villager_flesh_cooked", new ItemStack(fleshCooked, 1));
 		for (int i = 0; i < 6; i++)
 			RecipeBuilder.Furnace(M).setInput(organ[i]).create("villager_" + ORGANS[i] + "_cooked", new ItemStack(organCooked[i], 1));
-		// everything in one run of the creative menu, right after the iron sword
-		net.minecraft.core.item.IItemConvertible[] line = new net.minecraft.core.item.IItemConvertible[24];
-		int n = 0;
-		line[n++] = knife; line[n++] = carcassItem; line[n++] = meatHook; line[n++] = carcass;
-		line[n++] = fleshRaw; line[n++] = fleshCooked;
-		for (int i = 0; i < 6; i++) line[n++] = organ[i];
-		for (int i = 0; i < 6; i++) line[n++] = organCooked[i];
-		for (int i = 0; i < 6; i++) line[n++] = organRotten[i];
+		// everything in one run of the creative menu, right after the iron sword;
 		// all anchored to the same vanilla item, registered in reverse so they come out in order
 		// (like the spawn eggs: placements chained to not-yet-placed mod items get dropped)
-		for (int i = line.length - 1; i >= 0; i--) {
-			if (line[i] == null) continue;
-			CreativeInventoryRegistry.INSTANCE.register(line[i], new CreativeInventoryPlacement.After(() -> Items.TOOL_SWORD_IRON));
+		java.util.List<net.minecraft.core.item.IItemConvertible> line = new java.util.ArrayList<>();
+		java.util.Collections.addAll(line, knife, carcassItem, meatHook, carcass, cauldron, stew, fleshRaw, fleshCooked);
+		java.util.Collections.addAll(line, organ);
+		java.util.Collections.addAll(line, organCooked);
+		java.util.Collections.addAll(line, organRotten);
+		for (int i = line.size() - 1; i >= 0; i--) {
+			if (line.get(i) == null) continue;
+			CreativeInventoryRegistry.INSTANCE.register(line.get(i), new CreativeInventoryPlacement.After(() -> Items.TOOL_SWORD_IRON));
 		}
 	}
 

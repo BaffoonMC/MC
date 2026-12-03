@@ -49,3 +49,7 @@ item.btavillagers.villager_stomach_rotten.name=Rotten Villager Stomach
 item.btavillagers.villager_eye_rotten.name=Rotten Villager Eye
 tile.btavillagers.villager_carcass.name=Villager Carcass
 tile.btavillagers.meat_hook.name=Meat Hook
+tile.btavillagers.cauldron.name=Cauldron
+tile.btavillagers.cauldron.desc=An iron pot. Water in, fire under, meat and organs stirred through - stew out.
+item.btavillagers.hearty_stew.name=Hearty Stew
+item.btavillagers.hearty_stew.desc=Thick, hot, and best not asked about.
