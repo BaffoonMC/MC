@@ -45,6 +45,8 @@ public final class Flaying {
 	public static Block<BlockLogicCarcass> cowCarcass;
 	public static Block<BlockLogicMeatHook> meatHook;
 	public static Block<BlockLogicCauldron> cauldron;
+	public static Block<BlockLogicFlesh> fleshBlock, fleshEye, stitchedSkin;
+	public static Block<BlockLogicFleshFace> stitchedFace;
 
 	static void init() {
 		TileEntityDispatcher.addMapping(TileEntityMeatHook.class, new NamespaceID(Villagers.MOD_ID, "meat_hook"));
@@ -95,6 +97,20 @@ public final class Flaying {
 		pigCarcass = new BlockBuilder(M).setHardness(0.6F).setResistance(1.0F).setTicking(true)
 			.build("pig_carcass", "flay_pigcarcass_r0", blockId + 4,
 				b -> new BlockLogicCarcass(b, () -> pigCarcassItem, 0.625, 2, 2));
+		// building blocks made of villager: flesh, a closed eye, sewn-together skin, and a stitched face
+		net.minecraft.core.sound.BlockSound squelch = new net.minecraft.core.sound.BlockSound("mob.slime", "mob.slimeattack", 1.0F, 0.9F);
+		fleshBlock = new BlockBuilder(M).setHardness(0.8F).setResistance(1.0F)
+			.build("villager_flesh_block", "flesh_block", blockId + 5, BlockLogicFlesh::new);
+		fleshEye = new BlockBuilder(M).setHardness(0.8F).setResistance(1.0F)
+			.build("villager_flesh_eye", "flesh_eye", blockId + 6, BlockLogicFlesh::new);
+		stitchedSkin = new BlockBuilder(M).setHardness(0.8F).setResistance(1.0F)
+			.build("stitched_villager_skin", "flesh_stitched_skin", blockId + 7, BlockLogicFlesh::new);
+		stitchedFace = new BlockBuilder(M).setHardness(0.8F).setResistance(1.0F)
+			.build("stitched_villager_face", "flesh_stitched_face", blockId + 8, BlockLogicFleshFace::new);
+		fleshBlock.withSound(squelch);
+		fleshEye.withSound(squelch);
+		stitchedSkin.withSound(squelch);
+		stitchedFace.withSound(squelch);
 	}
 
 	static void recipes() {
@@ -107,6 +123,14 @@ public final class Flaying {
 		RecipeBuilder.Shaped(M, "i i", "i i", "iii").addInput('i', Items.INGOT_IRON)
 			.create("cauldron", new ItemStack(cauldron, 1));
 		RecipeBuilder.Furnace(M).setInput(fleshRaw).create("villager_flesh_cooked", new ItemStack(fleshCooked, 1));
+		Item eye = organ[5];
+		RecipeBuilder.Shaped(M, "fff", "fff", "fff").addInput('f', fleshRaw)
+			.create("villager_flesh_block", new ItemStack(fleshBlock, 1));
+		RecipeBuilder.Shapeless(M).addInput(fleshBlock).create("villager_flesh_from_block", new ItemStack(fleshRaw, 9));
+		RecipeBuilder.Shapeless(M).addInput(fleshBlock).addInput(eye).create("villager_flesh_eye", new ItemStack(fleshEye, 1));
+		RecipeBuilder.Shapeless(M).addInput(fleshBlock).addInput(Items.STRING).create("stitched_villager_skin", new ItemStack(stitchedSkin, 1));
+		RecipeBuilder.Shapeless(M).addInput(stitchedSkin).addInput(eye).addInput(eye).addInput(Items.STRING)
+			.create("stitched_villager_face", new ItemStack(stitchedFace, 1));
 		RecipeBuilder.Furnace(M).setInput(beefRaw).create("beef_cooked", new ItemStack(beefCooked, 1));
 		for (int i = 0; i < 6; i++) {
 			RecipeBuilder.Furnace(M).setInput(organ[i]).create("villager_" + ORGANS[i] + "_cooked", new ItemStack(organCooked[i], 1));
@@ -117,7 +141,8 @@ public final class Flaying {
 		// all anchored to the same vanilla item, registered in reverse so they come out in order
 		// (like the spawn eggs: placements chained to not-yet-placed mod items get dropped)
 		java.util.List<net.minecraft.core.item.IItemConvertible> line = new java.util.ArrayList<>();
-		java.util.Collections.addAll(line, knife, carcassItem, cowCarcassItem, pigCarcassItem, meatHook, carcass, cowCarcass, pigCarcass, cauldron, stew,
+		java.util.Collections.addAll(line, knife, carcassItem, cowCarcassItem, pigCarcassItem, meatHook, carcass, cowCarcass, pigCarcass, cauldron,
+			fleshBlock, fleshEye, stitchedSkin, stitchedFace, stew,
 			fleshRaw, fleshCooked, beefRaw, beefCooked);
 		java.util.Collections.addAll(line, organ);
 		java.util.Collections.addAll(line, organCooked);

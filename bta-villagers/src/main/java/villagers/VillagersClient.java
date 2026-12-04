@@ -1,6 +1,8 @@
 package villagers;
 
 import net.fabricmc.api.ClientModInitializer;
+import net.minecraft.client.render.block.model.BlockModelDispatcher;
+import net.minecraft.client.render.block.model.generic.BlockModelGeneric;
 import net.minecraft.client.render.item.model.ItemModelStandard;
 import net.minecraft.core.item.Item;
 import turniplabs.halplibe.event.defs.ClientEvents;
@@ -26,6 +28,11 @@ public class VillagersClient implements ClientModInitializer {
 			if (Flaying.pigCarcass != null) d.addDispatch(new BlockModelCarcass(Flaying.pigCarcass, flay, "pigcarcass"));
 			if (Flaying.meatHook != null) d.addDispatch(new BlockModelMeatHook(Flaying.meatHook, flay));
 			if (Flaying.cauldron != null) d.addDispatch(new BlockModelCauldron(Flaying.cauldron, Villagers.MOD_ID + ":block/cauldron/"));
+			String flesh = Villagers.MOD_ID + ":block/flesh/";
+			if (Flaying.fleshBlock != null) d.addDispatch(new BlockModelGeneric<>(Flaying.fleshBlock, BlockModelDispatcher.loadDataModel(flesh + "block")));
+			if (Flaying.fleshEye != null) d.addDispatch(new BlockModelGeneric<>(Flaying.fleshEye, BlockModelDispatcher.loadDataModel(flesh + "eye")));
+			if (Flaying.stitchedSkin != null) d.addDispatch(new BlockModelGeneric<>(Flaying.stitchedSkin, BlockModelDispatcher.loadDataModel(flesh + "skin")));
+			if (Flaying.stitchedFace != null) d.addDispatch(new BlockModelFleshFace(Flaying.stitchedFace, flesh));
 		});
 		ClientEvents.ITEM_MODEL_RELOAD.listen(Key.of(Villagers.MOD_ID), d -> {
 			for (Item egg : Villagers.eggs) if (egg != null) d.addDispatch(new ItemModelStandard(egg));
