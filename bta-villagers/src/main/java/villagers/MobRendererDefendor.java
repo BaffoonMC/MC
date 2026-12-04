@@ -6,7 +6,7 @@ import net.minecraft.client.render.entity.MobRendererBiped;
 import net.minecraft.client.render.renderer.GLRenderer;
 import org.useless.dragonfly.models.entity.StaticEntityModel;
 
-/** Draws the Defendor: a biped villager, arms at his sides, iron sword in the right hand. */
+/** Draws the Defendor: a villager guard in iron (helm, breastplate over his robe, shoulder guards, gauntlets, greaves), iron sword in the right hand. */
 @Environment(EnvType.CLIENT)
 public class MobRendererDefendor extends MobRendererBiped<MobDefendor> {
 	public MobRendererDefendor() {
