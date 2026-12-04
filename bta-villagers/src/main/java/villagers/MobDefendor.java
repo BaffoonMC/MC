@@ -22,7 +22,7 @@ public class MobDefendor extends MobVillager implements IItemHolding {
 	public MobDefendor(World world) {
 		super(world);
 		this.setTextureIdentifier(Villagers.MOD_ID, "defendor");
-		this.setSkinVariant(0);
+		this.setSkinVariant(this.random.nextInt(5)); // one of the five villager faces
 	}
 
 	@Override public ItemStack getHeldItem() { return sword; }

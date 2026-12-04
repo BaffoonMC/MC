@@ -2,13 +2,14 @@
 
   python3 bta-villagers/tools/defendor_texture.py path/to/bta/textures/armor
 
-His head and face are exactly the villager's (skin 0); his tunic, robe and trousers are in the Defendor's blue-grey;
+His head and face are exactly the villager's (one texture per villager skin, 0-4; in game the classic villager
+face is used when found); his tunic, robe and trousers are in the Defendor's blue-grey;
 everything metal is cut from BTA's own iron armour (iron_1.png, iron_2.png), toned down to steel, so it reads
-as iron gear: an iron cap where a villager wears his hat (the face stays open), a breastplate over the robe with his blue
+as iron gear: a breastplate over the robe with his blue
 tabard and a gold sword on the chest, shoulder guards, vambraces and greaves. Iron gauntlets, leather belt and boots.
 
 Layout (64x64, box UV):
-  head      (0,0)   8x10x8      nose (24,0) 2x4x2      cap (32,0) 8x2x8
+  head      (0,0)   8x10x8      nose (24,0) 2x4x2
   body      (16,20) 8x12x6      legs (0,22) 4x12x4      arms (44,22) 4x12x4
   robe      (0,38)  8x18x6      breastplate (28,38) 8x11x6      pauldron (48,56) 4x4x4
 """
@@ -47,14 +48,15 @@ def steel(img):
             if a: out.putpixel((x, y), (int(r * 0.74 + 6), int(g * 0.75 + 8), int(b * 0.76 + 14), a))
     return out
 
-def main(armor_dir):
-    old = Image.open(os.path.join(ENT, 'defendor', '0.png')).convert('RGBA')
+def main(armor_dir, variant=0, old=None):
+    old = old or Image.open(os.path.join(ENT, 'defendor', '0.png')).convert('RGBA')
     i1 = steel(Image.open(os.path.join(armor_dir, 'iron_1.png')).convert('RGBA'))
     i2 = steel(Image.open(os.path.join(armor_dir, 'iron_2.png')).convert('RGBA'))
     out = Image.new('RGBA', (64, 64))
 
-    # head and nose: exactly the villager's face (skin 0) - same brow, eyes, nose and mouth as every villager
-    vil = Image.open(os.path.join(ENT, 'villager', '0.png')).convert('RGBA')
+    # head and nose: exactly the villager's face for this variant. In game, when the player's own classic villager
+    # textures were found, MobRendererDefendor swaps in the head from those instead, so he wears the villagers' face.
+    vil = Image.open(os.path.join(ENT, 'villager', '%d.png' % variant)).convert('RGBA')
     for r in (box(0, 0, 8, 10, 8), box(24, 0, 2, 4, 2)):
         for f, (x0, y0, x1, y1) in r.items():
             out.paste(vil.crop((x0, y0, x1, y1)), (x0, y0))
@@ -63,22 +65,8 @@ def main(armor_dir):
         for f, (x0, y0, x1, y1) in r.items():
             out.paste(old.crop((x0, y0, x1, y1)), (x0, y0))
 
-    IH, IC, IA = box(0, 0, 8, 8, 8), box(16, 16, 8, 12, 4), box(40, 16, 4, 12, 4)  # iron: helmet, chest, arm
+    IC, IA = box(16, 16, 8, 12, 4), box(40, 16, 4, 12, 4)  # iron: chest, arm
     IL = box(0, 16, 4, 12, 4)                                                      # iron_2: leggings
-
-    # iron cap 8x2x8: sits where a villager wears his hat or hair band, from the brow line up; the face stays open
-    H = box(32, 0, 8, 2, 8)
-    for f in ('-x', 'front', '+x', 'back'):
-        x0, y0, x1, y1 = H[f]; put(out, fit(i1, (IH[f][0], IH[f][1] + 1, IH[f][2], IH[f][1] + 3), x1 - x0, 2), H[f])
-        for x in range(x0, x1): out.putpixel((x, y1 - 1), (lambda p: (int(p[0] * 0.8), int(p[1] * 0.8), int(p[2] * 0.82), 255))(out.getpixel((x, y1 - 1))))  # the rim
-    fx0, fy0 = H['front'][:2]
-    for x in (1, 6): out.putpixel((fx0 + x, fy0), (236, 240, 246, 255))  # rivets
-    put(out, fit(i1, IH['top'], 8, 8), H['top'])
-    x0, y0, x1, y1 = H['bottom']  # the underside: only the rim shows
-    rim = fit(i1, IH['bottom'], 8, 8)
-    for y in range(1, 7):
-        for x in range(1, 7): rim.putpixel((x, y), (0, 0, 0, 0))
-    put(out, rim, H['bottom'])
 
     # breastplate 8x11x6 over the robe, a leather belt on its bottom row
     B = box(28, 38, 8, 11, 6)
@@ -141,8 +129,11 @@ def main(armor_dir):
     for y in range(y0, y1):
         for x in range(x0, x1): out.putpixel((x, y), glove[(x + y * 2) % 3])
 
-    out.save(os.path.join(ENT, 'defendor', '0.png'))
-    print('defendor/0.png written')
+    out.save(os.path.join(ENT, 'defendor', '%d.png' % variant))
 
 if __name__ == '__main__':
-    main(sys.argv[1])
+    base = Image.open(os.path.join(ENT, 'defendor', '0.png')).convert('RGBA')  # his cloth, from the current texture
+    for v in range(5):  # one per villager face, as the villagers have
+        main(sys.argv[1], v, base.copy())
+    open(os.path.join(ENT, 'defendor', 'variants.json'), 'w').write('{"skins":5}\n')
+    print('defendor/0-4.png written')
