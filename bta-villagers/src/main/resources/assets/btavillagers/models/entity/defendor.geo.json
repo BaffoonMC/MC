@@ -2,7 +2,7 @@
   "format_version": "1.10.0",
   "geometry.btavillagers.defendor": {
     "texturewidth": 64,
-    "textureheight": 64,
+    "textureheight": 128,
     "visible_bounds_width": 2,
     "visible_bounds_height": 3,
     "visible_bounds_offset": [
@@ -73,19 +73,19 @@
           {
             "origin": [
               -4,
-              13,
+              12,
               -3
             ],
             "size": [
               8,
-              11,
+              12,
               6
             ],
             "uv": [
-              28,
-              38
+              32,
+              64
             ],
-            "inflate": 0.9
+            "inflate": 1.0
           }
         ]
       },
@@ -117,19 +117,19 @@
           {
             "origin": [
               -8,
-              20,
+              12,
               -2
             ],
             "size": [
               4,
-              4,
+              12,
               4
             ],
             "uv": [
-              48,
-              56
+              0,
+              64
             ],
-            "inflate": 0.75
+            "inflate": 1.0
           }
         ]
       },
@@ -176,19 +176,19 @@
           {
             "origin": [
               4,
-              20,
+              12,
               -2
             ],
             "size": [
               4,
-              4,
+              12,
               4
             ],
             "uv": [
-              48,
-              56
+              0,
+              64
             ],
-            "inflate": 0.75,
+            "inflate": 1.0,
             "mirror": true
           }
         ]
@@ -247,6 +247,23 @@
               24,
               0
             ]
+          },
+          {
+            "origin": [
+              -4,
+              26,
+              -4
+            ],
+            "size": [
+              8,
+              8,
+              8
+            ],
+            "uv": [
+              32,
+              0
+            ],
+            "inflate": 1.0
           }
         ]
       },
@@ -274,6 +291,23 @@
               0,
               22
             ]
+          },
+          {
+            "origin": [
+              -4,
+              0,
+              -2
+            ],
+            "size": [
+              4,
+              12,
+              4
+            ],
+            "uv": [
+              16,
+              64
+            ],
+            "inflate": 1.0
           }
         ]
       },
@@ -301,6 +335,24 @@
               0,
               22
             ],
+            "mirror": true
+          },
+          {
+            "origin": [
+              0,
+              0,
+              -2
+            ],
+            "size": [
+              4,
+              12,
+              4
+            ],
+            "uv": [
+              16,
+              64
+            ],
+            "inflate": 1.0,
             "mirror": true
           }
         ]
