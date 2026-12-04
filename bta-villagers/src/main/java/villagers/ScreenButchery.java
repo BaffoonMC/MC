@@ -79,7 +79,7 @@ public class ScreenButchery extends Screen {
 		drawRect(left, top, left + W - 2, top + H - 2, 0xFFFFFFFF);
 		drawRect(left + 2, top + 2, left + W - 2, top + H - 2, 0xFFC6C6C6);
 
-		drawStringCenteredNoShadow(fontRenderer, kind == 1 ? "Butchery - Cow" : "Butchery - Villager", left + W / 2, top + 6, 0x404040);
+		drawStringCenteredNoShadow(fontRenderer, kind == 1 ? "Butchery - Cow" : kind == 2 ? "Butchery - Pig" : "Butchery - Villager", left + W / 2, top + 6, 0x404040);
 		String state = STAGES[Math.min(stage, 5)] + (stage >= 1 && stage <= 4 ? " - " + ROTS[rot & 3] : "");
 		drawStringCenteredNoShadow(fontRenderer, state, left + W / 2, top + 18, rot >= 2 && stage >= 1 && stage <= 4 ? 0x6A7A30 : 0x804040);
 
@@ -103,8 +103,7 @@ public class ScreenButchery extends Screen {
 
 		for (int i = 0; i < 6; i++) {
 			if (organTaken(i)) continue;
-			ItemStack icon = new ItemStack(rot >= 2 ? (kind == 1 ? Flaying.cowOrganRotten[i] : Flaying.organRotten[i])
-				: (kind == 1 ? Flaying.cowOrgan[i] : Flaying.organ[i]), 1);
+			ItemStack icon = new ItemStack(rot >= 2 ? Flaying.rottenOrgansOf(kind)[i] : Flaying.organsOf(kind)[i], 1);
 			items.render(icon, left + orgX(i) + 4, top + orgY(i) + 4);
 		}
 	}

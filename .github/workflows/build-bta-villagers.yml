@@ -31,7 +31,7 @@ jobs:
           echo "=====RESOURCES"
           unzip -Z1 "$JAR" | grep -v '\.class$' | grep -iE "$(sed -n 2p apidump.txt)" | head -300 || true
           echo "=====FILES"
-          for r in $(sed -n 3p apidump.txt); do echo "#### $r"; case "$r" in b64:*) unzip -p "$JAR" "${r#b64:}" | base64 -w0 ;; *) unzip -p "$JAR" "$r" | tr -d ' \n\t\r' | head -c 7000 ;; esac; echo; done
+          for r in $(sed -n 3p apidump.txt); do echo "#### $r"; unzip -p "$JAR" "$r" | tr -d ' \n\t\r' | head -c 7000; echo; done
           echo "=====JAVAP"
           for e in $(sed -n '4,$p' apidump.txt); do c="${e%%|*}"; g="${e#*|}"; [ "$g" = "$e" ] && g="."; echo "#### $c"
             if [ "${c#@}" != "$c" ]; then javap -c -p -constants -cp "$JAR" "${c#@}" 2>&1 | grep -E "$g" | cut -c1-200 | head -900
@@ -50,3 +50,9 @@ jobs:
           gh release upload bta-villagers-latest build/libs/*.jar --clobber
           new=$(basename build/libs/*.jar)
           for old in $(gh release view bta-villagers-latest --json assets -q '.assets[].name'); do [ "$old" != "$new" ] && gh release delete-asset bta-villagers-latest "$old" -y || true; done
+      - name: Keep the jar as a build artifact (for branch builds)
+        if: hashFiles('bta-villagers/apidump.txt') == ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: bta-villagers-jar
+          path: bta-villagers/build/libs/*.jar

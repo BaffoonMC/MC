@@ -7,7 +7,7 @@ import turniplabs.halplibe.helper.network.NetworkHandler;
 
 /** What hangs from the hook: flay stage (0 empty .. 5 skeleton), rot (0..3), and which organs are gone (bitmask). */
 public class TileEntityMeatHook extends TileEntity {
-	public int stage, rot, organs, kind; // kind: 0 villager, 1 cow
+	public int stage, rot, organs, kind; // kind: 0 villager, 1 cow, 2 pig
 	private int clock;
 
 	public boolean organTaken(int i) { return (organs & (1 << i)) != 0; }

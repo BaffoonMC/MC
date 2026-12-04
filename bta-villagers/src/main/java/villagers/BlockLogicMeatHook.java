@@ -51,10 +51,11 @@ public class BlockLogicMeatHook extends BlockLogic {
 		if (hook.stage == 0) {
 			boolean villagerBody = held != null && held.getItem() == Flaying.carcassItem;
 			boolean cowBody = held != null && held.getItem() == Flaying.cowCarcassItem;
-			if (villagerBody || cowBody) {
+			boolean pigBody = held != null && held.getItem() == Flaying.pigCarcassItem;
+			if (villagerBody || cowBody || pigBody) {
 				if (!w.isClientSide) {
 					hook.stage = 1;
-					hook.kind = cowBody ? 1 : 0;
+					hook.kind = cowBody ? 1 : pigBody ? 2 : 0;
 					hook.rot = held.getMetadata() & 3;
 					hook.organs = 0;
 					held.consumeItem(p);
@@ -69,7 +70,7 @@ public class BlockLogicMeatHook extends BlockLogic {
 
 		if (hook.stage == 5) {
 			if (!w.isClientSide) {
-				int bones = hook.kind == 1 ? 5 : 3;
+				int bones = hook.kind == 1 ? 5 : hook.kind == 2 ? 4 : 3;
 				hook.stage = 0; hook.rot = 0; hook.organs = 0; hook.kind = 0;
 				hook.sync();
 				w.dropItem(pos.x(), pos.y(), pos.z(), new ItemStack(Items.BONE, bones));
@@ -86,7 +87,7 @@ public class BlockLogicMeatHook extends BlockLogic {
 
 		if (hook.stage == 1) {
 			if (!w.isClientSide) {
-				ItemStack body = new ItemStack(hook.kind == 1 ? Flaying.cowCarcassItem : Flaying.carcassItem, 1);
+				ItemStack body = new ItemStack(Flaying.carcassOf(hook.kind), 1);
 				body.setMetadata(hook.rot);
 				hook.stage = 0; hook.rot = 0; hook.organs = 0; hook.kind = 0;
 				hook.sync();
@@ -109,17 +110,17 @@ public class BlockLogicMeatHook extends BlockLogic {
 		if (hook == null || hook.stage < 1 || hook.stage > 4) return;
 		Random r = w.rand;
 		int rot = hook.rot;
-		boolean cow = hook.kind == 1;
-		net.minecraft.core.item.Item meat = cow ? Flaying.beefRaw : Flaying.fleshRaw;
+		boolean cow = hook.kind == 1, pig = hook.kind == 2;
+		net.minecraft.core.item.Item meat = Flaying.meatOf(hook.kind);
 		switch (hook.stage) {
 			case 1: // the skin comes off
 				drop(w, x, y, z, rot >= 2 ? new ItemStack(Villagers.rottenMeat, cow ? 2 : 1)
-					: new ItemStack(Items.LEATHER, cow ? 3 : 2));
+					: new ItemStack(Items.LEATHER, cow ? 3 : pig ? 1 : 2));
 				break;
 			case 2:
 			case 3:
 				drop(w, x, y, z, rot >= 2 ? new ItemStack(Villagers.rottenMeat, 1)
-					: new ItemStack(meat, 1 + r.nextInt(cow ? 3 : 2)));
+					: new ItemStack(meat, 1 + r.nextInt(cow || pig ? 3 : 2)));
 				break;
 			case 4: // down to the bones
 				if (rot <= 1) drop(w, x, y, z, new ItemStack(meat, (cow ? 4 : 3) + r.nextInt(3)));
@@ -140,13 +141,14 @@ public class BlockLogicMeatHook extends BlockLogic {
 		if (hook == null || i < 0 || i >= 6) return;
 		if (hook.stage < Flaying.ORGAN_MIN_STAGE[i] || hook.stage > 4 || hook.organTaken(i)) return;
 		boolean rotten = hook.rot >= 2;
-		boolean cow = hook.kind == 1;
-		net.minecraft.core.item.Item[] fresh = cow ? Flaying.cowOrgan : Flaying.organ;
-		net.minecraft.core.item.Item[] bad = cow ? Flaying.cowOrganRotten : Flaying.organRotten;
+		boolean cow = hook.kind == 1, pig = hook.kind == 2;
+		net.minecraft.core.item.Item[] fresh = Flaying.organsOf(hook.kind);
+		net.minecraft.core.item.Item[] bad = Flaying.rottenOrgansOf(hook.kind);
 		ItemStack out = new ItemStack(rotten ? bad[i] : fresh[i], Flaying.ORGAN_COUNT[i]);
 		drop(w, x, y, z, out);
 		if (i == 4 && !rotten) { // something half-digested in the stomach
 			ItemStack bonus = cow ? new ItemStack(Items.WHEAT, 1 + w.rand.nextInt(2))
+				: pig ? new ItemStack(Items.SEEDS_WHEAT, 1 + w.rand.nextInt(3))
 				: w.rand.nextInt(3) == 0 ? new ItemStack(Items.FOOD_BREAD, 1) : new ItemStack(Items.SEEDS_WHEAT, 2);
 			drop(w, x, y, z, bonus);
 		}
@@ -163,11 +165,11 @@ public class BlockLogicMeatHook extends BlockLogic {
 		if (te instanceof TileEntityMeatHook) {
 			TileEntityMeatHook h = (TileEntityMeatHook) te;
 			if (h.stage == 1) {
-				ItemStack body = new ItemStack(h.kind == 1 ? Flaying.cowCarcassItem : Flaying.carcassItem, 1);
+				ItemStack body = new ItemStack(Flaying.carcassOf(h.kind), 1);
 				body.setMetadata(h.rot);
 				return new ItemStack[]{hookItem, body};
 			}
-			if (h.stage > 1 && h.stage < 5) return new ItemStack[]{hookItem, new ItemStack(h.kind == 1 ? Flaying.beefRaw : Flaying.fleshRaw, 1)};
+			if (h.stage > 1 && h.stage < 5) return new ItemStack[]{hookItem, new ItemStack(Flaying.meatOf(h.kind), 1)};
 			if (h.stage == 5) return new ItemStack[]{hookItem, new ItemStack(Items.BONE, 3)};
 		}
 		return new ItemStack[]{hookItem};

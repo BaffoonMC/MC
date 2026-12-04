@@ -42,8 +42,8 @@ public class Villagers implements ModInitializer {
 		Toml def = new Toml("Villagers");
 		def.addEntry("egg_item_id", "first of 9 item ids in a row (six spawn eggs, the Heart of Darkness, Rotten Meat, the Tailor's Shears). change if it clashes with another mod", 23600);
 		def.addEntry("fermenter_block_id", "the Fermenter block. change if it clashes with another mod", 2460);
-		def.addEntry("flaying_item_id", "first of 23 item ids in a row for the butchery items (knife, carcass, flesh, organs, stew). change if it clashes", 23620);
-		def.addEntry("flaying_block_id", "first of 3 block ids in a row (Villager Carcass, Meat Hook, Cauldron). change if it clashes", 2461);
+		def.addEntry("flaying_item_id", "first of 64 item ids in a row for the butchery items (knife, carcasses, meat, organs, stew). change if it clashes", 23620);
+		def.addEntry("flaying_block_id", "first of 5 block ids in a row (Villager Carcass, Meat Hook, Cauldron, Cow Carcass, Pig Carcass). change if it clashes", 2461);
 		cfg = new TomlConfigHandler(MOD_ID, def);
 		Flaying.init();
 

@@ -36,6 +36,11 @@ public final class Flaying {
 	public static final Item[] cowOrgan = new Item[6], cowOrganCooked = new Item[6], cowOrganRotten = new Item[6];
 	public static final int[] COW_ORGAN_HEAL_RAW = {4, 2, 3, 4, 3, 1};
 	public static final int[] COW_ORGAN_HEAL_COOKED = {8, 4, 6, 8, 6, 2};
+	public static Item pigCarcassItem;
+	public static final Item[] pigOrgan = new Item[6], pigOrganCooked = new Item[6], pigOrganRotten = new Item[6];
+	public static final int[] PIG_ORGAN_HEAL_RAW = {3, 2, 2, 3, 2, 1};
+	public static final int[] PIG_ORGAN_HEAL_COOKED = {7, 4, 5, 7, 5, 2};
+	public static Block<BlockLogicCarcass> pigCarcass;
 	public static Block<BlockLogicCarcass> carcass;
 	public static Block<BlockLogicCarcass> cowCarcass;
 	public static Block<BlockLogicMeatHook> meatHook;
@@ -79,6 +84,17 @@ public final class Flaying {
 		cowCarcass = new BlockBuilder(M).setHardness(0.7F).setResistance(1.0F).setTicking(true)
 			.build("cow_carcass", "flay_cowcarcass_r0", blockId + 3,
 				b -> new BlockLogicCarcass(b, () -> cowCarcassItem, 0.72, 2, 3));
+		// the pig line (its meat is the game's own porkchop)
+		pigCarcassItem = new ItemCarcass(M + ".pig_carcass", M + ":item/flay_pig_carcass", id + 45, () -> pigCarcass);
+		for (int i = 0; i < 6; i++) {
+			String o = ORGANS[i];
+			pigOrgan[i] = new ItemFood(M + ".pig_" + o, M + ":item/flay_pig_" + o, id + 46 + i, PIG_ORGAN_HEAL_RAW[i], 16, true, 8);
+			pigOrganCooked[i] = new ItemFood(M + ".pig_" + o + "_cooked", M + ":item/flay_cooked_pig_" + o, id + 52 + i, PIG_ORGAN_HEAL_COOKED[i], 16, true, 8);
+			pigOrganRotten[i] = new ItemOrganRotten(M + ".pig_" + o + "_rotten", M + ":item/flay_rotten_pig_" + o, id + 58 + i, PIG_ORGAN_HEAL_RAW[i]);
+		}
+		pigCarcass = new BlockBuilder(M).setHardness(0.6F).setResistance(1.0F).setTicking(true)
+			.build("pig_carcass", "flay_pigcarcass_r0", blockId + 4,
+				b -> new BlockLogicCarcass(b, () -> pigCarcassItem, 0.625, 2, 2));
 	}
 
 	static void recipes() {
@@ -95,12 +111,13 @@ public final class Flaying {
 		for (int i = 0; i < 6; i++) {
 			RecipeBuilder.Furnace(M).setInput(organ[i]).create("villager_" + ORGANS[i] + "_cooked", new ItemStack(organCooked[i], 1));
 			RecipeBuilder.Furnace(M).setInput(cowOrgan[i]).create("cow_" + ORGANS[i] + "_cooked", new ItemStack(cowOrganCooked[i], 1));
+			RecipeBuilder.Furnace(M).setInput(pigOrgan[i]).create("pig_" + ORGANS[i] + "_cooked", new ItemStack(pigOrganCooked[i], 1));
 		}
 		// everything in one run of the creative menu, right after the iron sword;
 		// all anchored to the same vanilla item, registered in reverse so they come out in order
 		// (like the spawn eggs: placements chained to not-yet-placed mod items get dropped)
 		java.util.List<net.minecraft.core.item.IItemConvertible> line = new java.util.ArrayList<>();
-		java.util.Collections.addAll(line, knife, carcassItem, cowCarcassItem, meatHook, carcass, cowCarcass, cauldron, stew,
+		java.util.Collections.addAll(line, knife, carcassItem, cowCarcassItem, pigCarcassItem, meatHook, carcass, cowCarcass, pigCarcass, cauldron, stew,
 			fleshRaw, fleshCooked, beefRaw, beefCooked);
 		java.util.Collections.addAll(line, organ);
 		java.util.Collections.addAll(line, organCooked);
@@ -108,6 +125,9 @@ public final class Flaying {
 		java.util.Collections.addAll(line, cowOrgan);
 		java.util.Collections.addAll(line, cowOrganCooked);
 		java.util.Collections.addAll(line, cowOrganRotten);
+		java.util.Collections.addAll(line, pigOrgan);
+		java.util.Collections.addAll(line, pigOrganCooked);
+		java.util.Collections.addAll(line, pigOrganRotten);
 		line.add(defendorEgg);
 		for (int i = line.size() - 1; i >= 0; i--) {
 			if (line.get(i) == null) continue;
@@ -137,4 +157,14 @@ public final class Flaying {
 	public static void placeCowCarcass(World w, double ex, double ey, double ez, float yaw) {
 		placeBody(w, ex, ey, ez, yaw, cowCarcass, cowCarcassItem);
 	}
+
+	public static void placePigCarcass(World w, double ex, double ey, double ez, float yaw) {
+		placeBody(w, ex, ey, ez, yaw, pigCarcass, pigCarcassItem);
+	}
+
+	/** What hangs on a hook of this kind: 0 villager, 1 cow, 2 pig. */
+	public static Item carcassOf(int kind) { return kind == 1 ? cowCarcassItem : kind == 2 ? pigCarcassItem : carcassItem; }
+	public static Item meatOf(int kind) { return kind == 1 ? beefRaw : kind == 2 ? Items.FOOD_PORKCHOP_RAW : fleshRaw; }
+	public static Item[] organsOf(int kind) { return kind == 1 ? cowOrgan : kind == 2 ? pigOrgan : organ; }
+	public static Item[] rottenOrgansOf(int kind) { return kind == 1 ? cowOrganRotten : kind == 2 ? pigOrganRotten : organRotten; }
 }
