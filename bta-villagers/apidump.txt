@@ -1,0 +1,5 @@
+NOTHINGX
+(pig|cow)
+
+net.minecraft.core.item.Items|(PORK|LEATHER|SADDLE)
+net.minecraft.core.entity.animal.MobPig|.
