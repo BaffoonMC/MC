@@ -1,3 +1,4 @@
-useless/dragonfly/(models|utilities|helper)
+useless/dragonfly
 ^$NOTHING
 
+@org.useless.dragonfly.models.block.mojang.StaticBlockModelMojang|(ldc|bipush|sipush|fconst|invoke|Method|static|public|private|athrow|fcmp)
