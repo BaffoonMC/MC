@@ -5,6 +5,7 @@ placed into the block by a proper rotation, so every face shows its texture at 1
 Run from the repo root:  python3 bta-villagers/tools/flay_models.py
 Cow files: only the named cow elements are rewritten; the hook ironwork and the cow skeleton (stage 5) are left alone.
 Pig files are written whole (hook ironwork copied from the cow's), and the pig skeleton is fitted from the cow's.
+Everything written goes through fix_zfighting, so no two faces fight.
 """
 import glob, json, os
 
@@ -131,7 +132,10 @@ def pig_carcass_pose(name, p):
     x, y, z = p
     return (y - 10, x + 5, -z + 4)
 
+import fix_zfighting
+
 def save(name, d):
+    fix_zfighting.fix(d['elements'])  # no two faces may share a plane and overlap
     json.dump(d, open(os.path.join(FLAY, name), 'w'), separators=(', ', ': '))
 
 def rewrite(pattern, pose, facing_of):
