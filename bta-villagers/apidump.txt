@@ -1,0 +1,3 @@
+useless/dragonfly/(models|utilities|helper)
+^$NOTHING
+
