@@ -1,5 +1,3 @@
 NOTHINGX
-(pig|cow)
-
-net.minecraft.core.item.Items|(PORK|LEATHER|SADDLE)
-net.minecraft.core.entity.animal.MobPig|.
+^$NOTHING
+assets/minecraft/models/entity/pig/pig.geo.json assets/minecraft/models/entity/cow/cow.geo.json assets/minecraft/textures/entity/pig/variants.json b64:assets/minecraft/textures/entity/pig/0.png b64:assets/minecraft/textures/entity/cow/0.png b64:assets/minecraft/textures/entity/pig/1.png b64:assets/minecraft/textures/entity/pig/2.png b64:assets/minecraft/textures/entity/pig/3.png b64:assets/minecraft/textures/entity/pig/4.png
