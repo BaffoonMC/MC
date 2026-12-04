@@ -96,16 +96,18 @@ def turn(k):  # the block's facing: k quarter turns about the block centre, as t
         return (x, y, z)
     return f
 
+HIND_HIP_Y, FRONT_HIP_Y, LEG_Z = 4, -9, 7   # hind hooves at the top of the block, front legs hang from the shoulders
 def hook_pose(name, p):
-    """Hung by the hind legs, head down, back to +Z; legs straightened along the body."""
+    """Hung by the hind legs from the hook's bar, which runs through both legs just under the hooves.
+    Head down, belly to -Z; the front legs hang straight down in front of the face."""
     x, y, z = p
-    if name.startswith('leg_b') or name.startswith('leg_f'):
+    if name.startswith('leg_'):
         _, _, _, local = PARTS[name]
         px, py, pz = local((0, 0, 0))
         a, bb, c = x - px, y - py, z - pz
-        if name.startswith('leg_b'): return (px + 8 + a, 11 + bb, 3 + c)
-        return (px + 8 + a, -1 - bb, 3 - c)
-    return (x + 8, z + 4, -y + 15)
+        if name.startswith('leg_b'): return (px + 8 + a, HIND_HIP_Y + bb, LEG_Z + c)
+        return (px + 8 + a, FRONT_HIP_Y - bb, LEG_Z - c)
+    return (x + 8, z - 3, -y + 17)
 
 def carcass_pose(name, p):
     """Lying on its right side, legs out to +X, head to +Z."""

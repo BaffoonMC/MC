@@ -1,5 +1,0 @@
-NOTHINGX
-^$NOTHING
-
-@org.useless.dragonfly.data.block.mojang.Element|(athrow|ldc|bipush|sipush|fconst|Method|public|private|fcmp|Exception)
-@org.useless.dragonfly.data.block.mojang.CompiledBlockModelMojangData|(athrow|ldc|bipush|sipush|fcmp|Exception|public|private)
