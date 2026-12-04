@@ -4,13 +4,14 @@
 
 A villager in vanilla iron armour: the helmet, chestplate (with its arm guards) and boots are BTA's own iron
 armour pixels (iron_1.png), laid out exactly as the game puts armour on a mob, so he wears real iron gear.
-Under it, his blue-grey villager robe, sleeves and trousers (cloth.png in this folder) and bare villager hands.
+Under it, his blue-grey villager tunic and sleeves, the robe's lower half drawn on his legs (so it swings with them,
+like a player's or zombie's clothes), trousers (defendor_cloth.png in this folder) and bare villager hands.
 Each variant takes its head and face from one villager skin (0-4). In game, when the player's own classic
 villager textures were found, MobRendererDefendor swaps in that head instead and tints the hands to match.
 
 Layout (box UV):
   head (0,0) 8x10x8    nose (24,0) 2x4x2      helmet (32,0) 8x8x8          (iron_1 head, as is)
-  body (16,20) 8x12x6  legs (0,22) 4x12x4     arms (44,22) 4x12x4          robe (0,38) 8x18x6
+  body (16,20) 8x12x6  legs (0,22) 4x12x4 (robe on the top 6 rows)      arms (44,22) 4x12x4
   arm guards (0,64) 4x12x4 (iron_1 arm, as is)   boots (16,64) 4x12x4 (iron_1 legs/boots, as is)
   chestplate (32,64) 8x12x6 (iron_1 chest, its sides widened from 4 to 6)
 """
@@ -40,8 +41,14 @@ def build(cloth, vil, iron):
     out = Image.new('RGBA', (64, 128))
     for r in (box(0, 0, 8, 10, 8), box(24, 0, 2, 4, 2)):           # head and nose: the villager's own
         for f, rect in r.items(): out.paste(vil.crop(rect), rect[:2])
-    for r in (box(16, 20, 8, 12, 6), box(0, 22, 4, 12, 4), box(0, 38, 8, 18, 6)):  # tunic, trousers, robe
+    for r in (box(16, 20, 8, 12, 6), box(0, 22, 4, 12, 4)):         # tunic, trousers
         for f, rect in r.items(): out.paste(cloth.crop(rect), rect[:2])
+    # the robe's lower half is drawn on each leg (top six rows), so it swings with the leg like a player's or
+    # zombie's clothes instead of hanging over both legs as one stiff box
+    R, L = box(0, 38, 8, 18, 6), box(0, 22, 4, 12, 4)
+    for f in ('-x', 'front', '+x', 'back'):
+        rx0, ry0, rx1, ry1 = R[f]; lx0, ly0, lx1, ly1 = L[f]
+        out.paste(fit(cloth, (rx0, ry0 + 12, rx1, ry0 + 18), lx1 - lx0, 6), (lx0, ly0))
     A = box(44, 22, 4, 12, 4)                                        # arms: sleeve, then a bare villager hand
     skin = vil.crop((9, 14, 15, 16))                                 # cheek skin
     for f, (x0, y0, x1, y1) in A.items():
