@@ -9,7 +9,7 @@
   "contact": { "homepage": "", "sources": "" },
   "environment": "*",
   "entrypoints": {
-    "main": ["villagers.Villagers"],
+    "main": ["villagers.Villagers", "villagers.VillageInit"],
     "client": ["villagers.VillagersClient"]
   },
   "mixins": ["btavillagers.mixins.json"],
