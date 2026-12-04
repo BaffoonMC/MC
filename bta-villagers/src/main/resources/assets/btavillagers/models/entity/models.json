@@ -1,6 +1,10 @@
 {
-  "model_paths": ["/assets/btavillagers/models/entity/villager.geo.json"],
+  "model_paths": [
+    "/assets/btavillagers/models/entity/villager.geo.json",
+    "/assets/btavillagers/models/entity/defendor.geo.json"
+  ],
   "renderers": {
-    "btavillagers:villager": { "main": "geometry.btavillagers.villager" }
+    "btavillagers:villager": { "main": "geometry.btavillagers.villager" },
+    "btavillagers:defendor": { "main": "geometry.btavillagers.defendor" }
   }
 }
