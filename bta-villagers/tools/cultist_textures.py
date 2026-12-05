@@ -6,7 +6,7 @@ hems and edge light, a little dithering - no recoloured noise.
       peak 3x2x4 at 28,48 . orb 4x4x4 at 44,56
   1.png Flayer - the vindicator-like model (geometry.btavillagers.flayer):
       head 0,0 . nose 24,0 . hood 32,0 . body 16,20 . coat 0,38 . arms 4x12x4 at 44,22 . legs 0,22
-The face, nose and hands are the villagers' own; the game puts the classic villager face in their place at runtime.
+The cult's face is its own: grey skin, heavy angled brows, green eyes, a long grey nose, grey hands.
 
 python3 tools/cultist_textures.py
 """
@@ -16,6 +16,11 @@ from PIL import Image
 
 ROOT = os.path.join(os.path.dirname(__file__), '..', 'src/main/resources/assets/btavillagers/textures')
 VILLAGER = np.array(Image.open(os.path.join(ROOT, 'entity/villager/2.png')).convert('RGBA'))
+
+# the cult's face: grey, heavy-browed, green-eyed - not a villager's any more
+GREY = [(96, 100, 104), (120, 124, 128), (146, 150, 153), (164, 168, 170), (182, 186, 188)]
+BROW = [(38, 40, 44), (58, 60, 64)]
+EYE_WHITE, IRIS, IRIS_DARK = (224, 226, 226), (40, 118, 66), (24, 82, 44)
 
 # palettes: deep shadow, shadow, base, light, highlight
 RED = [(70, 10, 14), (102, 16, 22), (136, 24, 30), (164, 38, 40), (192, 60, 56)]
@@ -53,6 +58,53 @@ def box(a, u, v, w, h, d, paint):
 def keep_villager(a, x0, y0, x1, y1):
     a[y0:y1, x0:x1] = VILLAGER[y0:y1, x0:x1]
 
+def head(a, seed):
+    """the 8x10x8 head at (0,0) and the 2x4x2 nose at (24,0): grey skin, a deep frown, green eyes"""
+    r = random.Random(seed)
+    def skin_panel(x0, y0, w, h, light=0):
+        for y in range(h):
+            for x in range(w):
+                c = 2 + light
+                if r.random() < 0.14: c += r.choice((-1, 1))
+                px(a, x0 + x, y0 + y, GREY[max(0, min(4, c))])
+    for f, (x, y, fw, fh) in faces(0, 0, 8, 10, 8).items():
+        skin_panel(x, y, fw, fh, light=-1 if f in ('up', 's') else 0)
+        if f in ('e', 'w'):                                   # the sides a shade darker toward the back
+            for yy in range(fh): px(a, x + (fw - 1 if f == 'e' else 0), y + yy, GREY[1])
+    fx, fy = faces(0, 0, 8, 10, 8)['n'][:2]
+    for xx in range(8): px(a, fx + xx, fy, GREY[3])           # light on the brow ridge
+    face = ['........',
+            '........',
+            'BB....BB',
+            'bBB..BBb',
+            '.WI..IW.',
+            '........',
+            '........',
+            '........',
+            '........',
+            '........']
+    pal = {'B': BROW[0], 'b': BROW[1], 'W': EYE_WHITE, 'I': IRIS, 's': GREY[1]}
+    for yy, row in enumerate(face):
+        for xx, ch in enumerate(row):
+            if ch in pal: px(a, fx + xx, fy + yy, pal[ch])
+    px(a, fx + 2, fy + 4, IRIS); px(a, fx + 5, fy + 4, IRIS)
+    px(a, fx + 2, fy + 5, IRIS_DARK); px(a, fx + 5, fy + 5, IRIS_DARK)   # the iris runs down into the shadow
+    for f, (x, y, fw, fh) in faces(24, 0, 2, 4, 2).items():  # the long nose
+        for yy in range(fh):
+            for xx in range(fw):
+                c = GREY[3] if (f == 'n' and xx == 0) else GREY[2] if f in ('n', 'up') else GREY[1]
+                if f == 'n' and yy == fh - 1: c = GREY[0]
+                if f == 'down': c = GREY[0]
+                px(a, x + xx, y + yy, c)
+
+def grey_hands(a, x0, y0, x1, y1):
+    """bare skin to the cult's grey (blood and cloth left alone)"""
+    for y in range(y0, y1):
+        for x in range(x0, x1):
+            if a[y, x, 3] and skin(a[y, x]):
+                l = a[y, x, :3].mean()
+                px(a, x, y, GREY[1] if l < 120 else GREY[2] if l < 150 else GREY[3])
+
 def eye_symbol(a, x0, y0, ring, dark):
     sym = ['..ooo..', '.o...o.', 'o..k..o', 'o.kkk.o', 'o..k..o', '.o...o.', '..ooo..']
     for yy, row in enumerate(sym):
@@ -84,7 +136,7 @@ def blood(a, r, regions, n):
 def robed(rank, seed):
     r = random.Random(seed)
     a = np.zeros((64, 64, 4), np.uint8)
-    keep_villager(a, 0, 0, 32, 18)                           # head and nose
+    head(a, seed)
     trim = GOLD if rank == 2 else None
     hood(a, r, trim)
     box(a, 16, 20, 8, 12, 6, lambda f, x, y, fw, fh: cloth(a, x, y, fw, fh, RED, r, folds=4))
@@ -105,6 +157,7 @@ def robed(rank, seed):
         for xx in range(40, 64):
             p = a[yy, xx]
             if p[3] and not skin(p): px(a, xx, yy, RED[2] if (xx + yy) % 5 else RED[1])
+    grey_hands(a, 40, 38, 64, 46)
     def legs(f, x, y, fw, fh):                               # under the robe: dark hose and shoes
         for yy in range(fh):
             for xx in range(fw):
@@ -124,7 +177,7 @@ def robed(rank, seed):
 def flayer(seed):
     r = random.Random(seed)
     a = np.zeros((64, 64, 4), np.uint8)
-    keep_villager(a, 0, 0, 32, 18)
+    head(a, seed)
     hood(a, r)
     box(a, 16, 20, 8, 12, 6, lambda f, x, y, fw, fh: cloth(a, x, y, fw, fh, COAT, r, folds=4))
     def coat(f, x, y, fw, fh):
@@ -161,6 +214,7 @@ def flayer(seed):
     regions = [(fx, fy + 6, fx + fw, fy + fh) for (fx, fy, fw, fh) in (coat_front['n'], coat_front['e'], coat_front['w'])]
     blood(a, r, regions, 34)
     arms = [(fx, fy + 6, fx + fw, fy + fh - 3) for (fx, fy, fw, fh) in faces(44, 22, 4, 12, 4).values() if fh == 12]
+    grey_hands(a, 44, 22, 60, 38)
     blood(a, r, arms, 5)
     for (fx, fy, fw, fh) in faces(44, 22, 4, 12, 4).values():                                      # blood on the hands
         if fh == 12:
