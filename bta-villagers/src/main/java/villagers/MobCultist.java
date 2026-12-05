@@ -2,6 +2,7 @@ package villagers;
 
 import com.mojang.nbt.tags.CompoundTag;
 import net.minecraft.core.entity.Entity;
+import net.minecraft.core.entity.IItemHolding;
 import net.minecraft.core.entity.monster.Enemy;
 import net.minecraft.core.entity.player.Player;
 import net.minecraft.core.item.ItemStack;
@@ -12,13 +13,13 @@ import org.joml.primitives.AABBd;
 /**
  * A cultist of the Sphere: a villager in a red hood. Three ranks, by skin variant:
  * 0 Acolyte - plain robe, harmless unless the cult is attacked;
- * 1 Flayer - blood-soaked robe, hunts players and villagers alike;
+ * 1 Flayer - a long dark coat, arms raised, the flaying knife in hand; hunts players and villagers alike;
  * 2 High Priest - gold-trimmed, eyes burning, the Sphere floating over him; hostile and tough.
  * They come out at night in small groups, and strike one and the whole group turns on you. They are still villagers
  * underneath: one that dies leaves a carcass. The Defendor doesn't protect them - but he'll come for a Flayer that
  * cuts down a villager.
  */
-public class MobCultist extends MobVillager implements Enemy {
+public class MobCultist extends MobVillager implements Enemy, IItemHolding {
 	public static final int ACOLYTE = 0, FLAYER = 1, PRIEST = 2;
 	public static final String[] RANKS = {"Acolyte", "Flayer", "High Priest"};
 
@@ -34,6 +35,27 @@ public class MobCultist extends MobVillager implements Enemy {
 	}
 
 	public int rank() { return Math.floorMod(this.getSkinVariant(), 3); }
+
+	/** The Flayer's knife, drawn in his hand like a vindicator's axe. */
+	private ItemStack knife;
+
+	@Override
+	public ItemStack getHeldItem() {
+		if (rank() != FLAYER || Flaying.knife == null) return null;
+		if (knife == null) knife = new ItemStack(Flaying.knife, 1);
+		return knife;
+	}
+
+	@Override public void setHeldItem(ItemStack stack) {}
+	@Override public boolean isLeftHanded() { return false; }
+
+	/** Wanders and watches like a villager - but with a quarry, it keeps its eyes on it. */
+	@Override
+	protected void updateAI() {
+		super.updateAI();
+		Entity target = this.getTarget();
+		if (target != null && target.isAlive()) this.lookAt(target, 30.0F, 30.0F);
+	}
 
 	public void setRank(int rank) { this.setSkinVariant(rank); this.setHealthRaw(this.getMaxHealth()); }
 

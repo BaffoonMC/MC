@@ -2,7 +2,8 @@
   "model_paths": [
     "/assets/btavillagers/models/entity/villager.geo.json",
     "/assets/btavillagers/models/entity/defendor.geo.json",
-    "/assets/btavillagers/models/entity/cultist.geo.json"
+    "/assets/btavillagers/models/entity/cultist.geo.json",
+    "/assets/btavillagers/models/entity/flayer.geo.json"
   ],
   "renderers": {
     "btavillagers:villager": {

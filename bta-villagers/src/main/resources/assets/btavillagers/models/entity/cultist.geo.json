@@ -20,8 +20,17 @@
     ]
    },
    {
-    "name": "body",
+    "name": "torso",
     "parent": "waist",
+    "pivot": [
+     0,
+     24,
+     0
+    ]
+   },
+   {
+    "name": "body",
+    "parent": "torso",
     "pivot": [
      0,
      24,
@@ -65,7 +74,7 @@
    },
    {
     "name": "arms",
-    "parent": "body",
+    "parent": "torso",
     "pivot": [
      0,
      22,
@@ -123,9 +132,26 @@
       "uv": [
        44,
        22
-      ],
-      "mirror": true
+      ]
      }
+    ]
+   },
+   {
+    "name": "rightArm",
+    "parent": "torso",
+    "pivot": [
+     -5,
+     22,
+     0
+    ]
+   },
+   {
+    "name": "leftArm",
+    "parent": "torso",
+    "pivot": [
+     5,
+     22,
+     0
     ]
    },
    {
@@ -189,6 +215,33 @@
     ]
    },
    {
+    "name": "peak",
+    "parent": "head",
+    "pivot": [
+     0,
+     34,
+     0
+    ],
+    "cubes": [
+     {
+      "origin": [
+       -1.5,
+       34.5,
+       -1
+      ],
+      "size": [
+       3,
+       2,
+       4
+      ],
+      "uv": [
+       28,
+       48
+      ]
+     }
+    ]
+   },
+   {
     "name": "rightLeg",
     "parent": "waist",
     "pivot": [
@@ -223,7 +276,6 @@
      12,
      0
     ],
-    "mirror": true,
     "cubes": [
      {
       "origin": [
@@ -239,34 +291,8 @@
       "uv": [
        0,
        22
-      ]
-     }
-    ]
-   },
-   {
-    "name": "peak",
-    "parent": "head",
-    "pivot": [
-     0,
-     34,
-     0
-    ],
-    "cubes": [
-     {
-      "origin": [
-       -1.5,
-       34.5,
-       -1
       ],
-      "size": [
-       3,
-       2,
-       4
-      ],
-      "uv": [
-       28,
-       48
-      ]
+      "mirror": true
      }
     ]
    },
