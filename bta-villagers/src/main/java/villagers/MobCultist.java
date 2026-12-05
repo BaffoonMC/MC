@@ -36,6 +36,40 @@ public class MobCultist extends MobVillager implements Enemy, IItemHolding {
 
 	public int rank() { return Math.floorMod(this.getSkinVariant(), 3); }
 
+	// the ritual it serves, if one is near: refreshed every half second, on both sides, for the AI and the renderer
+	private MobSphere ritual;
+	private int ritualCheck;
+
+	/** Whether this cultist is chanting a Sphere into the world (Flayers guard; they don't chant). */
+	public boolean isChanting() { return rank() != FLAYER && ritual != null; }
+
+	public MobSphere chantingAt() { return ritual; }
+
+	@Override
+	public void tick() {
+		super.tick();
+		if (--ritualCheck <= 0) {
+			ritualCheck = 10;
+			ritual = null;
+			org.joml.primitives.AABBd box = new org.joml.primitives.AABBd(this.x - 10, this.y - 6, this.z - 10, this.x + 10, this.y + 6, this.z + 10);
+			double best = Double.MAX_VALUE;
+			for (MobSphere s : this.world.getEntitiesWithinAABB(MobSphere.class, box)) {
+				double d = this.distanceToSqr(s);
+				if (s.isAlive() && s.isRitual() && d < best) { best = d; ritual = s; }
+			}
+		}
+		if (this.world.isClientSide && isChanting() && this.tickCount % 3 == 0) {
+			// its devotion made visible: red motes drifting from its hands to the growing god
+			double t = this.world.rand.nextDouble();
+			double sx = this.x + (ritual.x - this.x) * t, sy = this.y + 1.6 + (ritual.y + 1.2 - this.y - 1.6) * t, sz = this.z + (ritual.z - this.z) * t;
+			this.world.spawnParticle("reddust", sx, sy, sz, 0.0, 0.0, 0.0, 0, false);
+		}
+	}
+
+	/** Mid-chant it neither walks nor fights back: the ritual is everything. */
+	@Override
+	protected boolean isMovementCeased() { return super.isMovementCeased() || isChanting(); }
+
 	/** The Flayer's knife, drawn in his hand like a vindicator's axe. */
 	private ItemStack knife;
 
@@ -49,10 +83,15 @@ public class MobCultist extends MobVillager implements Enemy, IItemHolding {
 	@Override public void setHeldItem(ItemStack stack) {}
 	@Override public boolean isLeftHanded() { return false; }
 
-	/** Wanders and watches like a villager - but with a quarry, it keeps its eyes on it. */
+	/** Wanders and watches like a villager - but with a quarry it keeps its eyes on it, and mid-chant only the god matters. */
 	@Override
 	protected void updateAI() {
 		super.updateAI();
+		if (isChanting()) {
+			this.setTarget(null);
+			this.lookAt(ritual, 30.0F, 30.0F);
+			return;
+		}
 		Entity target = this.getTarget();
 		if (target != null && target.isAlive()) this.lookAt(target, 30.0F, 30.0F);
 	}
@@ -80,7 +119,7 @@ public class MobCultist extends MobVillager implements Enemy, IItemHolding {
 	/** Flayers and priests go for the nearest player (not in creative), and Flayers for villagers too. */
 	@Override
 	protected Entity findPlayerToAttack() {
-		if (rank() == ACOLYTE) return null;
+		if (isChanting() || rank() == ACOLYTE) return null;
 		Player p = this.world.getClosestPlayerToEntity(this, 16.0);
 		if (p != null && p.getGamemode().hasHostileMobs() && this.canEntityBeSeen(p)) return p;
 		if (rank() == FLAYER) {

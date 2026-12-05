@@ -3,7 +3,8 @@
     "/assets/btavillagers/models/entity/villager.geo.json",
     "/assets/btavillagers/models/entity/defendor.geo.json",
     "/assets/btavillagers/models/entity/cultist.geo.json",
-    "/assets/btavillagers/models/entity/flayer.geo.json"
+    "/assets/btavillagers/models/entity/flayer.geo.json",
+    "/assets/btavillagers/models/entity/sphere.geo.json"
   ],
   "renderers": {
     "btavillagers:villager": {
@@ -14,6 +15,9 @@
     },
     "btavillagers:cultist": {
       "main": "geometry.btavillagers.cultist"
+    },
+    "btavillagers:sphere": {
+      "main": "geometry.btavillagers.sphere"
     }
   }
 }

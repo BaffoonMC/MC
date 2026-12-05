@@ -10,6 +10,8 @@ public class VillageInit implements ModInitializer {
 		CommandManager.registerCommand(VillageCommands::register);
 		net.minecraft.core.entity.EntityDispatcher.getInstance().addMapping(MobCultist.class,
 			new net.minecraft.core.util.collection.NamespaceID(Villagers.MOD_ID, "cultist"), MobCultist::new, "entity.btavillagers.cultist.name");
+		net.minecraft.core.entity.EntityDispatcher.getInstance().addMapping(MobSphere.class,
+			new net.minecraft.core.util.collection.NamespaceID(Villagers.MOD_ID, "sphere"), MobSphere::new, "entity.btavillagers.sphere.name");
 		cultSpawns();
 		Villagers.LOG.info("Villagers: " + VillagePieces.all().size() + " village pieces ready.");
 	}

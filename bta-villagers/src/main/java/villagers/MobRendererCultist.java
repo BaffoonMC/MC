@@ -53,6 +53,10 @@ public class MobRendererCultist extends MobRendererBiped<MobCultist> {
 			if (right != null) { right.rotX = -1.25F + walk - chop * 1.1F; right.rotY = -0.12F; right.rotZ = 0.0F; }
 			if (left != null) { left.rotX = -1.15F - walk; left.rotY = 0.18F; left.rotZ = 0.0F; }
 		} else {
+			if (mob.isChanting()) {                                  // arms lifted to the god being chanted into being
+				BoneTransform arms = model.getTransform("arms");
+				if (arms != null) { arms.rotX = -2.45F + MathHelper.sin(t * 0.07F) * 0.1F; }
+			}
 			show(model, "peak", rank == MobCultist.PRIEST);
 			show(model, "orb", rank == MobCultist.PRIEST);
 			BoneTransform orb = model.getTransform("orb");

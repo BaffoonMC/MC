@@ -15,5 +15,16 @@
       "blender2.ogg",
       "blender3.ogg"
     ]
+  },
+  "chant": {
+    "sounds": [
+      "chant1.ogg",
+      "chant2.ogg"
+    ]
+  },
+  "awaken": {
+    "sounds": [
+      "awaken.ogg"
+    ]
   }
 }

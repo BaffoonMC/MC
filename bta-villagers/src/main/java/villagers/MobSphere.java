@@ -1,0 +1,180 @@
+package villagers;
+
+import com.mojang.nbt.tags.CompoundTag;
+import net.minecraft.core.entity.Entity;
+import net.minecraft.core.entity.MobFlying;
+import net.minecraft.core.entity.monster.Enemy;
+import net.minecraft.core.entity.player.Player;
+import net.minecraft.core.item.ItemStack;
+import net.minecraft.core.util.helper.DamageType;
+import net.minecraft.core.world.World;
+import org.joml.primitives.AABBd;
+
+/**
+ * The Sphere: the cult's god, a ball of stitched villager flesh. Summon it (/summon btavillagers:sphere) and the
+ * ritual begins: six acolytes appear in a ring around a flickering spark and chant it into being. Red power streams
+ * from them while it swells through its stages - kill every chanter and the half-made god bursts; let the chant
+ * finish and its eyes open.
+ *
+ * Awake, it hovers and pulses, invulnerable no longer: it drifts after whoever it has fixed on, strikes anything
+ * it touches, and its heartbeat carries. Kill it for the Sphere's Shard.
+ *
+ * Its growth lives in the skin variant (synced to every watcher): 0-100 while manifesting, 101 awake.
+ */
+public class MobSphere extends MobFlying implements Enemy {
+	public static final int AWAKE = 101;
+	/** Six chanters, about 65 seconds: each live chanter advances the ritual one step a tick. */
+	private static final int TOTAL = 6 * 1300;
+	private static final int RING = 6;
+
+	private int progress;
+	private boolean started;
+	private int lastStage;
+
+	public MobSphere(World world) {
+		super(world);
+		this.setTextureIdentifier(Villagers.MOD_ID, "sphere");
+		this.setSize(3.0F, 3.0F);
+		this.setHealthRaw(this.getMaxHealth());
+	}
+
+	public boolean isRitual() { return this.getSkinVariant() <= 100; }
+	public float growth() { return Math.min(100, this.getSkinVariant()) / 100.0F; }
+
+	@Override public int getMaxHealth() { return 100; }
+	@Override protected boolean canDespawn() { return false; }
+	@Override public String getLivingSound() { return null; }
+
+	/** Nothing wounds the Sphere while it is still being chanted into the world - stop the chanters instead. */
+	@Override
+	public boolean hurt(Entity attacker, int damage, DamageType type) {
+		if (isRitual()) return false;
+		return super.hurt(attacker, damage, type);
+	}
+
+	private java.util.List<MobCultist> chanters() {
+		AABBd box = new AABBd(this.x - 9, this.y - 5, this.z - 9, this.x + 9, this.y + 5, this.z + 9);
+		java.util.List<MobCultist> out = new java.util.ArrayList<>();
+		for (MobCultist c : this.world.getEntitiesWithinAABB(MobCultist.class, box))
+			if (c.isAlive() && c.rank() != MobCultist.FLAYER) out.add(c);
+		return out;
+	}
+
+	/** The ring of six acolytes, placed on the ground around the spark, already chanting. */
+	private void gatherTheFaithful() {
+		for (int i = 0; i < RING; i++) {
+			double a = Math.PI * 2 * i / RING;
+			double cx = this.x + Math.cos(a) * 5, cz = this.z + Math.sin(a) * 5;
+			int gy = this.world.getHeightValue((int) Math.floor(cx), (int) Math.floor(cz));
+			double cy = Math.abs(gy - this.y) <= 5 ? gy : this.y;
+			MobCultist c = new MobCultist(this.world);
+			c.moveTo(cx, cy, cz, (float) Math.toDegrees(a) + 90F, 0);
+			c.spawnInit();
+			c.setRank(MobCultist.ACOLYTE);
+			c.setPersistent();
+			this.world.entityJoinedWorld(c);
+		}
+	}
+
+	@Override
+	public void tick() {
+		super.tick();
+		if (this.world.isClientSide) {
+			clientDust();
+			return;
+		}
+		if (isRitual()) {
+			this.xd = 0; this.zd = 0; this.yd = 0;                      // the spark hangs where it was called
+			if (!started) {
+				started = true;
+				gatherTheFaithful();
+				this.world.playSoundAtEntity(null, this, "btavillagers:heartbeat", 1.0F, 0.5F);
+			}
+			int alive = chanters().size();
+			if (alive > 0) {
+				progress = Math.min(TOTAL, progress + alive);
+				int variant = Math.min(100, progress * 100 / TOTAL);
+				int stage = variant / 25;
+				if (stage > lastStage && variant < 100) {               // each quarter, the heart beats louder
+					lastStage = stage;
+					this.world.playSoundAtEntity(null, this, "btavillagers:heartbeat", 1.2F, 0.55F + 0.15F * stage);
+				}
+				if (this.tickCount % 64 == 0)
+					this.world.playSoundAtEntity(null, this, "btavillagers:chant", 1.3F, 0.95F + this.world.rand.nextFloat() * 0.1F);
+				if (variant != this.getSkinVariant()) this.setSkinVariant(variant);
+				if (variant >= 100) {                                   // the eyes open
+					this.setSkinVariant(AWAKE);
+					this.setHealthRaw(this.getMaxHealth());
+					this.world.playSoundAtEntity(null, this, "btavillagers:awaken", 2.0F, 1.0F);
+				}
+			} else if (this.tickCount > 60) {                           // the chant broken: the half-made god bursts
+				this.world.playSoundAtEntity(null, this, "mob.slimeattack", 1.2F, 0.5F);
+				int bx = (int) Math.floor(this.x), by = (int) Math.floor(this.y), bz = (int) Math.floor(this.z);
+				if (Flaying.fleshRaw != null) this.world.dropItem(bx, by, bz, new ItemStack(Flaying.fleshRaw, 4));
+				this.world.dropItem(bx, by, bz, new ItemStack(net.minecraft.core.item.Items.BONE, 3));
+				this.remove();
+			}
+			return;
+		}
+		// awake: hover with a slow bob, drift after its quarry, strike what it touches
+		this.yd = Math.sin((this.tickCount) * 0.045) * 0.02;
+		Player quarry = this.world.getClosestPlayerToEntity(this, 16.0);
+		if (quarry != null && !quarry.getGamemode().hasHostileMobs()) quarry = null;
+		if (quarry != null) {
+			double dx = quarry.x - this.x, dz = quarry.z - this.z;
+			double d = Math.sqrt(dx * dx + dz * dz);
+			if (d > 4) { this.xd += dx / d * 0.004; this.zd += dz / d * 0.004; }
+			this.xd *= 0.96; this.zd *= 0.96;
+			if (this.attackTime <= 0 && this.distanceTo(quarry) < 2.8F) {
+				this.attackTime = 24;
+				quarry.hurt(this, 6, DamageType.COMBAT);
+			}
+		}
+		if (this.attackTime > 0) this.attackTime--;
+		if (this.tickCount % 50 == 0)
+			this.world.playSoundAtEntity(null, this, "btavillagers:heartbeat", 0.9F, 0.55F);
+	}
+
+	/** The manifestation, as those watching see it: motes of red spiralling round the growing god. */
+	private void clientDust() {
+		float s = growth();
+		if (isRitual()) {
+			double a = this.tickCount * 0.25;
+			double r = 0.8 + 1.6 * s;
+			for (int k = 0; k < 2; k++) {
+				double ang = a + k * Math.PI;
+				this.world.spawnParticle("reddust", this.x + Math.cos(ang) * r, this.y + 1.5 * (0.3 + s) + Math.sin(this.tickCount * 0.1 + k) * 0.5,
+					this.z + Math.sin(ang) * r, 0.0, 0.0, 0.0, 0, false);
+			}
+		} else if (this.tickCount % 4 == 0) {
+			this.world.spawnParticle("reddust", this.x + (this.world.rand.nextDouble() - 0.5) * 3,
+				this.y + this.world.rand.nextDouble() * 3, this.z + (this.world.rand.nextDouble() - 0.5) * 3, 0.0, 0.0, 0.0, 0, false);
+		}
+	}
+
+	/** The god comes apart: its heart stops, and among the flesh lies the Sphere's Shard. */
+	@Override
+	public void onDeath(Entity attacker) {
+		super.onDeath(attacker);
+		if (this.world.isClientSide) return;
+		this.world.playSoundAtEntity(null, this, "btavillagers:heart_stop", 1.5F, 0.8F);
+		int bx = (int) Math.floor(this.x), by = (int) Math.floor(this.y), bz = (int) Math.floor(this.z);
+		if (Flaying.sphereShard != null) this.world.dropItem(bx, by, bz, new ItemStack(Flaying.sphereShard, 1));
+		if (Flaying.fleshRaw != null) this.world.dropItem(bx, by, bz, new ItemStack(Flaying.fleshRaw, 6));
+	}
+
+	@Override
+	public void addAdditionalSaveData(CompoundTag tag) {
+		super.addAdditionalSaveData(tag);
+		tag.putInt("RitualProgress", progress);
+		tag.putBoolean("RitualStarted", started);
+	}
+
+	@Override
+	public void readAdditionalSaveData(CompoundTag tag) {
+		super.readAdditionalSaveData(tag);
+		progress = tag.getInteger("RitualProgress");
+		started = tag.getBoolean("RitualStarted");
+		lastStage = Math.min(100, progress * 100 / TOTAL) / 25;
+	}
+}

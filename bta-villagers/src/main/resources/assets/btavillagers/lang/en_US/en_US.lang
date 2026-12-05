@@ -122,3 +122,6 @@ item.btavillagers.egg_cultist_flayer.name=Flayer Egg
 item.btavillagers.egg_cultist_flayer.desc=A blood-soaked cultist of the Sphere. Hunts players and villagers alike.
 item.btavillagers.egg_cultist_high_priest.name=High Priest Egg
 item.btavillagers.egg_cultist_high_priest.desc=The cult's priest, eyes burning, the Sphere above him. Hostile and hard to kill.
+entity.btavillagers.sphere.name=The Sphere
+item.btavillagers.sphere_shard.name=Sphere Shard
+item.btavillagers.sphere_shard.desc=A splinter of the cult's god, still warm, a red vein beating inside. Who knows what it will build.
