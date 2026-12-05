@@ -55,7 +55,7 @@ public class MobRendererCultist extends MobRendererBiped<MobCultist> {
 		} else {
 			if (mob.isChanting()) {                                  // arms lifted to the god being chanted into being
 				BoneTransform arms = model.getTransform("arms");
-				if (arms != null) { arms.rotX = -2.45F + MathHelper.sin(t * 0.07F) * 0.1F; }
+				if (arms != null) { arms.rotX = -2.0F + MathHelper.sin(t * 0.07F) * 0.1F; }
 			}
 			show(model, "peak", rank == MobCultist.PRIEST);
 			show(model, "orb", rank == MobCultist.PRIEST);
