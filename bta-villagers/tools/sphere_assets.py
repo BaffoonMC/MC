@@ -19,124 +19,127 @@ LID = [(160, 112, 88), (178, 128, 102), (198, 150, 124)]
 LASH = (44, 28, 24)
 WHITE, IRIS, PUPIL = (240, 238, 232), (46, 118, 60), (18, 42, 22)
 
-# a rounder god: eight stacked layers (four above the middle, mirrored below), each an octagon of two crossed
-# boxes, radius 24 units in all. Mirrored layers share texture regions; every box gets its own inflate so no two
-# faces share a plane (no flicker where they meet).
-R24 = 24
-CENTERS = [3, 9, 15, 21]                        # layer middles above (and below) the sphere's centre
-RADII = []
-for c in CENTERS:
-    r = int(round(math.sqrt(R24 * R24 - c * c)))
-    RADII.append((max(8, r), max(6, int(round(r * 0.8)))))
+# a TRUE sphere: the renderer draws a smooth lat/long mesh (MobRendererSphere.renderAdditional), so the texture
+# here is an equirectangular map (512 wide, 228 rows of sphere, u = longitude, v = latitude): stitched villager
+# skin whose eyes are painted round the ball, each pre-stretched by 1/sin(latitude) so it comes out round on the
+# curve, a great staring eye wrapped about the north pole, and a stitched-shut pucker at the south. The front
+# (the nose) faces u = 0.5. Below the map sits the box-UV strip for the nose, the one solid piece of geometry,
+# drawn by the same mesh so it can never drift from the skin. The geo model keeps a single 1-unit cube hidden
+# inside the mesh, because the engine wants a model.
 
-def regions():
-    """uv rows: per layer two regions (the x-long box, the z-long box), then the nose"""
-    out = {}; v = 0
-    for li, (r, s) in enumerate(RADII):
-        out[('A', li)] = (0, v); v += 2 * s + 6 + 2
-        out[('B', li)] = (0, v); v += 2 * r + 6 + 2
-    out['nose'] = (0, v); v += 8 + 14 + 2
-    out[('eye', 0)] = (120, 0); out[('eye', 1)] = (120, 14)       # the budding eyes (facing out along z)
-    out[('eyeE', 0)] = (160, 0); out[('eyeW', 0)] = (160, 20)     # and the two facing out along x
-    return out, v
+W, VROWS, H = 512, 228, 256
 
-def faces(u, v, w, h, d):
-    return {'e': (u + d + w, v + d, d, h), 'w': (u, v + d, d, h), 'up': (u + d, v, w, d), 'down': (u + d + w, v, w, d),
-            'n': (u + d, v + d, w, h), 's': (u + 2 * d + w, v + d, w, h)}
-
-def skin_fill(a, x0, y0, w, h, r):
-    for y in range(h):
-        for x in range(w):
+def skin_fill(a, r):
+    for y in range(H):
+        for x in range(W):
             n = r.random()
             c = SKIN[2] if n < .5 else SKIN[3] if n < .8 else SKIN[1] if n < .94 else SKIN[4]
-            a[y0 + y, x0 + x] = list(c) + [255]
-    def sew(line, horiz):
-        for i, (x, y) in enumerate(line):
-            if not (0 <= x < w and 0 <= y < h): continue
-            a[y0 + y, x0 + x, :3] = SEAM
-            if i % 5 == 2:
-                a[y0 + y, x0 + x, :3] = THREAD
-                for sgn in (-1, 1):
-                    px_, py_ = (x, y + sgn) if horiz else (x + sgn, y)
-                    if 0 <= px_ < w and 0 <= py_ < h and r.random() < .8:
-                        a[y0 + py_, x0 + px_, :3] = THREAD_HI if sgn < 0 else THREAD
-    for yy in range(15, h, 16):
-        sew([(x, yy + (1 if (x // 9 + yy) % 2 else 0)) for x in range(w)], True)
-    for xx in range(14, w, 17):
-        sew([(xx + (1 if (y // 10 + xx) % 2 else 0), y) for y in range(h)], False)
+            a[y, x] = list(c) + [255]
 
-def eye(a, cx, cy, open_, r, big=False):
-    w, h = (13, 9) if big else (9, 7)
-    x0, y0 = cx - w // 2, cy - h // 2
-    for y in range(h):
-        for x in range(w):
-            dx = (x - w / 2 + .5) / (w / 2); dy = (y - h / 2 + .5) / (h / 2)
+def lat_stretch(y):
+    th = max(0.08, math.sin(math.pi * min(1.0, y / VROWS)))
+    return 1.0 / th
+
+def seams(a, r):
+    """patch seams: wandering lines of longitude and latitude, sewn with thread"""
+    def stitch(x, y, horiz):
+        a[y % VROWS, x % W, :3] = THREAD
+        for sgn in (-1, 1):
+            px_, py_ = (x, y + sgn) if horiz else (x + sgn, y)
+            if 0 <= py_ < VROWS and r.random() < .8:
+                a[py_, px_ % W, :3] = THREAD_HI if sgn < 0 else THREAD
+    for k in range(7):                                        # lines of longitude, pinching at the poles
+        x0 = int(W * (k + r.random() * 0.5) / 7)
+        for y in range(6, VROWS - 10):
+            x = x0 + int(6 * math.sin(y * 0.045 + k))
+            a[y, x % W, :3] = SEAM
+            if y % 5 == 2: stitch(x, y, False)
+    for k in range(5):                                        # rings of latitude
+        y0 = 24 + k * 44 + r.randint(-4, 4)
+        if y0 >= VROWS - 8: continue
+        for x in range(W):
+            y = y0 + int(3 * math.sin(x * 0.03 + k * 2))
+            if 0 <= y < VROWS:
+                a[y, x, :3] = SEAM
+                if x % 7 == 3: stitch(x, y, True)
+
+def eye(a, uf, vf, open_, r, size=22):
+    """an eye at longitude uf, latitude vf (fractions), painted elliptical so it is round on the sphere"""
+    cy = int(vf * VROWS); cx = int(uf * W)
+    wpx = int(size * lat_stretch(cy) / 2); hpx = size // 2 - 2
+    wpx = min(wpx, W // 5)
+    for y in range(-hpx, hpx + 1):
+        for x in range(-wpx, wpx + 1):
+            dx = x / wpx; dy = y / hpx
             d = dx * dx + dy * dy
             if d > 1.15: continue
-            if d > 0.74: c = (104, 62, 48)
+            yy = cy + y
+            if not (0 <= yy < VROWS): continue
+            if d > 0.78: c = (104, 62, 48)
             elif open_:
                 c = WHITE
                 if abs(dx) < .45: c = IRIS
-                if abs(dx) < .2 and abs(dy) < .45: c = PUPIL
+                if abs(dx) < .2 and abs(dy) < .5: c = PUPIL
             else:
                 c = LID[1] if (x + y) % 2 else LID[2]
                 if abs(dy) < .3: c = LASH
-            a[y0 + y, x0 + x, :3] = c
+            a[yy, (cx + x) % W, :3] = c
     if not open_:
-        for x in range(x0 + 1, x0 + w - 1, 2): a[y0 + h - 1, x, :3] = THREAD
+        for x in range(-wpx + 1, wpx, 2):
+            yy = cy + hpx
+            if 0 <= yy < VROWS: a[yy, (cx + x) % W, :3] = THREAD
+
+def pole_eye(a, open_, r):
+    """the crown: one great eye wrapped about the north pole - rings in the map become circles on the sphere"""
+    for y in range(0, 15):
+        for x in range(W):
+            if open_:
+                c = PUPIL if y < 4 else IRIS if y < 9 else WHITE if y < 13 else (104, 62, 48)
+            else:
+                c = LASH if y < 3 else LID[1] if y < 8 + (x // 9) % 2 else LID[2] if y < 13 else (104, 62, 48)
+            a[y, x, :3] = c
+
+def south_pucker(a, r):
+    """the underside, drawn tight and sewn shut"""
+    for y in range(VROWS - 11, VROWS):
+        for x in range(W):
+            k = VROWS - y
+            if k < 4: a[y, x, :3] = (96, 56, 44) if x % 3 else (80, 46, 38)
+            elif x % 9 < 2 and k < 9: a[y, x, :3] = THREAD if k % 2 else THREAD_HI
+
+def nose_strip(a, r):
+    """the nose's box UV, in the strip below the sphere map: a 10x14x8 box laid out at (0, 230)"""
+    u, v, w, h, d = 0, 230, 10, 14, 8
+    for (x, y, fw, fh) in ((u + d, v, w, d), (u + d + w, v, w, d), (u, v + d, d, h), (u + d + w, v + d, d, h),
+                           (u + d, v + d, w, h), (u + 2 * d + w, v + d, w, h)):
+        for yy in range(fh):
+            for xx in range(fw):
+                n = r.random()
+                c = SKIN[1] if n < .4 else SKIN[2] if n < .85 else SKIN[3]
+                a[y + yy, x + xx] = list((np.array(c) * 0.93).astype(int)) + [255]
 
 def build(open_):
     r = random.Random(7)
-    uv, vmax = regions()
-    a = np.zeros((512, 256, 4), np.uint8)
-    dims = {}
-    for li, (rr, ss) in enumerate(RADII):
-        dims[('A', li)] = (2 * rr, 6, 2 * ss)
-        dims[('B', li)] = (2 * ss, 6, 2 * rr)
-    dims['nose'] = (10, 14, 8)
-    dims[('eye', 0)] = (10, 8, 2); dims[('eye', 1)] = (10, 8, 2)
-    dims[('eyeE', 0)] = (2, 8, 10); dims[('eyeW', 0)] = (2, 8, 10)
-    for key, (u, v) in uv.items():
-        w, h, d = dims[key]
-        for f, (x, y, fw, fh) in faces(u, v, w, h, d).items():
-            if fw <= 0 or fh <= 0: continue
-            skin_fill(a, x, y, fw, fh, r)
-            if key == 'nose':
-                for yy in range(fh):
-                    for xx in range(fw):
-                        a[y + yy, x + xx, :3] = (a[y + yy, x + xx, :3] * 0.92).astype(np.uint8)
-    # the eyes: lidded plates budding from the flesh, and one staring up from the crown
-    def put(key, face, spots, big=False):
-        u, v = uv[key]; w, h, d = dims[key]
-        x, y, fw, fh = faces(u, v, w, h, d)[face]
-        for (ex, ey) in spots: eye(a, x + ex, y + ey, open_, r, big)
-    for k in (0, 1):
-        put(('eye', k), 'n', [(5, 4)])
-    put(('eyeE', 0), 'e', [(5, 4)])
-    put(('eyeW', 0), 'w', [(5, 4)])
-    put(('A', 3), 'up', [(12, 10)], big=True)
+    a = np.zeros((H, W, 4), np.uint8)
+    skin_fill(a, r)
+    seams(a, r)
+    # the eyes, scattered about the god; the front (u 0.5) keeps clear for the nose, with two flanking it
+    for (uf, vf, size) in ((0.415, 0.47, 24), (0.585, 0.47, 24),      # flanking the nose
+                           (0.18, 0.40, 22), (0.82, 0.55, 22),
+                           (0.30, 0.68, 20), (0.70, 0.30, 20),
+                           (0.05, 0.52, 22), (0.52, 0.76, 18)):
+        eye(a, uf, vf, open_, r, size)
+    pole_eye(a, open_, r)
+    south_pucker(a, r)
+    nose_strip(a, r)
     return a
 
 def model():
-    uv, vmax = regions()
-    cubes = []
-    for sign in (1, -1):
-        for li, (rr, ss) in enumerate(RADII):
-            yc = 24 + sign * CENTERS[li]
-            infA, infB = 0.22 - li * 0.05, 0.11 - li * 0.025
-            cubes.append({'origin': [-rr, yc - 3, -ss], 'size': [2 * rr, 6, 2 * ss], 'uv': list(uv[('A', li)]), 'inflate': infA})
-            cubes.append({'origin': [-ss, yc - 3, -rr], 'size': [2 * ss, 6, 2 * rr], 'uv': list(uv[('B', li)]), 'inflate': infB})
-    cubes.append({'origin': [-5, 17, -31], 'size': [10, 14, 8], 'uv': list(uv['nose'])})
-    # the budding eyes, flush to the flesh, staring out four ways
-    cubes.append({'origin': [-16, 22, -26], 'size': [10, 8, 2], 'uv': list(uv[('eye', 0)])})    # flanking the nose
-    cubes.append({'origin': [6, 22, -26], 'size': [10, 8, 2], 'uv': list(uv[('eye', 1)])})
-    cubes.append({'origin': [-5, 20, 24], 'size': [10, 8, 2], 'uv': list(uv[('eye', 0)])})      # one watching behind
-    cubes.append({'origin': [24, 21, -9], 'size': [2, 8, 10], 'uv': list(uv[('eyeE', 0)])})
-    cubes.append({'origin': [-26, 24, 0], 'size': [2, 8, 10], 'uv': list(uv[('eyeW', 0)])})
+    """the engine needs a model: one cube hidden inside the mesh (the sphere itself is drawn by the renderer)"""
     return {'format_version': '1.10.0', 'geometry.btavillagers.sphere': {
-        'texturewidth': 256, 'textureheight': 512,
+        'texturewidth': W, 'textureheight': H,
         'visible_bounds_width': 4, 'visible_bounds_height': 4, 'visible_bounds_offset': [0, 1.5, 0],
-        'bones': [{'name': 'core', 'pivot': [0, 24, 0], 'cubes': cubes}]}}
+        'bones': [{'name': 'core', 'pivot': [0, 24, 0], 'cubes': [{'origin': [-0.5, 23.5, -0.5], 'size': [1, 1, 1], 'uv': [40, 60]}]}]}}
 
 if __name__ == '__main__':
     out = os.path.join(ROOT, 'textures/entity/sphere')
