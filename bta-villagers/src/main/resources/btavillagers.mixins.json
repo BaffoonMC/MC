@@ -12,7 +12,8 @@
     "MobAnimalMixin",
     "MobDeathMixin",
     "EntityItemMixin",
-    "ChunkDecoratorOverworldMixin"
+    "ChunkDecoratorOverworldMixin",
+    "CarriedBlockMixin"
   ],
   "client": [
     "client.HudComponentHealthBarMixin",
