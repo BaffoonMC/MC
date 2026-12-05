@@ -10,6 +10,8 @@
   "button_lit": "btavillagers:block/blender_button_lit",
   "button_dark": "btavillagers:block/blender_button_dark",
   "eye": "btavillagers:block/blender_eye",
+  "paste_churn": "btavillagers:block/blender_paste_churn",
+  "vortex": "btavillagers:block/blender_vortex",
   "particle": "btavillagers:block/blender_steel"
  },
  "elements": [

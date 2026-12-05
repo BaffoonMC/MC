@@ -77,6 +77,51 @@ def paste_item():
         a[y, x] = list(c) + [255]
     return a
 
+# ---------- animation strips (16 x 16*N, with a .mcmeta) for the running blender ----------
+FRAMES = 16
+
+def paste_churn():
+    """the paste on the jar walls, swirling round: scrolls sideways a pixel a frame and heaves up and down"""
+    base = paste(); out = np.zeros((16 * FRAMES, 16, 4), np.uint8)
+    for f in range(FRAMES):
+        dy = int(round(math.sin(2 * math.pi * f / FRAMES * 2)))
+        out[f * 16:(f + 1) * 16] = np.roll(np.roll(base, f, axis=1), dy, axis=0)
+    return out
+
+def vortex():
+    """the paste's surface seen from above: a spiral of paste turning, the blades whirling and bits orbiting"""
+    out = np.zeros((16 * FRAMES, 16, 4), np.uint8)
+    r = random.Random(3)
+    for f in range(FRAMES):
+        t = f / FRAMES; a = np.zeros((16, 16, 4), np.uint8)
+        for y in range(16):
+            for x in range(16):
+                dx, dy = x - 7.5, y - 7.5; rad = math.hypot(dx, dy); ang = math.atan2(dy, dx)
+                arm = math.sin(2 * ang + rad * 0.9 - 2 * math.pi * t * 2)       # two spiral arms, wound in
+                c = PASTE[3] if arm > 0.6 else PASTE[2] if arm > -0.2 else PASTE[1] if arm > -0.8 else PASTE[0]
+                if rad < 1.6: c = (110, 34, 40)                                  # the dip in the middle
+                a[y, x] = list(c) + [255]
+        for k in range(4):                                                       # blades: a turn a loop, with a smear behind
+            ang = 2 * math.pi * (t + k / 4)
+            for trail, col in ((0.0, (230, 234, 240)), (-0.35, (196, 150, 150))):
+                for rr in np.linspace(1.2, 5.2, 9):
+                    x = int(round(7.5 + rr * math.cos(ang + trail))); y = int(round(7.5 + rr * math.sin(ang + trail)))
+                    if 0 <= x < 16 and 0 <= y < 16 and (trail == 0 or tuple(a[y, x, :3]) != (230, 234, 240)): a[y, x] = list(col) + [255]
+        a[7:9, 7:9] = [150, 156, 166, 255]                                          # the hub
+        for k, (col, rr, size) in enumerate((((236, 232, 224), 5.6, 2), ((46, 120, 60), 5.6, 1), ((198, 140, 112), 4.2, 1), ((238, 222, 200), 3.2, 1))):
+            ang = 2 * math.pi * (t + (0.0 if k < 2 else 0.4 + 0.3 * k))             # the eye (with its iris), a finger, a fleck
+            x = int(round(7.5 + rr * math.cos(ang))); y = int(round(7.5 + rr * math.sin(ang)))
+            for yy in range(y, y + size):
+                for xx in range(x, x + size):
+                    if 0 <= xx < 16 and 0 <= yy < 16: a[yy, xx] = list(col) + [255]
+        out[f * 16:(f + 1) * 16] = a
+    return out
+
+def save_anim(a, path, frametime=1):
+    save(a, path)
+    with open(os.path.join(ROOT, path + '.mcmeta'), 'w') as fh:
+        json.dump({'animation': {'frametime': frametime}}, fh, indent=1)
+
 # ---------- the screen: the furnace's layout, drawn fresh in the game's GUI style ----------
 BG, HI, LO, OUT = (198, 198, 198), (255, 255, 255), (85, 85, 85), (0, 0, 0)
 SLOT_IN, SLOT_HI, SLOT_LO = (139, 139, 139), (55, 55, 55), (255, 255, 255)
@@ -128,12 +173,12 @@ def gui():
     return a
 
 # ---------- block models (dragonfly JSON): steel base, glass jar, lid; paste and bits when running ----------
-def el(frm, to, tex, faces=None, uvfull=False, skip=()):
+def el(frm, to, tex, faces=None, uvfull=False, skip=(), fullfaces=()):
     sides = {'north': (0, 1), 'south': (0, 1), 'east': (2, 1), 'west': (2, 1), 'up': (0, 2), 'down': (0, 2)}
     out = {}
     for s, (i, j) in sides.items():
         if s in skip: continue
-        if uvfull: uv = [0, 0, 16, 16]
+        if uvfull or s in fullfaces: uv = [0, 0, 16, 16]
         else:
             w, h = to[i] - frm[i], to[j] - frm[j]
             u0 = (16 - w) / 2; v0 = (16 - h) / 2
@@ -162,14 +207,12 @@ def model(active, facing):
         el([7.5, 5, 7.5], [8.5, 6.5, 8.5], 'blade'),
     ]
     if active:
-        E += [el([3.5, 5, 3.5], [12.5, 11, 12.5], 'paste'),
-              el([9.5, 10, 5.5], [11.5, 12, 7.5], 'eye'), el([4.5, 10, 8.5], [5.5, 13, 9.5], 'paste'),
-              el([4.5, 10.8, 7.5], [11.5, 11.4, 8.5], 'blade'), el([7.5, 10.8, 4.5], [8.5, 11.4, 11.5], 'blade')]
+        E += [el([3.5, 5, 3.5], [12.5, 9.5, 12.5], 'paste_churn', faces={'up': 'vortex', 'down': 'paste'}, fullfaces=('up',))]
     else:
         E += [el([3.5, 5, 3.5], [12.5, 6.5, 12.5], 'paste'),
               el([4.5, 6.5, 7.5], [11.5, 7, 8.5], 'blade'), el([7.5, 6.5, 4.5], [8.5, 7, 11.5], 'blade')]
     E.append(el([3, 5, 3], [13, 15, 13], 'glass', uvfull=True))
-    tex = {n: 'btavillagers:block/blender_' + n for n in ('steel', 'lid', 'glass', 'paste', 'blade', 'button', 'button_lit', 'button_dark', 'eye')}
+    tex = {n: 'btavillagers:block/blender_' + n for n in ('steel', 'lid', 'glass', 'paste', 'blade', 'button', 'button_lit', 'button_dark', 'eye', 'paste_churn', 'vortex')}
     tex['particle'] = tex['steel']
     return {'ambientocclusion': False, 'textures': tex, 'elements': [rot_el(e, facing) for e in E]}
 
@@ -178,6 +221,8 @@ if __name__ == '__main__':
                  ('button_lit', button_lit), ('button_dark', button_dark), ('eye', eye)):
         save(f(), 'textures/block/blender_%s.png' % n)
     save(paste_item(), 'textures/item/flay_flesh_paste.png')
+    save_anim(paste_churn(), 'textures/block/blender_paste_churn.png')
+    save_anim(vortex(), 'textures/block/blender_vortex.png')
     save(gui(), 'textures/gui/blender.png')
     for active in (False, True):
         for facing in ('north', 'south', 'east', 'west'):
