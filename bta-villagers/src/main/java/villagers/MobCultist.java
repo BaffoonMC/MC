@@ -11,8 +11,8 @@ import org.joml.primitives.AABBd;
 
 /**
  * A cultist of the Sphere: a villager in a red hood. Three ranks, by skin variant:
- * 0 Acolyte - carries a candle, harmless unless the cult is attacked;
- * 1 Flayer - knife in hand, hunts players and villagers alike;
+ * 0 Acolyte - plain robe, harmless unless the cult is attacked;
+ * 1 Flayer - blood-soaked robe, hunts players and villagers alike;
  * 2 High Priest - gold-trimmed, eyes burning, the Sphere floating over him; hostile and tough.
  * They come out at night in small groups, and strike one and the whole group turns on you. They are still villagers
  * underneath: one that dies leaves a carcass. The Defendor doesn't protect them - but he'll come for a Flayer that

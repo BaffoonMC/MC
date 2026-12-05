@@ -14,8 +14,8 @@ import java.awt.image.BufferedImage;
 import java.io.InputStream;
 
 /**
- * Draws a cultist: the villager model with a hood, and its rank's things - the acolyte's candle, the Flayer's knife,
- * the High Priest's peaked hood and the little Sphere bobbing above his head. Skins are textures/entity/cultist/.
+ * Draws a cultist: the villager model with a hood; the High Priest also has a peaked hood and the little Sphere
+ * bobbing above his head. Skins are textures/entity/cultist/.
  */
 @Environment(EnvType.CLIENT)
 public class MobRendererCultist extends MobRenderer<MobCultist> {
@@ -108,8 +108,6 @@ public class MobRendererCultist extends MobRenderer<MobCultist> {
 		if (right != null) right.rotX = MathHelper.cos(swing * 0.6662F) * 1.4F * amount;
 		if (left != null) left.rotX = MathHelper.cos(swing * 0.6662F + 3.1415927F) * 1.4F * amount;
 		int rank = mob.rank();
-		show(model, "candle", rank == MobCultist.ACOLYTE);
-		show(model, "knife", rank == MobCultist.FLAYER);
 		show(model, "peak", rank == MobCultist.PRIEST);
 		show(model, "orb", rank == MobCultist.PRIEST);
 		BoneTransform orb = model.getTransform("orb");
