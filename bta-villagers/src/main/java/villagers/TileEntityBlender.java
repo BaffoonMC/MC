@@ -65,40 +65,43 @@ public class TileEntityBlender extends TileEntityFurnace {
 		if (--furnaceItemStacks[IN].stackSize <= 0) furnaceItemStacks[IN] = null;
 	}
 
+	/**
+	 * Blends while there is something to blend and power to do it, and stops the moment there isn't: power only
+	 * drains while blending, so a half-used redstone waits for the next load. Whirrs while running.
+	 */
 	@Override
 	public void tick() {
 		maxCookTime = BLEND_TIME;
-		boolean wasRunning = currentBurnTime > 0, changed = false;
-		if (currentBurnTime > 0) currentBurnTime--;
-		if (worldObj != null && !worldObj.isClientSide) {
-			if (currentBurnTime == 0 && canBlend()) {                       // take a redstone to run on
-				maxBurnTime = currentBurnTime = power(furnaceItemStacks[POWER]);
-				if (currentBurnTime > 0) {
-					changed = true;
-					if (--furnaceItemStacks[POWER].stackSize <= 0) furnaceItemStacks[POWER] = null;
-				}
-			}
-			if (isBurning() && canBlend()) {
-				if (++currentCookTime >= maxCookTime) {
-					currentCookTime = 0;
-					smeltItem();
-					changed = true;
-					worldObj.playSoundEffectAtTile(null, SoundCategory.WORLD_SOUNDS, tilePos, "mob.slimeattack", 0.7F, 0.6F);
-				} else if (currentCookTime % 30 == 1) {
-					worldObj.playSoundEffectAtTile(null, SoundCategory.WORLD_SOUNDS, tilePos, "mob.slime", 0.5F, 0.5F + worldObj.rand.nextFloat() * 0.3F);
-				}
-			} else {
-				currentCookTime = 0;
-			}
-			boolean running = currentBurnTime > 0;
-			if (running != wasRunning) {
+		if (worldObj == null || worldObj.isClientSide) return;
+		boolean changed = false;
+		boolean can = canBlend();
+		if (can && currentBurnTime <= 0) {                                 // take a redstone to run on
+			int p = power(furnaceItemStacks[POWER]);
+			if (p > 0) {
+				maxBurnTime = currentBurnTime = p;
+				if (--furnaceItemStacks[POWER].stackSize <= 0) furnaceItemStacks[POWER] = null;
 				changed = true;
-				int data = worldObj.getBlockData(tilePos);
-				int next = running ? data | RUNNING : data & ~RUNNING;
-				if (next != data && worldObj.getBlockType(tilePos) == Flaying.blender)
-					worldObj.setBlockDataNotify(tilePos, next);
 			}
 		}
+		boolean running = can && currentBurnTime > 0;
+		if (running) {
+			if (currentCookTime % 30 == 0)                                  // each whirr lasts about 30 ticks
+				worldObj.playSoundEffectAtTile(null, SoundCategory.WORLD_SOUNDS, tilePos, "btavillagers:blender", 0.9F, 0.9F + worldObj.rand.nextFloat() * 0.2F);
+			currentBurnTime--;
+			if (++currentCookTime >= maxCookTime) {
+				currentCookTime = 0;
+				smeltItem();
+				changed = true;
+				worldObj.playSoundEffectAtTile(null, SoundCategory.WORLD_SOUNDS, tilePos, "mob.slimeattack", 0.8F, 0.6F);
+				running = canBlend() && (currentBurnTime > 0 || power(furnaceItemStacks[POWER]) > 0);
+			}
+		} else if (currentCookTime != 0) {
+			currentCookTime = 0;                                            // took the meat out half way: start again
+			changed = true;
+		}
+		int data = worldObj.getBlockData(tilePos);
+		if (running != BlockLogicBlender.running(data) && worldObj.getBlockType(tilePos) == Flaying.blender)
+			worldObj.setBlockDataNotify(tilePos, running ? data | RUNNING : data & ~RUNNING);
 		if (changed) setChanged();
 	}
 }

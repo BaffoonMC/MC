@@ -1,4 +1,19 @@
 {
-  "heartbeat": { "sounds": ["heartbeat.ogg"] },
-  "heart_stop": { "sounds": ["heart_stop.ogg"] }
+  "heartbeat": {
+    "sounds": [
+      "heartbeat.ogg"
+    ]
+  },
+  "heart_stop": {
+    "sounds": [
+      "heart_stop.ogg"
+    ]
+  },
+  "blender": {
+    "sounds": [
+      "blender1.ogg",
+      "blender2.ogg",
+      "blender3.ogg"
+    ]
+  }
 }
