@@ -115,7 +115,7 @@ public class BlockLogicMeatHook extends BlockLogic {
 		switch (hook.stage) {
 			case 1: // the skin comes off
 				drop(w, x, y, z, rot >= 2 ? new ItemStack(Villagers.rottenMeat, cow ? 2 : 1)
-					: new ItemStack(Items.LEATHER, cow ? 3 : pig ? 1 : 2));
+					: cow || pig ? new ItemStack(Items.LEATHER, cow ? 3 : 1) : new ItemStack(Flaying.villagerSkin, 2));
 				break;
 			case 2:
 			case 3:
