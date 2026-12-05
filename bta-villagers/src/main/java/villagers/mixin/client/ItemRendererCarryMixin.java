@@ -13,6 +13,7 @@ import villagers.CarcassCarry;
 public abstract class ItemRendererCarryMixin {
 	@Redirect(method = "renderItemInFirstPerson", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/entity/player/PlayerLocal;getHeldObject()Lnet/minecraft/core/world/ICarriable;"))
 	private ICarriable vil$carcass(PlayerLocal player) {
+		CarcassCarry.firstPerson = true;
 		return CarcassCarry.heldObject(player);
 	}
 }

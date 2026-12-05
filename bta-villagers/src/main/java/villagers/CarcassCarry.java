@@ -4,6 +4,7 @@ import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.core.block.Block;
 import net.minecraft.core.block.motion.CarriedBlock;
+import net.minecraft.core.entity.Entity;
 import net.minecraft.core.entity.Mob;
 import net.minecraft.core.entity.player.Player;
 import net.minecraft.core.item.ItemStack;
@@ -14,6 +15,9 @@ import net.minecraft.core.world.ICarriable;
  * sits in the inventory), but the game's renderers are shown it as a carried block - the way a player carries a
  * chest - so the arms come forward and hold the body across them, in third person and first person. Only the
  * renderers see this (see the mixins in mixin.client); the game itself never thinks anything is carried.
+ *
+ * The game draws carried blocks at 0.55 scale; a carcass is drawn at its true size instead (a villager's body is
+ * about two blocks long), and a little smaller in first person so it doesn't fill the screen.
  */
 @Environment(EnvType.CLIENT)
 public final class CarcassCarry {
@@ -21,15 +25,36 @@ public final class CarcassCarry {
 
 	/** Laid across the arms: the carcass model runs front to back, so turn it a quarter. */
 	private static final int ACROSS = 1;
+	/** How much bigger than a carried block: third person (true size), first person. */
+	public static final float THIRD_PERSON = 1.0F / 0.55F, FIRST_PERSON = 1.25F;
+
+	/** A carcass shown as carried, so the drawing code can tell it apart from a real carried block. */
+	public static final class Carried extends CarriedBlock {
+		Carried(Entity holder, Block<?> block, int data) { super(holder, block, data, null); }
+	}
+
+	/** Set by whichever renderer asked last: the first-person hand, or a player in the world. */
+	public static boolean firstPerson;
+	/** Whether the carried object the renderer is drawing right now is one of ours. */
+	public static boolean drawingCarcass;
 
 	/** What a renderer should take the mob to be carrying. */
 	public static ICarriable heldObject(Mob mob) {
 		ICarriable real = mob.getHeldObject();
-		if (real != null || !(mob instanceof Player)) return real;
-		ItemStack s = ((Player) mob).getHeldItem();
-		if (s == null || !(s.getItem() instanceof ItemCarcass)) return null;
-		Block<?> body = ((ItemCarcass) s.getItem()).carcassBlock();
-		if (body == null) return null;
-		return new CarriedBlock(mob, body, ACROSS | ((s.getMetadata() & 3) << 2), null);
+		ICarriable shown = real;
+		if (real == null && mob instanceof Player) {
+			ItemStack s = ((Player) mob).getHeldItem();
+			if (s != null && s.getItem() instanceof ItemCarcass) {
+				Block<?> body = ((ItemCarcass) s.getItem()).carcassBlock();
+				if (body != null) shown = new Carried(mob, body, ACROSS | ((s.getMetadata() & 3) << 2));
+			}
+		}
+		drawingCarcass = shown instanceof Carried;
+		return shown;
+	}
+
+	/** How much to enlarge what is being drawn now (1 for anything but a carcass). */
+	public static float scale() {
+		return drawingCarcass ? (firstPerson ? FIRST_PERSON : THIRD_PERSON) : 1.0F;
 	}
 }
