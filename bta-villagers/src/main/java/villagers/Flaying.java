@@ -47,9 +47,12 @@ public final class Flaying {
 	public static Block<BlockLogicCauldron> cauldron;
 	public static Block<BlockLogicFlesh> fleshBlock, fleshEye, stitchedSkin;
 	public static Block<BlockLogicFleshFace> stitchedFace;
+	public static Block<BlockLogicBlender> blender;
+	public static Item fleshPaste;
 
 	static void init() {
 		TileEntityDispatcher.addMapping(TileEntityMeatHook.class, new NamespaceID(Villagers.MOD_ID, "meat_hook"));
+		TileEntityDispatcher.addMapping(TileEntityBlender.class, new NamespaceID(Villagers.MOD_ID, "flesh_blender"));
 	}
 
 	static void items(int id, int blockId) {
@@ -112,6 +115,27 @@ public final class Flaying {
 		fleshEye.withSound(squelch);
 		stitchedSkin.withSound(squelch);
 		stitchedFace.withSound(squelch);
+		// the Flesh Blender: a furnace-like machine that blends carcasses, organs and meat into Flesh Paste
+		fleshPaste = new ItemFood(M + ".flesh_paste", M + ":item/flay_flesh_paste", id + 65, 3, 16, false, 32);
+		blender = new BlockBuilder(M).setHardness(2.5F).setResistance(8.0F)
+			.build("flesh_blender", "blender_steel", blockId + 9, BlockLogicBlender::new);
+		blender.withEntity(TileEntityBlender::new);
+		blends();
+	}
+
+	/** What the Flesh Blender makes of things. */
+	private static void blends() {
+		TileEntityBlender.add(carcassItem, new ItemStack(fleshPaste, 8));
+		TileEntityBlender.add(cowCarcassItem, new ItemStack(fleshPaste, 10));
+		TileEntityBlender.add(pigCarcassItem, new ItemStack(fleshPaste, 6));
+		for (Item meat : new Item[]{fleshRaw, beefRaw, Items.FOOD_PORKCHOP_RAW, Items.FOOD_FISH_RAW})
+			TileEntityBlender.add(meat, new ItemStack(fleshPaste, 1));
+		for (int i = 0; i < ORGANS.length; i++) {
+			TileEntityBlender.add(organ[i], new ItemStack(fleshPaste, 1));
+			TileEntityBlender.add(cowOrgan[i], new ItemStack(fleshPaste, 1));
+			TileEntityBlender.add(pigOrgan[i], new ItemStack(fleshPaste, 1));
+		}
+		TileEntityBlender.add(Items.BONE, new ItemStack(Items.DYE, 4, 15));          // bones grind down to bone meal
 	}
 
 	static void recipes() {
@@ -125,6 +149,9 @@ public final class Flaying {
 			.create("cauldron", new ItemStack(cauldron, 1));
 		RecipeBuilder.Furnace(M).setInput(fleshRaw).create("villager_flesh_cooked", new ItemStack(fleshCooked, 1));
 		Item eye = organ[5];
+		RecipeBuilder.Shaped(M, "ggg", "gig", "sRs").addInput('g', net.minecraft.core.block.Blocks.GLASS).addInput('i', Items.INGOT_IRON)
+			.addInput('s', Items.INGOT_STEEL).addInput('R', Items.DUST_REDSTONE).create("flesh_blender", new ItemStack(blender, 1));
+		RecipeBuilder.Shaped(M, "ppp", "ppp", "ppp").addInput('p', fleshPaste).create("villager_flesh_block_from_paste", new ItemStack(fleshBlock, 1));
 		RecipeBuilder.Shaped(M, "fff", "fff", "fff").addInput('f', fleshRaw)
 			.create("villager_flesh_block", new ItemStack(fleshBlock, 1));
 		RecipeBuilder.Shapeless(M).addInput(fleshBlock).create("villager_flesh_from_block", new ItemStack(fleshRaw, 9));
@@ -144,7 +171,7 @@ public final class Flaying {
 		// (like the spawn eggs: placements chained to not-yet-placed mod items get dropped)
 		java.util.List<net.minecraft.core.item.IItemConvertible> line = new java.util.ArrayList<>();
 		java.util.Collections.addAll(line, knife, carcassItem, cowCarcassItem, pigCarcassItem, meatHook, carcass, cowCarcass, pigCarcass, cauldron,
-			villagerSkin, fleshBlock, fleshEye, stitchedSkin, stitchedFace, stew,
+			villagerSkin, fleshBlock, fleshEye, stitchedSkin, stitchedFace, blender, fleshPaste, stew,
 			fleshRaw, fleshCooked, beefRaw, beefCooked);
 		java.util.Collections.addAll(line, organ);
 		java.util.Collections.addAll(line, organCooked);

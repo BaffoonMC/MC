@@ -4,5 +4,5 @@
   "compatibilityLevel": "JAVA_${java}",
   "injectors": { "defaultRequire": 0 },
   "mixins": ["PlayerMixin", "MobMonsterMixin", "ItemFoodMixin", "MobAnimalMixin", "MobDeathMixin", "EntityItemMixin", "ChunkDecoratorOverworldMixin"],
-  "client": ["client.HudComponentHealthBarMixin"]
+  "client": ["client.HudComponentHealthBarMixin", "client.PlayerLocalMixin", "client.PacketHandlerClientMixin"]
 }

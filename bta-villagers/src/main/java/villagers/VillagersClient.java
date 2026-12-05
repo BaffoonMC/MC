@@ -33,12 +33,13 @@ public class VillagersClient implements ClientModInitializer {
 			if (Flaying.fleshEye != null) d.addDispatch(new BlockModelGeneric<>(Flaying.fleshEye, BlockModelDispatcher.loadDataModel(flesh + "eye")));
 			if (Flaying.stitchedSkin != null) d.addDispatch(new BlockModelGeneric<>(Flaying.stitchedSkin, BlockModelDispatcher.loadDataModel(flesh + "skin")));
 			if (Flaying.stitchedFace != null) d.addDispatch(new BlockModelFleshFace(Flaying.stitchedFace, flesh));
+			if (Flaying.blender != null) d.addDispatch(new BlockModelBlender(Flaying.blender, Villagers.MOD_ID + ":block/blender/"));
 		});
 		ClientEvents.ITEM_MODEL_RELOAD.listen(Key.of(Villagers.MOD_ID), d -> {
 			for (Item egg : Villagers.eggs) if (egg != null) d.addDispatch(new ItemModelStandard(egg));
 			if (Villagers.heart != null) d.addDispatch(new ItemModelStandard(Villagers.heart));
 			if (Villagers.rottenMeat != null) d.addDispatch(new ItemModelStandard(Villagers.rottenMeat));
-			for (Item it : new Item[]{Flaying.knife, Flaying.carcassItem, Flaying.fleshRaw, Flaying.fleshCooked, Flaying.stew, Flaying.cowCarcassItem, Flaying.beefRaw, Flaying.beefCooked, Flaying.pigCarcassItem, Flaying.defendorEgg, Flaying.villagerSkin})
+			for (Item it : new Item[]{Flaying.knife, Flaying.carcassItem, Flaying.fleshRaw, Flaying.fleshCooked, Flaying.stew, Flaying.cowCarcassItem, Flaying.beefRaw, Flaying.beefCooked, Flaying.pigCarcassItem, Flaying.defendorEgg, Flaying.villagerSkin, Flaying.fleshPaste})
 				if (it != null) d.addDispatch(new ItemModelStandard(it));
 			for (int i = 0; i < 6; i++) {
 				for (Item it : new Item[]{Flaying.organ[i], Flaying.organCooked[i], Flaying.organRotten[i],
