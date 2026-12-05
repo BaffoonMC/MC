@@ -2,7 +2,24 @@
   "required": true,
   "package": "villagers.mixin",
   "compatibilityLevel": "JAVA_${java}",
-  "injectors": { "defaultRequire": 0 },
-  "mixins": ["PlayerMixin", "MobMonsterMixin", "ItemFoodMixin", "MobAnimalMixin", "MobDeathMixin", "EntityItemMixin", "ChunkDecoratorOverworldMixin"],
-  "client": ["client.HudComponentHealthBarMixin", "client.PlayerLocalMixin", "client.PacketHandlerClientMixin"]
+  "injectors": {
+    "defaultRequire": 0
+  },
+  "mixins": [
+    "PlayerMixin",
+    "MobMonsterMixin",
+    "ItemFoodMixin",
+    "MobAnimalMixin",
+    "MobDeathMixin",
+    "EntityItemMixin",
+    "ChunkDecoratorOverworldMixin"
+  ],
+  "client": [
+    "client.HudComponentHealthBarMixin",
+    "client.PlayerLocalMixin",
+    "client.PacketHandlerClientMixin",
+    "client.MobRendererBipedCarryMixin",
+    "client.MobRendererPlayerCarryMixin",
+    "client.ItemRendererCarryMixin"
+  ]
 }

@@ -17,6 +17,11 @@ public class ItemCarcass extends Item {
 		setMaxStackSize(1);
 	}
 
+	/** The carcass block this item places (and is drawn as, carried in both arms). */
+	public net.minecraft.core.block.Block<?> carcassBlock() {
+		return target.get();
+	}
+
 	@Override
 	public boolean onUseOnBlock(ItemStack stack, World w, Player p, TilePosc pos, Side side, double xHit, double yHit) {
 		int x = pos.x(), y = pos.y(), z = pos.z();
