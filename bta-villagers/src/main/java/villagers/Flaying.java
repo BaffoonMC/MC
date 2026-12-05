@@ -49,6 +49,7 @@ public final class Flaying {
 	public static Block<BlockLogicFleshFace> stitchedFace;
 	public static Block<BlockLogicBlender> blender;
 	public static Item fleshPaste;
+	public static final Item[] cultEggs = new Item[3];
 
 	static void init() {
 		TileEntityDispatcher.addMapping(TileEntityMeatHook.class, new NamespaceID(Villagers.MOD_ID, "meat_hook"));
@@ -120,6 +121,9 @@ public final class Flaying {
 		blender = new BlockBuilder(M).setHardness(2.5F).setResistance(8.0F)
 			.build("flesh_blender", "blender_steel", blockId + 9, BlockLogicBlender::new);
 		blender.withEntity(TileEntityBlender::new);
+		String[] cult = {"acolyte", "flayer", "high_priest"};
+		for (int i = 0; i < 3; i++)
+			cultEggs[i] = new ItemCultistEgg(M + ".egg_cultist_" + cult[i], M + ":item/egg_cultist_" + cult[i], id + 66 + i, i);
 	}
 
 	/** What the Flesh Blender makes of things. */
@@ -171,7 +175,7 @@ public final class Flaying {
 		// (like the spawn eggs: placements chained to not-yet-placed mod items get dropped)
 		java.util.List<net.minecraft.core.item.IItemConvertible> line = new java.util.ArrayList<>();
 		java.util.Collections.addAll(line, knife, carcassItem, cowCarcassItem, pigCarcassItem, meatHook, carcass, cowCarcass, pigCarcass, cauldron,
-			villagerSkin, fleshBlock, fleshEye, stitchedSkin, stitchedFace, blender, fleshPaste, stew,
+			villagerSkin, fleshBlock, fleshEye, stitchedSkin, stitchedFace, blender, fleshPaste, cultEggs[0], cultEggs[1], cultEggs[2], stew,
 			fleshRaw, fleshCooked, beefRaw, beefCooked);
 		java.util.Collections.addAll(line, organ);
 		java.util.Collections.addAll(line, organCooked);

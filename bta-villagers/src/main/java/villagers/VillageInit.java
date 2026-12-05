@@ -8,6 +8,29 @@ public class VillageInit implements ModInitializer {
 	@Override
 	public void onInitialize() {
 		CommandManager.registerCommand(VillageCommands::register);
+		net.minecraft.core.entity.EntityDispatcher.getInstance().addMapping(MobCultist.class,
+			new net.minecraft.core.util.collection.NamespaceID(Villagers.MOD_ID, "cultist"), MobCultist::new, "entity.btavillagers.cultist.name");
+		cultSpawns();
 		Villagers.LOG.info("Villagers: " + VillagePieces.all().size() + " village pieces ready.");
+	}
+
+	/** Cultists gather at night across the overworld: a rare monster, in small groups. */
+	private static void cultSpawns() {
+		int added = 0;
+		for (java.lang.reflect.Field f : net.minecraft.core.world.biome.Biomes.class.getFields()) {
+			if (!f.getName().startsWith("OVERWORLD_") || !java.lang.reflect.Modifier.isStatic(f.getModifiers())) continue;
+			try {
+				Object o = f.get(null);
+				if (!(o instanceof net.minecraft.core.world.biome.Biome)) continue;
+				java.util.List<net.minecraft.core.entity.SpawnListEntry> list =
+					((net.minecraft.core.world.biome.Biome) o).getSpawnableList(net.minecraft.core.enums.MobCategory.MONSTER);
+				if (list == null || list.isEmpty()) continue;           // no monsters here (mushroom isles and the like)
+				list.add(new net.minecraft.core.entity.SpawnListEntry(MobCultist.class, 3));
+				added++;
+			} catch (Throwable t) {
+				Villagers.LOG.warn("Villagers: couldn't add cultists to " + f.getName() + ": " + t);
+			}
+		}
+		Villagers.LOG.info("Villagers: cultists gather at night in " + added + " biomes.");
 	}
 }

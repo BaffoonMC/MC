@@ -1,0 +1,110 @@
+package villagers;
+
+import com.mojang.nbt.tags.CompoundTag;
+import net.minecraft.core.entity.Entity;
+import net.minecraft.core.entity.monster.Enemy;
+import net.minecraft.core.entity.player.Player;
+import net.minecraft.core.item.ItemStack;
+import net.minecraft.core.util.helper.DamageType;
+import net.minecraft.core.world.World;
+import org.joml.primitives.AABBd;
+
+/**
+ * A cultist of the Sphere: a villager in a red hood. Three ranks, by skin variant:
+ * 0 Acolyte - carries a candle, harmless unless the cult is attacked;
+ * 1 Flayer - knife in hand, hunts players and villagers alike;
+ * 2 High Priest - gold-trimmed, eyes burning, the Sphere floating over him; hostile and tough.
+ * They come out at night in small groups, and strike one and the whole group turns on you. They are still villagers
+ * underneath: one that dies leaves a carcass. The Defendor doesn't protect them - but he'll come for a Flayer that
+ * cuts down a villager.
+ */
+public class MobCultist extends MobVillager implements Enemy {
+	public static final int ACOLYTE = 0, FLAYER = 1, PRIEST = 2;
+	public static final String[] RANKS = {"Acolyte", "Flayer", "High Priest"};
+
+	/** Spawned from an egg (or named): stays. Out of the night on its own: fades away like any monster. */
+	private boolean persistent;
+
+	public MobCultist(World world) {
+		super(world);
+		this.setTextureIdentifier(Villagers.MOD_ID, "cultist");
+		int r = this.random.nextInt(20);
+		this.setSkinVariant(r < 10 ? ACOLYTE : r < 17 ? FLAYER : PRIEST);
+		this.setHealthRaw(this.getMaxHealth());
+	}
+
+	public int rank() { return Math.floorMod(this.getSkinVariant(), 3); }
+
+	public void setRank(int rank) { this.setSkinVariant(rank); this.setHealthRaw(this.getMaxHealth()); }
+
+	public void setPersistent() { persistent = true; }
+
+	@Override public int getMaxHealth() { return rank() == PRIEST ? 30 : rank() == FLAYER ? 22 : 16; }
+	@Override protected boolean canDespawn() { return !persistent; }
+
+	/** Only in the dark: they gather at night. */
+	@Override
+	public boolean canSpawnHere() {
+		return !this.world.isDaytime() && super.canSpawnHere();
+	}
+
+	@Override
+	public boolean interact(Player player) {
+		if (!this.world.isClientSide)
+			player.sendStatusMessage(rank() == PRIEST ? "\"The Sphere sees you.\"" : rank() == FLAYER ? "The Flayer only stares." : "The acolyte mutters a prayer to the Sphere.");
+		return true;
+	}
+
+	/** Flayers and priests go for the nearest player (not in creative), and Flayers for villagers too. */
+	@Override
+	protected Entity findPlayerToAttack() {
+		if (rank() == ACOLYTE) return null;
+		Player p = this.world.getClosestPlayerToEntity(this, 16.0);
+		if (p != null && p.getGamemode().hasHostileMobs() && this.canEntityBeSeen(p)) return p;
+		if (rank() == FLAYER) {
+			AABBd box = new AABBd(this.x - 12, this.y - 4, this.z - 12, this.x + 12, this.y + 4, this.z + 12);
+			for (MobVillager v : this.world.getEntitiesWithinAABB(MobVillager.class, box))
+				if (!(v instanceof MobCultist) && v.isAlive() && this.canEntityBeSeen(v)) return v;
+		}
+		return null;
+	}
+
+	@Override
+	protected void attackEntity(Entity target, float distance) {
+		if (this.attackTime <= 0 && distance < 2.0F && Math.abs(target.y - this.y) < 1.8) {
+			this.attackTime = 20;
+			target.hurt(this, rank() == FLAYER ? 5 : rank() == PRIEST ? 4 : 2, DamageType.COMBAT);
+		}
+	}
+
+	@Override
+	public boolean hurt(Entity attacker, int damage, DamageType type) {
+		boolean did = super.hurt(attacker, damage, type);
+		this.vilLastAttacker = null;                          // the Defendor won't take a cultist's side
+		this.vilLastAttackerTicks = 0;
+		if (did && attacker != null && attacker != this && !this.world.isClientSide && !(attacker instanceof MobCultist)) {
+			AABBd box = new AABBd(this.x - 16, this.y - 6, this.z - 16, this.x + 16, this.y + 6, this.z + 16);
+			for (MobCultist c : this.world.getEntitiesWithinAABB(MobCultist.class, box)) c.setTarget(attacker);   // the whole group turns
+		}
+		return did;
+	}
+
+	@Override
+	public void onDeath(Entity attacker) {
+		super.onDeath(attacker);                              // the villager underneath leaves a carcass
+		if (!this.world.isClientSide && rank() == FLAYER && this.world.rand.nextInt(8) == 0 && Flaying.knife != null)
+			this.world.dropItem((int) Math.floor(this.x), (int) Math.floor(this.y), (int) Math.floor(this.z), new ItemStack(Flaying.knife, 1));
+	}
+
+	@Override
+	public void addAdditionalSaveData(CompoundTag tag) {
+		super.addAdditionalSaveData(tag);
+		tag.putBoolean("CultPersistent", persistent);
+	}
+
+	@Override
+	public void readAdditionalSaveData(CompoundTag tag) {
+		super.readAdditionalSaveData(tag);
+		persistent = tag.getBoolean("CultPersistent");
+	}
+}
