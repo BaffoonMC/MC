@@ -120,7 +120,6 @@ public final class Flaying {
 		blender = new BlockBuilder(M).setHardness(2.5F).setResistance(8.0F)
 			.build("flesh_blender", "blender_steel", blockId + 9, BlockLogicBlender::new);
 		blender.withEntity(TileEntityBlender::new);
-		blends();
 	}
 
 	/** What the Flesh Blender makes of things. */
@@ -139,6 +138,7 @@ public final class Flaying {
 	}
 
 	static void recipes() {
+		blends();                                                  // here, not with the items: the game's own items exist by now
 		String M = Villagers.MOD_ID;
 		RecipeBuilder.Shapeless(M).addInput(Items.INGOT_IRON).addInput(Items.INGOT_IRON).addInput(Items.STICK)
 			.create("flaying_knife", new ItemStack(knife, 1));
