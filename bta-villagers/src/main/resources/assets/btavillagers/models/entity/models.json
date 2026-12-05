@@ -1,10 +1,18 @@
 {
   "model_paths": [
     "/assets/btavillagers/models/entity/villager.geo.json",
-    "/assets/btavillagers/models/entity/defendor.geo.json"
+    "/assets/btavillagers/models/entity/defendor.geo.json",
+    "/assets/btavillagers/models/entity/cultist.geo.json"
   ],
   "renderers": {
-    "btavillagers:villager": { "main": "geometry.btavillagers.villager" },
-    "btavillagers:defendor": { "main": "geometry.btavillagers.defendor" }
+    "btavillagers:villager": {
+      "main": "geometry.btavillagers.villager"
+    },
+    "btavillagers:defendor": {
+      "main": "geometry.btavillagers.defendor"
+    },
+    "btavillagers:cultist": {
+      "main": "geometry.btavillagers.cultist"
+    }
   }
 }
