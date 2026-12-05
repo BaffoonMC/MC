@@ -58,6 +58,8 @@ public class MobCultist extends MobVillager implements Enemy, IItemHolding {
 				if (s.isAlive() && s.isRitual() && d < best) { best = d; ritual = s; }
 			}
 		}
+		if (!this.world.isClientSide && isChanting() && (this.tickCount + Math.floorMod(this.id, 9) * 7) % 56 == 0)
+			this.world.playSoundAtEntity(null, this, "btavillagers:chant", 1.0F, 0.8F + this.world.rand.nextFloat() * 0.35F);   // its own voice in the chorus
 		if (this.world.isClientSide && isChanting() && this.tickCount % 3 == 0) {
 			// its devotion made visible: red motes drifting from its hands to the growing god
 			double t = this.world.rand.nextDouble();

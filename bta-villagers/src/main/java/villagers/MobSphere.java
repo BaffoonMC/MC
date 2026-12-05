@@ -23,8 +23,8 @@ import org.joml.primitives.AABBd;
  */
 public class MobSphere extends MobFlying implements Enemy {
 	public static final int AWAKE = 101;
-	/** Six chanters, about 65 seconds: each live chanter advances the ritual one step a tick. */
-	private static final int TOTAL = 6 * 1300;
+	/** Six chanters, about 15 seconds: each live chanter advances the ritual one step a tick. */
+	private static final int TOTAL = 6 * 300;
 	private static final int RING = 6;
 
 	private int progress;
@@ -99,8 +99,8 @@ public class MobSphere extends MobFlying implements Enemy {
 					lastStage = stage;
 					this.world.playSoundAtEntity(null, this, "btavillagers:heartbeat", 1.2F, 0.55F + 0.15F * stage);
 				}
-				if (this.tickCount % 64 == 0)
-					this.world.playSoundAtEntity(null, this, "btavillagers:chant", 1.3F, 0.95F + this.world.rand.nextFloat() * 0.1F);
+				if (this.tickCount % 48 == 0)
+					this.world.playSoundAtEntity(null, this, "btavillagers:chant", 1.8F, 0.9F + this.world.rand.nextFloat() * 0.1F);
 				if (variant != this.getSkinVariant()) this.setSkinVariant(variant);
 				if (variant >= 100) {                                   // the eyes open
 					this.setSkinVariant(AWAKE);
