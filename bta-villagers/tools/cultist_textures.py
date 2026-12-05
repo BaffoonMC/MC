@@ -18,9 +18,11 @@ ROOT = os.path.join(os.path.dirname(__file__), '..', 'src/main/resources/assets/
 VILLAGER = np.array(Image.open(os.path.join(ROOT, 'entity/villager/2.png')).convert('RGBA'))
 
 # the cult's face: grey, heavy-browed, green-eyed - not a villager's any more
-GREY = [(96, 100, 104), (120, 124, 128), (146, 150, 153), (164, 168, 170), (182, 186, 188)]
-BROW = [(38, 40, 44), (58, 60, 64)]
-EYE_WHITE, IRIS, IRIS_DARK = (224, 226, 226), (40, 118, 66), (24, 82, 44)
+GREY = [(92, 97, 94), (118, 123, 119), (144, 149, 144), (156, 161, 155), (170, 175, 169)]
+MOTTLE = [(136, 146, 141), (150, 160, 154)]            # the faint green in the grey
+BROW = [(36, 36, 35), (60, 61, 58)]
+MOUTH = [(82, 88, 84), (104, 109, 105)]
+EYE_WHITE, IRIS, IRIS_DARK = (246, 246, 242), (46, 104, 56), (30, 74, 38)
 
 # palettes: deep shadow, shadow, base, light, highlight
 RED = [(70, 10, 14), (102, 16, 22), (136, 24, 30), (164, 38, 40), (192, 60, 56)]
@@ -59,42 +61,38 @@ def keep_villager(a, x0, y0, x1, y1):
     a[y0:y1, x0:x1] = VILLAGER[y0:y1, x0:x1]
 
 def head(a, seed):
-    """the 8x10x8 head at (0,0) and the 2x4x2 nose at (24,0): grey skin, a deep frown, green eyes"""
+    """the 8x10x8 head at (0,0) and the 2x4x2 nose at (24,0): mottled grey-green skin, thick brows in a frown,
+    green eyes set low, a dark mouth under the long nose"""
     r = random.Random(seed)
-    def skin_panel(x0, y0, w, h, light=0):
+    def skin_panel(x0, y0, w, h, darker=False):
         for y in range(h):
             for x in range(w):
-                c = 2 + light
-                if r.random() < 0.14: c += r.choice((-1, 1))
-                px(a, x0 + x, y0 + y, GREY[max(0, min(4, c))])
+                n = r.random()
+                c = GREY[1] if darker and n < .5 else GREY[2] if n < .55 else GREY[3] if n < .82 else MOTTLE[r.randrange(2)] if n < .92 else GREY[1]
+                px(a, x0 + x, y0 + y, c)
     for f, (x, y, fw, fh) in faces(0, 0, 8, 10, 8).items():
-        skin_panel(x, y, fw, fh, light=-1 if f in ('up', 's') else 0)
-        if f in ('e', 'w'):                                   # the sides a shade darker toward the back
-            for yy in range(fh): px(a, x + (fw - 1 if f == 'e' else 0), y + yy, GREY[1])
+        skin_panel(x, y, fw, fh, darker=f in ('s', 'down'))
     fx, fy = faces(0, 0, 8, 10, 8)['n'][:2]
-    for xx in range(8): px(a, fx + xx, fy, GREY[3])           # light on the brow ridge
     face = ['........',
             '........',
-            'BB....BB',
-            'bBB..BBb',
+            '........',
+            '.ssssss.',
+            'BBb..bBB',
+            'KBB..BBK',
             '.WI..IW.',
-            '........',
-            '........',
-            '........',
-            '........',
-            '........']
-    pal = {'B': BROW[0], 'b': BROW[1], 'W': EYE_WHITE, 'I': IRIS, 's': GREY[1]}
+            'S......S',
+            'S.MmmM.S',
+            'SSMmmMSS']
+    pal = {'B': BROW[1], 'b': GREY[1], 'K': BROW[0], 'W': EYE_WHITE, 'I': IRIS, 's': GREY[2], 'S': GREY[1],
+           'M': MOUTH[0], 'm': MOUTH[1]}
     for yy, row in enumerate(face):
         for xx, ch in enumerate(row):
             if ch in pal: px(a, fx + xx, fy + yy, pal[ch])
-    px(a, fx + 2, fy + 4, IRIS); px(a, fx + 5, fy + 4, IRIS)
-    px(a, fx + 2, fy + 5, IRIS_DARK); px(a, fx + 5, fy + 5, IRIS_DARK)   # the iris runs down into the shadow
-    for f, (x, y, fw, fh) in faces(24, 0, 2, 4, 2).items():  # the long nose
+    for f, (x, y, fw, fh) in faces(24, 0, 2, 4, 2).items():  # the long nose, darker than the face
         for yy in range(fh):
             for xx in range(fw):
-                c = GREY[3] if (f == 'n' and xx == 0) else GREY[2] if f in ('n', 'up') else GREY[1]
-                if f == 'n' and yy == fh - 1: c = GREY[0]
-                if f == 'down': c = GREY[0]
+                c = MOUTH[1] if (f in ('n', 'w') and xx == 0) or f == 'up' else MOUTH[0]
+                if yy == fh - 1 and f != 'up': c = GREY[0]
                 px(a, x + xx, y + yy, c)
 
 def grey_hands(a, x0, y0, x1, y1):
