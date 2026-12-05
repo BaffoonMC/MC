@@ -43,15 +43,7 @@ def skin(rank, seed):
             if a[y, x, 3] == 0 or (y < 18 and x < 32) or is_skin(a[y, x]): continue
             l = a[y, x, :3].mean()
             a[y, x, :3] = RED[1 if l < 55 else 2 if l < 115 else 3]
-    for y in range(8, 18):                                   # the face, in the hood's shadow
-        for x in range(8, 16):
-            p = a[y, x]; green = int(p[1]) > int(p[0]) + 20
-            if green and rank == 2: a[y, x, :3] = (255, 60, 40) if (x + y) % 2 else (255, 140, 90)
-            elif green: a[y, x, :3] = (40, 110, 52)
-            else: a[y, x, :3] = (p[:3] * 0.5).astype(np.uint8)
-    for y in range(0, 4):
-        for x in range(24, 32):
-            if a[y, x, 3]: a[y, x, :3] = (a[y, x, :3] * 0.7).astype(np.uint8)
+    # the face and nose stay the villager's own, as the villagers have them (the game swaps in the classic faces)
     for y in range(0, 18):                                   # the hood, open at the front
         for x in range(32, 64):
             n = r.random(); a[y, x] = list(RED[2] if n < .78 else RED[1] if n < .9 else RED[3]) + [255]

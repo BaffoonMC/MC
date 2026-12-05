@@ -4,9 +4,14 @@ import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.client.render.entity.MobRenderer;
 import net.minecraft.client.render.renderer.GLRenderer;
+import net.minecraft.client.render.texture.TextureBuffered;
 import net.minecraft.core.util.helper.MathHelper;
 import org.useless.dragonfly.models.entity.BoneTransform;
 import org.useless.dragonfly.models.entity.StaticEntityModel;
+
+import javax.imageio.ImageIO;
+import java.awt.image.BufferedImage;
+import java.io.InputStream;
 
 /**
  * Draws a cultist: the villager model with a hood, and its rank's things - the acolyte's candle, the Flayer's knife,
@@ -17,6 +22,63 @@ public class MobRendererCultist extends MobRenderer<MobCultist> {
 	public MobRendererCultist() {
 		super(0.5F);
 		this.setModel("main", "geometry.btavillagers.cultist", 0.0D);
+	}
+
+	// per rank, per classic villager face: the rank's robes with that villager's own head and hands
+	private TextureBuffered[][] classic;
+
+	/**
+	 * When the classic villager textures were found in the player's game (see VanillaTextures), a cultist wears a real
+	 * villager's face - the same ones the villagers around it have - under its hood, and that villager's hands.
+	 * Which face is picked from the mob's id, so a group of cultists has a mix of them.
+	 */
+	@Override
+	public void loadEntityTexture(MobCultist mob) {
+		BufferedImage[] faces = VanillaTextures.images;
+		if (faces != null) {
+			try {
+				if (classic == null) {
+					TextureBuffered[][] made = new TextureBuffered[3][faces.length];
+					for (int rank = 0; rank < 3; rank++) {
+						BufferedImage robe;
+						try (InputStream in = MobRendererCultist.class.getResourceAsStream("/assets/btavillagers/textures/entity/cultist/" + rank + ".png")) {
+							robe = ImageIO.read(in);
+						}
+						for (int f = 0; f < faces.length; f++)
+							made[rank][f] = this.renderDispatcher.textureManager.loadBufferedTexture(dress(robe, faces[f]));
+					}
+					classic = made;
+				}
+				TextureBuffered[] byFace = classic[mob.rank()];
+				this.renderDispatcher.textureManager.bindTexture(byFace[Math.floorMod(mob.id, byFace.length)]);
+				return;
+			} catch (Throwable t) {
+				VanillaTextures.images = null;
+				Villagers.LOG.warn("Villagers: couldn't give the cultists the classic faces: {}", t.toString());
+			}
+		}
+		super.loadEntityTexture(mob);
+	}
+
+	/** The robe skin, with the villager's head and nose (0,0 to 32,18) and the bare hands of its folded arms. */
+	private static BufferedImage dress(BufferedImage robe, BufferedImage villager) {
+		BufferedImage img = new BufferedImage(robe.getWidth(), robe.getHeight(), BufferedImage.TYPE_INT_ARGB);
+		for (int y = 0; y < robe.getHeight(); y++)
+			for (int x = 0; x < robe.getWidth(); x++) img.setRGB(x, y, robe.getRGB(x, y));
+		for (int y = 0; y < 18; y++)
+			for (int x = 0; x < 32; x++) img.setRGB(x, y, villager.getRGB(x, y));
+		for (int y = 38; y < 46; y++)                                 // the hands, unless there's blood on them
+			for (int x = 40; x < 64; x++) {
+				int r = robe.getRGB(x, y), v = villager.getRGB(x, y);
+				if ((v >>> 24) == 0 || !skin(v) || !skin(r)) continue;
+				img.setRGB(x, y, v);
+			}
+		return img;
+	}
+
+	private static boolean skin(int p) {
+		int r = (p >> 16) & 255, g = (p >> 8) & 255, b = p & 255;
+		return r > 110 && r - g > 25 && r - g < 80 && g - b > 8 && g - b < 50;
 	}
 
 	@Override
