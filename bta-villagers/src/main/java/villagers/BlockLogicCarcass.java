@@ -48,12 +48,11 @@ public class BlockLogicCarcass extends BlockLogic {
 
 	@Override
 	public boolean onInteracted(World w, TilePosc pos, Player p, Side side, double xHit, double yHit) {
+		if (p.getHeldObject() != null) return false;             // arms full: let the game put down what's carried
 		if (w.isClientSide) return true;
-		int rot = rotOf(w.getBlockData(pos));
-		ItemStack body = new ItemStack(drop.get(), 1);
-		body.setMetadata(rot);
+		int data = w.getBlockData(pos);
 		w.setBlockWithNotify(pos.x(), pos.y(), pos.z(), 0);
-		w.dropItem(pos.x(), pos.y(), pos.z(), body);
+		p.setHeldObject(new net.minecraft.core.block.motion.CarriedBlock(p, block, data, null));
 		w.playSoundEffectAtTile(null, net.minecraft.core.sound.SoundCategory.WORLD_SOUNDS, pos, "mob.slimeattack", 0.6F, 0.8F);
 		return true;
 	}
@@ -77,9 +76,9 @@ public class BlockLogicCarcass extends BlockLogic {
 
 	@Override
 	public ItemStack[] getBreakResult(World w, EnumDropCause cause, int data, TileEntity te) {
-		ItemStack body = new ItemStack(drop.get(), 1);
-		body.setMetadata(rotOf(data));
-		return new ItemStack[]{body};
+		// a body is carried, not pocketed: hacked apart where it lies it only gives some meat and bones
+		int kind = Flaying.kindOf(block);
+		return new ItemStack[]{new ItemStack(Flaying.meatOf(kind < 0 ? 0 : kind), 2), new ItemStack(net.minecraft.core.item.Items.BONE, bonesBase)};
 	}
 
 	@Override

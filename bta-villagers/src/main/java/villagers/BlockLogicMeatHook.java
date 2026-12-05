@@ -48,6 +48,25 @@ public class BlockLogicMeatHook extends BlockLogic {
 		ItemStack held = p.getHeldItem();
 		boolean knife = held != null && held.getItem() == Flaying.knife;
 
+		net.minecraft.core.block.motion.CarriedBlock carried = Flaying.carriedCarcass(p);
+		if (carried != null && hook.stage != 0) {
+			if (!w.isClientSide) p.sendStatusMessage("This hook is taken.");
+			return true;
+		}
+		if (carried != null) {                                  // hang the body you're carrying
+			if (!w.isClientSide) {
+				hook.stage = 1;
+				hook.kind = Flaying.kindOf(carried.block());
+				hook.rot = BlockLogicCarcass.rotOf(carried.metadata());
+				hook.organs = 0;
+				p.setHeldObject(null);
+				hook.sync();
+				w.playSoundEffectAtTile(null, SoundCategory.WORLD_SOUNDS, pos, "mob.slimeattack", 0.8F, 0.7F);
+			}
+			return true;
+		}
+		if (p.getHeldObject() != null) return false;
+
 		if (hook.stage == 0) {
 			boolean villagerBody = held != null && held.getItem() == Flaying.carcassItem;
 			boolean cowBody = held != null && held.getItem() == Flaying.cowCarcassItem;
@@ -85,13 +104,12 @@ public class BlockLogicMeatHook extends BlockLogic {
 			return true;
 		}
 
-		if (hook.stage == 1) {
+		if (hook.stage == 1) {                                  // take the unflayed body down, into your arms
 			if (!w.isClientSide) {
-				ItemStack body = new ItemStack(Flaying.carcassOf(hook.kind), 1);
-				body.setMetadata(hook.rot);
+				Flaying.carry(p, hook.kind, hook.rot, 0);
 				hook.stage = 0; hook.rot = 0; hook.organs = 0; hook.kind = 0;
 				hook.sync();
-				w.dropItem(pos.x(), pos.y(), pos.z(), body);
+				w.playSoundEffectAtTile(null, SoundCategory.WORLD_SOUNDS, pos, "mob.slimeattack", 0.6F, 0.9F);
 			}
 			return true;
 		}

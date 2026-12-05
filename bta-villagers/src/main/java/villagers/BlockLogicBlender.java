@@ -28,9 +28,26 @@ public class BlockLogicBlender extends BlockLogicRotatable {
 
 	@Override
 	public boolean onInteracted(World w, TilePosc pos, Player p, Side side, double xHit, double yHit) {
+		net.minecraft.core.block.motion.CarriedBlock carried = Flaying.carriedCarcass(p);
+		if (carried == null && p.getHeldObject() != null) return false;
 		if (!w.isClientSide) {
 			TileEntity t = w.getTileEntity(pos);
-			if (t instanceof TileEntityBlender) p.displayFurnaceScreen((TileEntityFurnace) t);
+			if (!(t instanceof TileEntityBlender)) return true;
+			TileEntityBlender b = (TileEntityBlender) t;
+			if (carried != null) {                                  // tip the body you're carrying into the jar
+				if (b.getItem(TileEntityBlender.IN) != null) {
+					p.sendStatusMessage("The blender is full.");
+					return true;
+				}
+				net.minecraft.core.item.ItemStack body = new net.minecraft.core.item.ItemStack(Flaying.carcassOf(Flaying.kindOf(carried.block())), 1);
+				body.setMetadata(BlockLogicCarcass.rotOf(carried.metadata()));
+				b.setItem(TileEntityBlender.IN, body);
+				p.setHeldObject(null);
+				b.setChanged();
+				w.playSoundEffectAtTile(null, net.minecraft.core.sound.SoundCategory.WORLD_SOUNDS, pos, "mob.slimeattack", 0.8F, 0.6F);
+			} else {
+				p.displayFurnaceScreen(b);
+			}
 		}
 		return true;
 	}

@@ -42,7 +42,10 @@ public final class CarcassCarry {
 	public static ICarriable heldObject(Mob mob) {
 		ICarriable real = mob.getHeldObject();
 		ICarriable shown = real;
-		if (real == null && mob instanceof Player) {
+		if (real instanceof CarriedBlock && Flaying.kindOf(((CarriedBlock) real).block()) >= 0) {
+			CarriedBlock c = (CarriedBlock) real;                  // carried for real: shown laid across, whichever way it lay
+			shown = new Carried(mob, c.block(), ACROSS | (c.metadata() & ~3));
+		} else if (real == null && mob instanceof Player) {
 			ItemStack s = ((Player) mob).getHeldItem();
 			if (s != null && s.getItem() instanceof ItemCarcass) {
 				Block<?> body = ((ItemCarcass) s.getItem()).carcassBlock();

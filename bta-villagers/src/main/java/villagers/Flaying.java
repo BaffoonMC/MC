@@ -216,6 +216,26 @@ public final class Flaying {
 		placeBody(w, ex, ey, ez, yaw, pigCarcass, pigCarcassItem);
 	}
 
+	/** Which body a carcass block is: 0 villager, 1 cow, 2 pig; -1 if it isn't one. */
+	public static int kindOf(net.minecraft.core.block.Block<?> b) {
+		return b == null ? -1 : b == carcass ? 0 : b == cowCarcass ? 1 : b == pigCarcass ? 2 : -1;
+	}
+
+	public static net.minecraft.core.block.Block<?> carcassBlockOf(int kind) { return kind == 1 ? cowCarcass : kind == 2 ? pigCarcass : carcass; }
+
+	/** The carcass the player has in their arms, or null. */
+	public static net.minecraft.core.block.motion.CarriedBlock carriedCarcass(net.minecraft.core.entity.player.Player p) {
+		net.minecraft.core.world.ICarriable c = p == null ? null : p.getHeldObject();
+		if (c instanceof net.minecraft.core.block.motion.CarriedBlock && kindOf(((net.minecraft.core.block.motion.CarriedBlock) c).block()) >= 0)
+			return (net.minecraft.core.block.motion.CarriedBlock) c;
+		return null;
+	}
+
+	/** Puts a carcass of this kind and rot in the player's arms (the inventory locks until it's put down). */
+	public static void carry(net.minecraft.core.entity.player.Player p, int kind, int rot, int facing) {
+		p.setHeldObject(new net.minecraft.core.block.motion.CarriedBlock(p, carcassBlockOf(kind), (facing & 3) | ((rot & 3) << 2), null));
+	}
+
 	/** What hangs on a hook of this kind: 0 villager, 1 cow, 2 pig. */
 	public static Item carcassOf(int kind) { return kind == 1 ? cowCarcassItem : kind == 2 ? pigCarcassItem : carcassItem; }
 	public static Item meatOf(int kind) { return kind == 1 ? beefRaw : kind == 2 ? Items.FOOD_PORKCHOP_RAW : fleshRaw; }

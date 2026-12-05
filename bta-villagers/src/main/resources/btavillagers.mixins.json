@@ -20,6 +20,7 @@
     "client.PacketHandlerClientMixin",
     "client.MobRendererBipedCarryMixin",
     "client.MobRendererPlayerCarryMixin",
-    "client.ItemRendererCarryMixin"
+    "client.ItemRendererCarryMixin",
+    "client.MinecraftCarryMixin"
   ]
 }
