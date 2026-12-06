@@ -27,6 +27,8 @@ CREASE = (74, 12, 18)
 FAT = [(214, 190, 168), (232, 214, 194)]
 BROW = [(46, 22, 14), (70, 38, 20), (94, 54, 28)]
 OUTLINE = (56, 12, 16)
+VEIN = [(228, 96, 62), (198, 62, 46)]
+BONE = [(206, 196, 178), (178, 166, 146), (148, 136, 116)]
 LIDSKIN = [(178, 76, 76), (196, 96, 90), (152, 52, 54)]
 SCLERA, SCLERA_SH = (238, 230, 216), (206, 196, 180)
 IRIS, IRIS_D, PUPIL, GLINT = (62, 132, 70), (36, 90, 46), (14, 8, 8), (250, 248, 240)
@@ -69,8 +71,10 @@ def flesh_fill(a, r, x0=0, y0=0, w=W, h=VROWS, seed=11):
             if 2 <= yi < h - 2:
                 a[y0 + yi, x0 + int(x) % w, :3] = FAT[r.randrange(2)]
 
-def eye(a, uf, vf, size, mode, r):
-    """a villager-god eye. mode: 'shut' (swollen), 'open' (glaring, glinted), 'blink' (half-lidded)"""
+def eye(a, uf, vf, size, mode, r, iris=None, weep=False):
+    """a villager-god eye. mode: 'shut' (swollen), 'open' (glaring, glinted), 'blink' (half-lidded).
+    iris overrides the green (the wrathful ones burn red); weep streaks the flesh below it dark."""
+    ir, ird = iris if iris else (IRIS, IRIS_D)
     cy = int(vf * VROWS); cx = int(uf * W)
     hpx = size // 2
     wpx = min(int(size * 0.62 * lat_stretch(cy)), W // 5)
@@ -96,7 +100,7 @@ def eye(a, uf, vf, size, mode, r):
                 else:
                     c = SCLERA if dy < 0.45 else SCLERA_SH
                     if abs(dx) < 0.42:
-                        c = IRIS if dy < 0.1 else IRIS_D
+                        c = ir if dy < 0.1 else ird
                         if abs(dx) < 0.17 and lid < dy < 0.5: c = PUPIL
             a[yy, xx, :3] = c
     if mode == 'open':                                                 # the glint that makes it alive
@@ -106,6 +110,44 @@ def eye(a, uf, vf, size, mode, r):
         for x in range(-wpx, wpx + 1):
             yy = cy + int(-0.15 * hpx)
             if 0 <= yy < VROWS: a[yy, (cx + x) % W, :3] = OUTLINE
+    if weep:                                                           # it weeps something dark
+        wr = random.Random(int(uf * 997))
+        for k in range(2):
+            x = (cx + (-wpx // 3 if k == 0 else wpx // 4)) % W
+            for y in range(cy + hpx + 2, min(VROWS - 16, cy + hpx + 2 + wr.randint(10, 22))):
+                a[y, x, :3] = CREASE if y % 3 else OUTLINE
+                x = (x + wr.choice((-1, 0, 0, 1))) % W
+
+def veins(a, r):
+    """lit veins crawling down from the crown and out of the great eyes - the only brightness it owns"""
+    rr = random.Random(23)
+    starts = [(rr.randint(0, W - 1), 17 + rr.randint(0, 6)) for _ in range(11)]
+    starts += [(int(0.5 * W) + rr.randint(-100, 100), int(0.52 * VROWS)) for _ in range(4)]
+    for sx, sy in starts:
+        x, y = sx, sy
+        heading = rr.uniform(-0.7, 0.7)
+        for step in range(rr.randint(20, 44)):
+            x = int(x + math.sin(heading) * 2.2) % W
+            y += rr.choice((1, 1, 2))
+            if y >= VROWS - 16: break
+            heading += rr.uniform(-0.5, 0.5)
+            a[y, x, :3] = VEIN[0] if step % 3 else VEIN[1]
+            if rr.random() < 0.5: a[y, (x + 1) % W, :3] = VEIN[1]
+            if rr.random() < 0.12:                                     # a branch pulls away
+                bx, by, bh = x, y, heading + rr.choice((-1.1, 1.1))
+                for _ in range(rr.randint(5, 12)):
+                    bx = int(bx + math.sin(bh) * 2.2) % W; by += 1
+                    if by >= VROWS - 16: break
+                    a[by, bx, :3] = VEIN[1]
+
+def corona(a, r):
+    """nine dark petals scorched into the flesh around the crown eye - the god wears its own halo"""
+    for x in range(W):
+        reach = 20 + int(9 * math.sin(x * 2 * math.pi * 9 / W))
+        for y in range(15, 15 + reach):
+            f = (y - 15) / reach
+            if f < 0.72 and (x + y) % 3 != 0:
+                a[y, x, :3] = OUTLINE if f < 0.3 else CREASE
 
 def unibrow(a, r):
     """one great brow, low over both front eyes"""
@@ -215,6 +257,46 @@ def tendril_strip(a, r):
     for x in range(0, 64, 9): sub[(x // 9) % 3 + 6, x, :3] = FAT[0]
     a[230:246, 200:264] = sub
 
+def ring_strip(a, r):
+    """the halo rings' map at (272,230)-(336,246): knuckles of old bone strung on sinew"""
+    x0, y0, x1, y1 = 272, 230, 336, 246
+    OLD = [(138, 126, 104), (120, 108, 88), (100, 88, 72)]              # bone gone the colour of earth
+    rr = random.Random(41)
+    for x in range(x0, x1):
+        k = (x - x0) % 32
+        sinew = 24 <= k < 32                                            # a knot of sinew every 24px of bone
+        for y in range(y0, y1):
+            f = (y - y0) / 15.0
+            edge = f < 0.14 or f > 0.86
+            if not sinew:
+                c = OLD[2] if edge else OLD[1] if rr.random() < 0.3 else OLD[0]
+                if rr.random() < 0.05: c = OUTLINE                       # cracks
+            else:
+                c = CREASE if edge else FLESH[1] if (x + y) % 3 else FLESH[0]
+            a[y, x] = (*c, 255)
+        if k in (0, 23):                                                 # the joint's shadow
+            for y in range(y0, y1): a[y, x] = (*OUTLINE, 255)
+
+def veil_strip(a, r):
+    """the veil's map at (344,230)-(472,254): a translucent shroud of void, pinprick stars,
+    and here and there a pair of red eyes that belong to nothing"""
+    rr = random.Random(5)
+    x0, y0, x1, y1 = 344, 230, 472, 254
+    for y in range(y0, y1):
+        for x in range(x0, x1):
+            px_, py_ = (x - x0) * 2 * math.pi / 128, (y - y0) * 2 * math.pi / 24
+            v = math.sin(px_ * 5) + math.sin(px_ * 2 + py_) + math.sin(px_ * 9 + py_ * 2) * 0.6
+            if v > 1.55: a[y, x] = (18, 6, 28, 110)
+            elif v > 1.1: a[y, x] = (34, 10, 40, 55)
+            else: a[y, x] = (0, 0, 0, 0)
+    for _ in range(26):
+        x, y = rr.randint(x0, x1 - 2), rr.randint(y0, y1 - 1)
+        a[y, x] = (252, 246, 236, 255)
+        if rr.random() < 0.4: a[y, x + 1] = (208, 198, 200, 170)
+    for _ in range(5):
+        x, y = rr.randint(x0 + 2, x1 - 4), rr.randint(y0 + 2, y1 - 3)
+        a[y, x] = (235, 60, 50, 255); a[y, x + 2] = (235, 60, 50, 255)
+
 MODES = {0: ('shut', 'shut'), 1: ('open', 'ajar'), 2: ('open', 'wide'), 3: ('blink', 'ajar')}
 
 def build(skin):
@@ -222,19 +304,34 @@ def build(skin):
     r = random.Random(7)
     a = np.zeros((H, W, 4), np.uint8)
     flesh_fill(a, r)
+    veins(a, r)
+    corona(a, r)
     unibrow(a, r)
-    # the two god-eyes under the brow, then the lesser eyes scattered about it
+    # the two god-eyes under the brow, then the host of lesser eyes clustered over the whole body:
+    # most green, the wrathful ones red, some weeping something dark into the flesh
     eye(a, 0.415, 0.455, 34, eyes_m, r)
     eye(a, 0.585, 0.455, 34, eyes_m, r)
-    for (uf, vf, size) in ((0.16, 0.38, 22), (0.84, 0.54, 22), (0.28, 0.68, 18),
-                           (0.72, 0.30, 18), (0.04, 0.50, 24), (0.55, 0.82, 16), (0.93, 0.72, 16)):
-        eye(a, uf, vf, size, eyes_m, r)
+    RED_I = ((198, 44, 30), (142, 26, 20))
+    scatter = (
+        (0.16, 0.38, 22, None, False), (0.84, 0.54, 22, None, True),  (0.28, 0.68, 18, None, False),
+        (0.72, 0.30, 18, RED_I, False), (0.04, 0.50, 24, None, False), (0.55, 0.82, 16, None, False),
+        (0.93, 0.72, 16, RED_I, False), (0.115, 0.44, 12, None, False), (0.21, 0.33, 10, None, False),
+        (0.80, 0.47, 11, RED_I, False), (0.88, 0.60, 10, None, False), (0.335, 0.74, 10, None, True),
+        (0.645, 0.76, 13, None, False), (0.07, 0.65, 14, None, True),  (0.955, 0.40, 12, None, False),
+        (0.48, 0.25, 9, None, False),  (0.52, 0.86, 10, RED_I, False))
+    for i, (uf, vf, size, iris, weep) in enumerate(scatter):
+        m = eyes_m
+        if eyes_m == 'blink' and i % 2 == 0: m = 'shut'                # mid-blink, half the host is already closed
+        if eyes_m == 'open' and i % 5 == 4: m = 'blink'                # and awake, a few always droop
+        eye(a, uf, vf, size, m, r, iris=iris, weep=weep)
     maw(a, maw_m, r)
     pole_eye(a, eyes_m, r)
     south_knot(a, r)
     nose_strip(a, r)
     orb_strip(a, eyes_m, r)
     tendril_strip(a, r)
+    ring_strip(a, r)
+    veil_strip(a, r)
     return a
 
 def model():

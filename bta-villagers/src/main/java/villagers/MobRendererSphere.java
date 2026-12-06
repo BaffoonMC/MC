@@ -3,7 +3,9 @@ package villagers;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.client.render.entity.MobRenderer;
+import net.minecraft.client.render.renderer.BlendFactor;
 import net.minecraft.client.render.renderer.GLRenderer;
+import net.minecraft.client.render.renderer.State;
 import net.minecraft.client.render.tessellator.TessellatorGeneral;
 import net.minecraft.core.util.helper.MathHelper;
 import org.useless.dragonfly.models.entity.StaticEntityModel;
@@ -25,7 +27,9 @@ public class MobRendererSphere extends MobRenderer<MobSphere> {
 	/** The sphere's map fills 228 of the texture's 256 rows; below it lie the nose, orb and tendril strips. */
 	private static final double VMAX = 228.0 / 256.0;
 	private static final float RADIUS = 1.9F;
-	private static final int ORBS = 5, TENDRILS = 5, SEGMENTS = 6, GLOBS = 7;
+	private static final int ORBS = 5, TENDRILS = 8, SEGMENTS = 9, GLOBS = 7;
+	/** The surface roil: set before a ball is tessellated, cleared after. quad() reads these. */
+	private static double roilT, roilAmp;
 
 	public MobRendererSphere() {
 		super(1.2F);
@@ -71,7 +75,9 @@ public class MobRendererSphere extends MobRenderer<MobSphere> {
 				grow * (1.0F + slam + beat * MathHelper.sin(t * 0.18F + 1.1F)),  // it breathes, not just throbs
 				grow * (1.0F + slam + beat * MathHelper.sin(t * 0.18F + 2.3F)));
 		tessellator.startDrawingQuads();
+		roilT = t * 0.055; roilAmp = ritual ? 0.035 * grow : 0.05;       // the flesh itself heaves and crawls
 		ball(tessellator, RINGS, SEGS, RADIUS, 0.0, 0.0, 1.0, VMAX);
+		roilAmp = 0.0;
 		nose(tessellator);
 		tessellator.draw();
 		GLRenderer.popFrame();
@@ -117,12 +123,13 @@ public class MobRendererSphere extends MobRenderer<MobSphere> {
 			}
 		}
 		if (!ritual) {
-			// the god's court: eye-orbs circling it, tendrils trailing and swaying under it
+			// the god's court: eye-orbs weaving between two counter-turning halo rings of bone and sinew,
+			// eight tendrils hanging deep beneath it like a jellyfish's train
 			for (int k = 0; k < ORBS; k++) {
 				float ang = t * (0.028F + 0.007F * k) + k * ((float) Math.PI * 2 / ORBS);
-				float orad = 2.9F + 0.14F * k;
+				float orad = 3.05F + 0.17F * k;
 				float ox = MathHelper.cos(ang) * orad, oz = MathHelper.sin(ang) * orad;
-				float oy = RADIUS + MathHelper.sin(ang) * (0.35F + 0.3F * (k % 3))       // each on its own tilted ring
+				float oy = RADIUS + MathHelper.sin(ang) * (0.4F + 0.35F * (k % 3))       // each on its own tilted ring
 					+ MathHelper.sin(t * 0.05F + k * 1.7F) * 0.25F;
 				GLRenderer.pushFrame();
 				GLRenderer.modelM4f().translate(ox, oy, oz).rotateY(-ang + (float) Math.PI / 2);   // its eye swept outward
@@ -131,21 +138,44 @@ public class MobRendererSphere extends MobRenderer<MobSphere> {
 				tessellator.draw();
 				GLRenderer.popFrame();
 			}
+			for (int ringI = 0; ringI < 2; ringI++) {                    // the halos it strung from its dead
+				GLRenderer.pushFrame();
+				GLRenderer.modelM4f().translate(0.0F, RADIUS, 0.0F)
+					.rotateY(ringI == 0 ? t * 0.010F : -t * 0.013F)
+					.rotateZ(ringI == 0 ? 0.42F : -0.30F)
+					.rotateX(ringI == 0 ? 0.08F : 0.18F);
+				tessellator.startDrawingQuads();
+				torus(tessellator, ringI == 0 ? 3.15 : 3.65, ringI == 0 ? 0.20 : 0.13, 40, 8);
+				tessellator.draw();
+				GLRenderer.popFrame();
+			}
 			for (int k = 0; k < TENDRILS; k++) {
 				float root = k * ((float) Math.PI * 2 / TENDRILS) + 0.5F;
-				float rx = MathHelper.cos(root) * RADIUS * 0.45F, rz = MathHelper.sin(root) * RADIUS * 0.45F;
+				float rr = RADIUS * (0.3F + 0.22F * (k % 3));
+				float rx = MathHelper.cos(root) * rr, rz = MathHelper.sin(root) * rr;
 				for (int sgm = 0; sgm < SEGMENTS; sgm++) {
-					float curl = sgm * sgm * 0.014F * MathHelper.sin(t * 0.09F + k * 1.26F + 2.0F);   // the tips curl and uncurl
-					float sway = (sgm + 1) * 0.16F * MathHelper.sin(t * 0.07F + k * 1.26F + sgm * 0.55F) + curl;
-					float swayZ = (sgm + 1) * 0.13F * MathHelper.sin(t * 0.055F + k * 1.9F + sgm * 0.5F + 1.3F) + curl * 0.7F;
+					float curl = sgm * sgm * 0.008F * MathHelper.sin(t * 0.07F + k * 1.26F + 2.0F);   // the tips curl and uncurl
+					float sway = (sgm + 1) * 0.10F * MathHelper.sin(t * 0.05F + k * 1.26F + sgm * 0.32F) + curl;
+					float swayZ = (sgm + 1) * 0.08F * MathHelper.sin(t * 0.04F + k * 1.9F + sgm * 0.3F + 1.3F) + curl * 0.7F;
 					GLRenderer.pushFrame();
-					GLRenderer.modelM4f().translate(rx + sway, RADIUS * 0.35F - sgm * 0.32F, rz + swayZ);
+					GLRenderer.modelM4f().translate(rx + sway, RADIUS * 0.3F - sgm * 0.22F, rz + swayZ);
 					tessellator.startDrawingQuads();
-					ball(tessellator, 6, 8, 0.40 - sgm * 0.052, 200 / 512.0, 230 / 256.0, 264 / 512.0, 246 / 256.0);
+					ball(tessellator, 6, 8, Math.max(0.07, 0.36 - sgm * 0.030), 200 / 512.0, 230 / 256.0, 264 / 512.0, 246 / 256.0);
 					tessellator.draw();
 					GLRenderer.popFrame();
 				}
 			}
+			// and about everything, the veil: a translucent shroud of void, pinprick stars adrift in it
+			GLRenderer.enableState(State.BLEND);
+			GLRenderer.setBlendFunc(BlendFactor.SRC_ALPHA, BlendFactor.ONE_MINUS_SRC_ALPHA);
+			GLRenderer.setDepthMask(false);
+			GLRenderer.pushFrame();
+			GLRenderer.modelM4f().translate(0.0F, RADIUS, 0.0F).rotateY(-t * 0.006F);
+			tessellator.startDrawingQuads();
+			veil(tessellator, 12, 20, 2.45);
+			tessellator.draw();
+			GLRenderer.popFrame();
+			GLRenderer.setDepthMask(true);
 		}
 		GLRenderer.popFrame();                                           // the block-units frame
 	}
@@ -166,9 +196,54 @@ public class MobRendererSphere extends MobRenderer<MobSphere> {
 		for (int k = 0; k < 8; k += 2) {
 			double theta = tp[k], phi = tp[k + 1];
 			double x = Math.sin(theta) * Math.sin(phi), y = Math.cos(theta), z = Math.sin(theta) * Math.cos(phi);
+			double rr = radius;
+			if (roilAmp > 0) {                                            // the flesh heaves: slow lumps crawling the surface
+				double w = Math.sin(2 * phi + 3 * theta + roilT) + 0.6 * Math.sin(4 * phi - 2 * theta - roilT * 0.7)
+					+ 0.4 * Math.sin(3 * phi + 5 * theta + roilT * 1.3);
+				rr = radius * (1 + roilAmp * Math.sin(theta) * w * 0.5);
+			}
 			t.setNormal((float) x, (float) y, (float) z);
-			t.addVertexWithUV(x * radius, y * radius, z * radius,
+			t.addVertexWithUV(x * rr, y * rr, z * rr,
 				u0 + (u1 - u0) * (phi / (Math.PI * 2)), v0 + (v1 - v0) * (theta / Math.PI));
+		}
+	}
+
+	/** A ring of bone knuckles strung on sinew: a torus of major radius A and tube b, both windings. */
+	private static void torus(TessellatorGeneral t, double A, double b, int segs, int sides) {
+		double u0 = 272 / 512.0, u1 = 336 / 512.0, v0 = 230 / 256.0, v1 = 246 / 256.0;
+		int tiles = 10;
+		for (int j = 0; j < segs; j++) {
+			double frac = (double) (j * tiles % segs) / segs;
+			double uu0 = u0 + (u1 - u0) * frac, uu1 = uu0 + (u1 - u0) * tiles / segs;
+			double a0 = Math.PI * 2 * j / segs, a1 = Math.PI * 2 * (j + 1) / segs;
+			for (int i = 0; i < sides; i++) {
+				double b0 = Math.PI * 2 * i / sides, b1 = Math.PI * 2 * (i + 1) / sides;
+				double vv0 = v0 + (v1 - v0) * i / sides, vv1 = v0 + (v1 - v0) * (i + 1) / sides;
+				tquad(t, A, b, a0, b0, uu0, vv0, a1, b0, uu1, vv0, a1, b1, uu1, vv1, a0, b1, uu0, vv1);
+				tquad(t, A, b, a0, b1, uu0, vv1, a1, b1, uu1, vv1, a1, b0, uu1, vv0, a0, b0, uu0, vv0);
+			}
+		}
+	}
+
+	private static void tquad(TessellatorGeneral t, double A, double b, double... v) {
+		for (int k = 0; k < 16; k += 4) {
+			double a = v[k], ba = v[k + 1];
+			double cx = Math.cos(a), sx = Math.sin(a);
+			double x = (A + b * Math.cos(ba)) * cx, y = b * Math.sin(ba), z = (A + b * Math.cos(ba)) * sx;
+			t.setNormal((float) (Math.cos(ba) * cx), (float) Math.sin(ba), (float) (Math.cos(ba) * sx));
+			t.addVertexWithUV(x, y, z, v[k + 2], v[k + 3]);
+		}
+	}
+
+	/** The shroud: one winding only, so the thin places stay thin, drawn from its own translucent window. */
+	private static void veil(TessellatorGeneral t, int rings, int segs, double radius) {
+		double u0 = 344 / 512.0, u1 = 472 / 512.0, v0 = 230 / 256.0, v1 = 254 / 256.0;
+		for (int i = 0; i < rings; i++) {
+			double t0 = Math.PI * i / rings, t1 = Math.PI * (i + 1) / rings;
+			for (int j = 0; j < segs; j++) {
+				double p0 = Math.PI * 2 * j / segs, p1 = Math.PI * 2 * (j + 1) / segs;
+				quad(t, radius, u0, v0, u1, v1, t0, p0, t0, p1, t1, p1, t1, p0);
+			}
 		}
 	}
 
