@@ -32,9 +32,16 @@ public class MobRendererSphere extends MobRenderer<MobSphere> {
 		this.setModel("main", "geometry.btavillagers.sphere", 0.0D);
 	}
 
+	/** Which face it wears this instant: sealed through the ritual; awake it works its jaw, and now and then it blinks. */
+	private static int face(MobSphere mob) {
+		if (mob.isRitual()) return 0;
+		if (mob.tickCount % 110 < 5) return 3;                                  // the blink
+		return MathHelper.sin(mob.tickCount * 0.045F) > 0.45F ? 2 : 1;          // the jaw, slowly working
+	}
+
 	@Override
 	public void loadEntityTexture(MobSphere mob) {
-		this.renderDispatcher.textureManager.loadTexture(TEX + (mob.isRitual() ? "0" : "1") + ".png").bind();
+		this.renderDispatcher.textureManager.loadTexture(TEX + face(mob) + ".png").bind();
 	}
 
 	@Override
@@ -47,13 +54,13 @@ public class MobRendererSphere extends MobRenderer<MobSphere> {
 	@Override
 	protected void renderAdditional(TessellatorGeneral tessellator, MobSphere mob, float partialTick) {
 		super.renderAdditional(tessellator, mob, partialTick);
-		this.bindTexture(TEX + (mob.isRitual() ? "0" : "1") + ".png");
+		this.bindTexture(TEX + face(mob) + ".png");
 		float t = mob.tickCount + partialTick;
 		float grow = mob.isRitual() ? 0.08F + 0.92F * mob.growth() : 1.0F;
 		float beat = mob.isRitual() ? 0.02F : 0.05F;
 		GLRenderer.pushFrame();
 		GLRenderer.modelM4f().translate(0.0F, RADIUS, 0.0F)
-			.rotateY(t * (mob.isRitual() ? 0.012F : 0.03F))
+			.rotateY(mob.isRitual() ? t * 0.012F : 0.0F)                         // awake it turns itself, to face you
 			.scale(grow * (1.0F + beat * MathHelper.sin(t * 0.18F)),
 				grow * (1.0F + beat * MathHelper.sin(t * 0.18F + 1.1F)),         // it breathes, not just throbs
 				grow * (1.0F + beat * MathHelper.sin(t * 0.18F + 2.3F)));
@@ -65,9 +72,11 @@ public class MobRendererSphere extends MobRenderer<MobSphere> {
 		if (!mob.isRitual()) {
 			// the god's court: eye-orbs circling it, tendrils trailing and swaying under it
 			for (int k = 0; k < ORBS; k++) {
-				float ang = t * 0.035F + k * ((float) Math.PI * 2 / ORBS);
-				float ox = MathHelper.cos(ang) * 3.1F, oz = MathHelper.sin(ang) * 3.1F;
-				float oy = RADIUS + MathHelper.sin(t * 0.05F + k * 1.7F) * 0.9F;
+				float ang = t * (0.028F + 0.007F * k) + k * ((float) Math.PI * 2 / ORBS);
+				float orad = 2.9F + 0.14F * k;
+				float ox = MathHelper.cos(ang) * orad, oz = MathHelper.sin(ang) * orad;
+				float oy = RADIUS + MathHelper.sin(ang) * (0.35F + 0.3F * (k % 3))       // each on its own tilted ring
+					+ MathHelper.sin(t * 0.05F + k * 1.7F) * 0.25F;
 				GLRenderer.pushFrame();
 				GLRenderer.modelM4f().translate(ox, oy, oz).rotateY(-ang + (float) Math.PI / 2);   // its eye swept outward
 				tessellator.startDrawingQuads();
@@ -79,8 +88,9 @@ public class MobRendererSphere extends MobRenderer<MobSphere> {
 				float root = k * ((float) Math.PI * 2 / TENDRILS) + 0.5F;
 				float rx = MathHelper.cos(root) * RADIUS * 0.45F, rz = MathHelper.sin(root) * RADIUS * 0.45F;
 				for (int sgm = 0; sgm < SEGMENTS; sgm++) {
-					float sway = (sgm + 1) * 0.16F * MathHelper.sin(t * 0.07F + k * 1.26F + sgm * 0.55F);
-					float swayZ = (sgm + 1) * 0.13F * MathHelper.sin(t * 0.055F + k * 1.9F + sgm * 0.5F + 1.3F);
+					float curl = sgm * sgm * 0.014F * MathHelper.sin(t * 0.09F + k * 1.26F + 2.0F);   // the tips curl and uncurl
+					float sway = (sgm + 1) * 0.16F * MathHelper.sin(t * 0.07F + k * 1.26F + sgm * 0.55F) + curl;
+					float swayZ = (sgm + 1) * 0.13F * MathHelper.sin(t * 0.055F + k * 1.9F + sgm * 0.5F + 1.3F) + curl * 0.7F;
 					GLRenderer.pushFrame();
 					GLRenderer.modelM4f().translate(rx + sway, RADIUS * 0.35F - sgm * 0.32F, rz + swayZ);
 					tessellator.startDrawingQuads();

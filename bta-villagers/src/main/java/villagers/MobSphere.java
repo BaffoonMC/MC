@@ -45,6 +45,19 @@ public class MobSphere extends MobFlying implements Enemy {
 	@Override protected boolean canDespawn() { return false; }
 	@Override public String getLivingSound() { return null; }
 
+	/** Awake, the god turns its face to whoever is nearest, slow and certain. */
+	@Override
+	protected void updateAI() {
+		if (isRitual()) return;
+		Player q = this.world.getClosestPlayerToEntity(this, 16.0);
+		if (q == null || !q.getGamemode().hasHostileMobs()) return;
+		float want = (float) Math.toDegrees(Math.atan2(q.z - this.z, q.x - this.x)) - 90.0F;
+		float diff = want - this.yRot;
+		while (diff > 180.0F) diff -= 360.0F;
+		while (diff < -180.0F) diff += 360.0F;
+		this.yRot += Math.max(-4.0F, Math.min(4.0F, diff * 0.12F));
+	}
+
 	/** Nothing wounds the Sphere while it is still being chanted into the world - stop the chanters instead. */
 	@Override
 	public boolean hurt(Entity attacker, int damage, DamageType type) {
