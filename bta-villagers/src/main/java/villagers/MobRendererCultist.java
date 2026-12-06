@@ -30,6 +30,13 @@ public class MobRendererCultist extends MobRendererBiped<MobCultist> {
 	}
 
 	@Override
+	public void loadEntityTexture(MobCultist mob) {
+		// skins 0-2 are the waking faces; 3-5 the same ranks with their eyes fallen shut, worn while chanting
+		int skin = mob.rank() + (mob.isChanting() ? 3 : 0);
+		this.renderDispatcher.textureManager.loadTexture("/assets/btavillagers/textures/entity/cultist/" + skin + ".png").bind();
+	}
+
+	@Override
 	protected void preRenderTransform(MobCultist mob, double x, double y, double z, float yaw, float partialTick) {
 		super.preRenderTransform(mob, x, y, z, yaw, partialTick);
 		GLRenderer.modelM4f().scale(0.9375F);
@@ -53,9 +60,25 @@ public class MobRendererCultist extends MobRendererBiped<MobCultist> {
 			if (right != null) { right.rotX = -1.25F + walk - chop * 1.1F; right.rotY = -0.12F; right.rotZ = 0.0F; }
 			if (left != null) { left.rotX = -1.15F - walk; left.rotY = 0.18F; left.rotZ = 0.0F; }
 		} else {
-			if (mob.isChanting()) {                                  // arms lifted to the god being chanted into being
-				BoneTransform arms = model.getTransform("arms");
-				if (arms != null) { arms.rotX = -2.0F + MathHelper.sin(t * 0.07F) * 0.1F; }
+			// in prayer the folded-arm slab is swapped for true arms, stretched overhead and swaying -
+			// each cultist on his own beat, so the ring never moves as one
+			boolean chant = mob.isChanting();
+			show(model, "arms", !chant);
+			show(model, "rightArm", chant);
+			show(model, "leftArm", chant);
+			if (chant) {
+				float ph = (Math.floorMod(mob.id, 7)) * 0.9F;
+				BoneTransform right = model.getTransform("rightArm"), left = model.getTransform("leftArm");
+				if (right != null) {
+					right.rotX = -2.85F + MathHelper.sin(t * 0.09F + ph) * 0.16F;
+					right.rotY = 0.0F;
+					right.rotZ = 0.22F + MathHelper.sin(t * 0.073F + ph) * 0.1F;
+				}
+				if (left != null) {
+					left.rotX = -2.85F + MathHelper.sin(t * 0.09F + ph + 0.9F) * 0.16F;
+					left.rotY = 0.0F;
+					left.rotZ = -0.22F - MathHelper.sin(t * 0.073F + ph + 0.5F) * 0.1F;
+				}
 			}
 			show(model, "peak", rank == MobCultist.PRIEST);
 			show(model, "orb", rank == MobCultist.PRIEST);

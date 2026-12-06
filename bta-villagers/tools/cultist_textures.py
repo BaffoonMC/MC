@@ -60,7 +60,7 @@ def box(a, u, v, w, h, d, paint):
 def keep_villager(a, x0, y0, x1, y1):
     a[y0:y1, x0:x1] = VILLAGER[y0:y1, x0:x1]
 
-def head(a, seed):
+def head(a, seed, closed=False):
     """the 8x10x8 head at (0,0) and the 2x4x2 nose at (24,0): mottled grey-green skin, thick brows in a frown,
     green eyes set low, a dark mouth under the long nose"""
     r = random.Random(seed)
@@ -88,6 +88,10 @@ def head(a, seed):
     for yy, row in enumerate(face):
         for xx, ch in enumerate(row):
             if ch in pal: px(a, fx + xx, fy + yy, pal[ch])
+    if closed:                                               # mid-chant: the eyes fall shut
+        for xx in (1, 2, 5, 6):
+            px(a, fx + xx, fy + 6, GREY[3])                  # the lid, a soft bulge
+            px(a, fx + xx, fy + 7, BROW[0])                  # the lashes beneath
     for f, (x, y, fw, fh) in faces(24, 0, 2, 4, 2).items():  # the long nose, darker than the face
         for yy in range(fh):
             for xx in range(fw):
@@ -131,10 +135,27 @@ def blood(a, r, regions, n):
         for k in range(r.randint(1, 4)):
             if y + k < y1 and a[y + k, x, 3]: px(a, x, y + k, BLOOD[0 if k else r.randrange(1, 3)])
 
-def robed(rank, seed):
+def raised_arm(a, r, gold=False):
+    """the chanting arm's box UV at (44,46), 4x12x4: a red sleeve ending in a grey hand"""
+    for f, (x, y, fw, fh) in faces(44, 46, 4, 12, 4).items():
+        for yy in range(fh):
+            for xx in range(fw):
+                if f in ('up', 'down'):
+                    c = GREY[2] if f == 'down' else RED[1]   # the palm shows at the hand's end
+                elif yy >= fh - 3:
+                    c = GREY[2] if (xx + yy) % 3 else GREY[1]   # the hand
+                elif yy == fh - 4:
+                    c = GOLD[1] if gold else RED[0]             # the cuff
+                else:
+                    n = r.random()
+                    c = RED[2] if n < .7 else RED[1] if n < .88 else RED[3]
+                px(a, x + xx, y + yy, c)
+
+def robed(rank, seed, closed=False):
     r = random.Random(seed)
     a = np.zeros((64, 64, 4), np.uint8)
-    head(a, seed)
+    head(a, seed, closed)
+    raised_arm(a, r, gold=rank == 2)
     trim = GOLD if rank == 2 else None
     hood(a, r, trim)
     box(a, 16, 20, 8, 12, 6, lambda f, x, y, fw, fh: cloth(a, x, y, fw, fh, RED, r, folds=4))
@@ -169,13 +190,13 @@ def robed(rank, seed):
         if f in ('n', 's', 'e', 'w'):                        # a red eye glowing in the black
             px(a, x + 1, y + 1, (255, 140, 100)); px(a, x + 2, y + 1, (232, 62, 44)); px(a, x + 1, y + 2, (232, 62, 44)); px(a, x + 2, y + 2, (176, 30, 26))
         if f == 'up': px(a, x + 1, y + 1, (120, 30, 40))
-    box(a, 44, 56, 4, 4, 4, orb)
+    box(a, 28, 56, 4, 4, 4, orb)
     return a
 
-def flayer(seed):
+def flayer(seed, closed=False):
     r = random.Random(seed)
     a = np.zeros((64, 64, 4), np.uint8)
-    head(a, seed)
+    head(a, seed, closed)
     hood(a, r)
     box(a, 16, 20, 8, 12, 6, lambda f, x, y, fw, fh: cloth(a, x, y, fw, fh, COAT, r, folds=4))
     def coat(f, x, y, fw, fh):
@@ -242,7 +263,10 @@ if __name__ == '__main__':
     Image.fromarray(robed(0, 3)).save(os.path.join(ROOT, 'entity/cultist/0.png'))
     Image.fromarray(flayer(4)).save(os.path.join(ROOT, 'entity/cultist/1.png'))
     Image.fromarray(robed(2, 5)).save(os.path.join(ROOT, 'entity/cultist/2.png'))
-    with open(os.path.join(ROOT, 'entity/cultist/variants.json'), 'w') as f: json.dump({'skins': 3}, f)
+    Image.fromarray(robed(0, 3, closed=True)).save(os.path.join(ROOT, 'entity/cultist/3.png'))   # the chant faces
+    Image.fromarray(flayer(4, closed=True)).save(os.path.join(ROOT, 'entity/cultist/4.png'))
+    Image.fromarray(robed(2, 5, closed=True)).save(os.path.join(ROOT, 'entity/cultist/5.png'))
+    with open(os.path.join(ROOT, 'entity/cultist/variants.json'), 'w') as f: json.dump({'skins': 6}, f)
     for name, base, spot, s in (('acolyte', RED[2], PALE[1], 1), ('flayer', COAT[2], BLOOD[2], 2), ('high_priest', RED[2], GOLD[2], 3)):
         Image.fromarray(egg(base, spot, s)).save(os.path.join(ROOT, 'item/egg_cultist_%s.png' % name))
     print('written')
