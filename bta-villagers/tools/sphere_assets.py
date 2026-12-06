@@ -1,8 +1,9 @@
-"""The Sphere: the cult's god, a three-block ball of stitched villager flesh. Its body is three crossed boxes
-(radius 24 units) whose union reads as a sphere, textured as sewn-together skin with villager eyes scattered over
-it and the great nose on the front. Two skins: 0 the eyes shut tight (the ritual), 1 every eye open (awake).
-
-Writes textures/entity/sphere/{0,1}.png (256x256), their variants.json, and models/entity/sphere.geo.json.
+"""The Sphere: the cult's god, drawn by MobRendererSphere as a smooth ball wrapped in this equirectangular
+map (512 wide, 228 rows, u = longitude, v = latitude, the front at u = 0.5): raw living flesh - muscle winding
+round it in bands, branching veins, streaks of fat, swollen eyes (bruised shut in skin 0; open, bloodshot and
+staring in skin 1), a lipped maw under the nose that gapes toothy when it wakes, one great eye about the crown
+and a knot of veins converging below. Under the map sit the box-UV strips for the nose and the small
+equirectangular maps for its orbiting eye-orbs and the tendrils it trails once awake.
 
 python3 tools/sphere_assets.py
 """
@@ -12,133 +13,177 @@ from PIL import Image
 
 ROOT = os.path.join(os.path.dirname(__file__), '..', 'src/main/resources/assets/btavillagers')
 
-SKIN = [(150, 104, 82), (166, 118, 93), (186, 136, 111), (196, 147, 121), (208, 160, 133)]
-SEAM = (128, 82, 66)
-THREAD, THREAD_HI = (52, 36, 34), (92, 70, 62)
-LID = [(160, 112, 88), (178, 128, 102), (198, 150, 124)]
-LASH = (44, 28, 24)
-WHITE, IRIS, PUPIL = (240, 238, 232), (46, 118, 60), (18, 42, 22)
-
-# a TRUE sphere: the renderer draws a smooth lat/long mesh (MobRendererSphere.renderAdditional), so the texture
-# here is an equirectangular map (512 wide, 228 rows of sphere, u = longitude, v = latitude): stitched villager
-# skin whose eyes are painted round the ball, each pre-stretched by 1/sin(latitude) so it comes out round on the
-# curve, a great staring eye wrapped about the north pole, and a stitched-shut pucker at the south. The front
-# (the nose) faces u = 0.5. Below the map sits the box-UV strip for the nose, the one solid piece of geometry,
-# drawn by the same mesh so it can never drift from the skin. The geo model keeps a single 1-unit cube hidden
-# inside the mesh, because the engine wants a model.
-
 W, VROWS, H = 512, 228, 256
-
-def skin_fill(a, r):
-    for y in range(H):
-        for x in range(W):
-            n = r.random()
-            c = SKIN[2] if n < .5 else SKIN[3] if n < .8 else SKIN[1] if n < .94 else SKIN[4]
-            a[y, x] = list(c) + [255]
+FLESH = [(84, 12, 18), (118, 22, 26), (152, 34, 36), (184, 50, 48), (212, 74, 64), (232, 110, 92)]
+VEIN = [(60, 10, 32), (104, 20, 44), (150, 38, 58)]
+FAT = [(216, 190, 164), (236, 216, 190)]
+LID = [(150, 44, 56), (178, 64, 70), (196, 84, 84)]
+SLIT = (36, 10, 14)
+SCLERA, BLOOD, IRIS, PUPIL = (228, 216, 208), (196, 64, 58), (52, 122, 64), (14, 6, 8)
+TOOTH = [(230, 220, 196), (198, 184, 156)]
+MAW, LIP = (24, 6, 10), [(112, 18, 26), (148, 34, 40)]
 
 def lat_stretch(y):
-    th = max(0.08, math.sin(math.pi * min(1.0, y / VROWS)))
-    return 1.0 / th
+    return 1.0 / max(0.08, math.sin(math.pi * min(1.0, y / VROWS)))
 
-def seams(a, r):
-    """patch seams: wandering lines of longitude and latitude, sewn with thread"""
-    def stitch(x, y, horiz):
-        a[y % VROWS, x % W, :3] = THREAD
-        for sgn in (-1, 1):
-            px_, py_ = (x, y + sgn) if horiz else (x + sgn, y)
-            if 0 <= py_ < VROWS and r.random() < .8:
-                a[py_, px_ % W, :3] = THREAD_HI if sgn < 0 else THREAD
-    for k in range(7):                                        # lines of longitude, pinching at the poles
-        x0 = int(W * (k + r.random() * 0.5) / 7)
-        for y in range(6, VROWS - 10):
-            x = x0 + int(6 * math.sin(y * 0.045 + k))
-            a[y, x % W, :3] = SEAM
-            if y % 5 == 2: stitch(x, y, False)
-    for k in range(5):                                        # rings of latitude
-        y0 = 24 + k * 44 + r.randint(-4, 4)
-        if y0 >= VROWS - 8: continue
-        for x in range(W):
-            y = y0 + int(3 * math.sin(x * 0.03 + k * 2))
-            if 0 <= y < VROWS:
-                a[y, x, :3] = SEAM
-                if x % 7 == 3: stitch(x, y, True)
+def flesh_fill(a, x0, y0, w, h, r, wrapx=False, seed_phase=0.0):
+    """muscle: bands winding round (periodic in x where it wraps), marbled and jittered"""
+    for y in range(h):
+        for x in range(w):
+            gx = x / w * 2 * math.pi if wrapx else x * 0.049
+            v = math.sin(y * 0.33 + 4.0 * math.sin(gx * 6 + y * 0.012 + seed_phase)) \
+                + 0.6 * math.sin(gx * 13 + y * 0.21) + r.uniform(-0.9, 0.9)
+            i = 0 if v < -1.6 else 1 if v < -0.7 else 2 if v < 0.4 else 3 if v < 1.3 else 4
+            a[y0 + y, x0 + x] = list(FLESH[i]) + [255]
+    for _ in range(w * h // 110):                                 # glisten
+        x, y = r.randrange(w), r.randrange(h)
+        a[y0 + y, x0 + x, :3] = FLESH[5]
 
-def eye(a, uf, vf, open_, r, size=22):
-    """an eye at longitude uf, latitude vf (fractions), painted elliptical so it is round on the sphere"""
+def veins(a, r, n, rows=VROWS):
+    """branching vessels, dark with a lit edge, wrapping round the ball"""
+    walks = [(r.randrange(W), r.randrange(10, rows - 10), r.uniform(0, 6.28)) for _ in range(n)]
+    budget = n * 3                                                 # walks drawn in all, branches included
+    while walks and budget > 0:
+        budget -= 1
+        x, y, ang = walks.pop()
+        for step in range(r.randrange(40, 110)):
+            ang += r.uniform(-0.5, 0.5)
+            x += math.cos(ang); y += math.sin(ang) * 0.7
+            xi, yi = int(x) % W, int(y)
+            if not (2 <= yi < rows - 2): break
+            a[yi, xi, :3] = VEIN[1]; a[yi + 1, xi, :3] = VEIN[0]
+            if step % 5 < 2: a[yi - 1, xi, :3] = VEIN[2]
+            if step % 37 == 20: walks.append((x, y, ang + r.choice((-1.1, 1.1))))
+    for _ in range(n * 3):                                        # short pale streaks of fat and sinew
+        x, y, ang = r.randrange(W), r.randrange(14, rows - 14), r.uniform(0, 6.28)
+        for _ in range(r.randrange(6, 16)):
+            x += math.cos(ang) * 1.3; y += math.sin(ang) * 0.5
+            yi = int(y)
+            if 2 <= yi < rows - 2: a[yi, int(x) % W, :3] = FAT[r.randrange(2)]
+
+def eye(a, uf, vf, open_, r, size=24):
+    """a swollen eye: bruised rings of lid, shut in a slit - or wide, bloodshot and staring"""
     cy = int(vf * VROWS); cx = int(uf * W)
-    wpx = int(size * lat_stretch(cy) / 2); hpx = size // 2 - 2
-    wpx = min(wpx, W // 5)
-    for y in range(-hpx, hpx + 1):
-        for x in range(-wpx, wpx + 1):
-            dx = x / wpx; dy = y / hpx
+    wpx = min(int(size * lat_stretch(cy) / 2), W // 5); hpx = size // 2 - 2
+    for y in range(-hpx - 3, hpx + 4):
+        for x in range(-wpx - int(wpx * 0.3), wpx + int(wpx * 0.3) + 1):
+            dx = x / (wpx + 1e-6); dy = y / (hpx + 1e-6)
             d = dx * dx + dy * dy
-            if d > 1.15: continue
             yy = cy + y
             if not (0 <= yy < VROWS): continue
-            if d > 0.78: c = (104, 62, 48)
+            if d > 1.7: continue
+            if d > 1.0:                                            # the swollen rim
+                c = LID[0] if d > 1.4 else LID[1]
             elif open_:
-                c = WHITE
-                if abs(dx) < .45: c = IRIS
-                if abs(dx) < .2 and abs(dy) < .5: c = PUPIL
+                c = SCLERA
+                if (x * 7 + y * 13) % 11 == 0 and d > 0.35: c = BLOOD
+                if d < 0.42: c = IRIS
+                if d < 0.14: c = PUPIL
             else:
-                c = LID[1] if (x + y) % 2 else LID[2]
-                if abs(dy) < .3: c = LASH
+                c = LID[2] if d < 0.5 else LID[1]
+                if abs(dy) < 0.22: c = SLIT
             a[yy, (cx + x) % W, :3] = c
-    if not open_:
-        for x in range(-wpx + 1, wpx, 2):
-            yy = cy + hpx
-            if 0 <= yy < VROWS: a[yy, (cx + x) % W, :3] = THREAD
+
+def maw(a, open_, r):
+    """the mouth, under the nose: lips pressed in a long line - or gaping, rimmed with crooked teeth"""
+    cy, cx = int(0.645 * VROWS), W // 2
+    wpx, hpx = 64, 15
+    for y in range(-hpx - 4, hpx + 5):
+        for x in range(-wpx - 8, wpx + 9):
+            dx = x / wpx; dy = y / hpx
+            d = dx * dx + dy * dy * (1.6 if not open_ else 1.0)
+            yy = cy + y
+            if d > 1.65 or not (0 <= yy < VROWS): continue
+            if d > 1.0: c = LIP[0] if d > 1.3 else LIP[1]
+            elif not open_:
+                c = LIP[1] if abs(dy) > 0.5 else (LIP[0] if abs(dy) > 0.2 else MAW)
+            else:
+                c = MAW
+                tooth = (x + wpx) % 14
+                depth = 0.55 + 0.35 * math.sin((x + wpx) * 0.9)
+                if dy < -1 + depth * (0.9 - 0.2 * (tooth % 3)) and tooth < 6 and dy < 0: c = TOOTH[tooth % 2]
+                if dy > 1 - depth * (0.8 - 0.15 * (tooth % 2)) and tooth >= 7 and dy > 0: c = TOOTH[tooth % 2]
+            a[yy, (cx + x) % W, :3] = c
 
 def pole_eye(a, open_, r):
-    """the crown: one great eye wrapped about the north pole - rings in the map become circles on the sphere"""
-    for y in range(0, 15):
+    for y in range(0, 16):
         for x in range(W):
             if open_:
-                c = PUPIL if y < 4 else IRIS if y < 9 else WHITE if y < 13 else (104, 62, 48)
+                c = PUPIL if y < 4 else IRIS if y < 9 else (BLOOD if x % 17 < 2 and y > 10 else SCLERA) if y < 14 else LID[1]
             else:
-                c = LASH if y < 3 else LID[1] if y < 8 + (x // 9) % 2 else LID[2] if y < 13 else (104, 62, 48)
+                c = SLIT if y < 3 else LID[2] if y < 9 else LID[1] if y < 14 else LID[0]
             a[y, x, :3] = c
 
-def south_pucker(a, r):
-    """the underside, drawn tight and sewn shut"""
-    for y in range(VROWS - 11, VROWS):
+def south_knot(a, r):
+    """every vein on the god runs down and in, to a dark knot beneath it"""
+    for y in range(VROWS - 16, VROWS):
+        k = VROWS - y
         for x in range(W):
-            k = VROWS - y
-            if k < 4: a[y, x, :3] = (96, 56, 44) if x % 3 else (80, 46, 38)
-            elif x % 9 < 2 and k < 9: a[y, x, :3] = THREAD if k % 2 else THREAD_HI
+            if x % max(2, k) == 0: a[y, x, :3] = VEIN[0]
+            elif x % max(2, k) == 1: a[y, x, :3] = VEIN[1]
+    a[VROWS - 3:VROWS, :, 0:3] = VEIN[0]
 
 def nose_strip(a, r):
-    """the nose's box UV, in the strip below the sphere map: a 10x14x8 box laid out at (0, 230)"""
-    u, v, w, h, d = 0, 230, 10, 14, 8
-    for (x, y, fw, fh) in ((u + d, v, w, d), (u + d + w, v, w, d), (u, v + d, d, h), (u + d + w, v + d, d, h),
-                           (u + d, v + d, w, h), (u + 2 * d + w, v + d, w, h)):
-        for yy in range(fh):
-            for xx in range(fw):
-                n = r.random()
-                c = SKIN[1] if n < .4 else SKIN[2] if n < .85 else SKIN[3]
-                a[y + yy, x + xx] = list((np.array(c) * 0.93).astype(int)) + [255]
+    """the nose's box UV at (0, 230), 10x14x8: raw flesh, darker"""
+    for yy in range(230, 252):
+        for xx in range(0, 36):
+            n = r.random()
+            c = FLESH[1] if n < .45 else FLESH[2] if n < .9 else FLESH[3]
+            a[yy, xx] = list(c) + [255]
+
+def orb_strip(a, open_, r):
+    """the orbiting eye-orbs' own little map: 128x24 at (64, 230), one staring eye on its front"""
+    sub = np.zeros((24, 128, 4), np.uint8)
+    rr = random.Random(21)
+    flesh_fill(sub, 0, 0, 128, 24, rr, wrapx=True, seed_phase=2.0)
+    for y in range(24):
+        for x in range(128):
+            dx = (x - 64) / 16.0; dy = (y - 12) / 9.0
+            d = dx * dx + dy * dy
+            if d > 1.6: continue
+            if d > 1.0: c = LID[1]
+            elif open_:
+                c = SCLERA
+                if d < 0.5: c = IRIS
+                if d < 0.18: c = PUPIL
+            else:
+                c = LID[2] if abs(dy) > 0.25 else SLIT
+            sub[y, x, :3] = c
+    a[230:254, 64:192] = sub
+
+def tendril_strip(a, r):
+    """the tendrils' map: 64x16 at (200, 230), veined flesh"""
+    sub = np.zeros((16, 64, 4), np.uint8)
+    rr = random.Random(33)
+    flesh_fill(sub, 0, 0, 64, 16, rr, wrapx=True, seed_phase=4.0)
+    for x in range(64):
+        y = int(8 + 4 * math.sin(x * 2 * math.pi / 64 * 3))
+        sub[y % 16, x, :3] = VEIN[1]; sub[(y + 1) % 16, x, :3] = VEIN[0]
+    a[230:246, 200:264] = sub
 
 def build(open_):
     r = random.Random(7)
     a = np.zeros((H, W, 4), np.uint8)
-    skin_fill(a, r)
-    seams(a, r)
-    # the eyes, scattered about the god; the front (u 0.5) keeps clear for the nose, with two flanking it
-    for (uf, vf, size) in ((0.415, 0.47, 24), (0.585, 0.47, 24),      # flanking the nose
-                           (0.18, 0.40, 22), (0.82, 0.55, 22),
-                           (0.30, 0.68, 20), (0.70, 0.30, 20),
-                           (0.05, 0.52, 22), (0.52, 0.76, 18)):
+    flesh_fill(a, 0, 0, W, VROWS, r, wrapx=True)
+    veins(a, r, 22)
+    for (uf, vf, size) in ((0.405, 0.42, 30), (0.595, 0.42, 30),      # the pair glowering over the nose
+                           (0.17, 0.38, 26), (0.83, 0.55, 26),
+                           (0.29, 0.66, 22), (0.71, 0.28, 22),
+                           (0.045, 0.50, 28), (0.55, 0.80, 18), (0.93, 0.74, 18)):
         eye(a, uf, vf, open_, r, size)
+    maw(a, open_, r)
     pole_eye(a, open_, r)
-    south_pucker(a, r)
+    south_knot(a, r)
     nose_strip(a, r)
+    orb_strip(a, open_, r)
+    tendril_strip(a, r)
     return a
 
 def model():
     """the engine needs a model: one cube hidden inside the mesh (the sphere itself is drawn by the renderer)"""
     return {'format_version': '1.10.0', 'geometry.btavillagers.sphere': {
         'texturewidth': W, 'textureheight': H,
-        'visible_bounds_width': 4, 'visible_bounds_height': 4, 'visible_bounds_offset': [0, 1.5, 0],
+        'visible_bounds_width': 6, 'visible_bounds_height': 6, 'visible_bounds_offset': [0, 1.5, 0],
         'bones': [{'name': 'core', 'pivot': [0, 24, 0], 'cubes': [{'origin': [-0.5, 23.5, -0.5], 'size': [1, 1, 1], 'uv': [40, 60]}]}]}}
 
 if __name__ == '__main__':

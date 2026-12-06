@@ -9,19 +9,23 @@ import net.minecraft.core.util.helper.MathHelper;
 import org.useless.dragonfly.models.entity.StaticEntityModel;
 
 /**
- * Draws the Sphere as an actual sphere: a smooth ball of rings and segments tessellated right here, wrapped in the
- * equirectangular stitched-skin map (eyes shut in skin 0, open in skin 1), with the villager nose a box on its
- * front, part of the same mesh so the face never drifts from the skin. It turns slowly, pulses like a heart, and
- * while the ritual runs it is drawn small and swells with the chant. The geo model holds one cube hidden inside
- * the ball, because the engine insists on a model; everything you see comes from here.
+ * Draws the Sphere as an actual sphere: a smooth ball of rings and segments tessellated right here, wrapped in
+ * the equirectangular flesh map (every eye bruised shut in skin 0; open, bloodshot and glaring in skin 1, the maw
+ * agape), with the villager nose a box on its front, part of the same mesh so the face never drifts from the
+ * skin. It turns slowly, and breathes - the pulse runs through all three axes slightly out of step, so the flesh
+ * heaves rather than throbs. While the ritual runs it is drawn small and swells with the chant; the moment it
+ * wakes, five eye-orbs bud off and circle it and five veined tendrils unfurl and sway beneath it, each drawn from
+ * its own little map below the main one. The geo model holds one cube hidden inside the ball, because the engine
+ * insists on a model; everything you see comes from here.
  */
 @Environment(EnvType.CLIENT)
 public class MobRendererSphere extends MobRenderer<MobSphere> {
 	private static final String TEX = "/assets/btavillagers/textures/entity/sphere/";
 	private static final int RINGS = 18, SEGS = 30;
-	/** The sphere's map fills 228 of the texture's 256 rows; below it lies the nose's strip. */
+	/** The sphere's map fills 228 of the texture's 256 rows; below it lie the nose, orb and tendril strips. */
 	private static final double VMAX = 228.0 / 256.0;
-	private static final float RADIUS = 1.5F;
+	private static final float RADIUS = 1.9F;
+	private static final int ORBS = 5, TENDRILS = 5, SEGMENTS = 6;
 
 	public MobRendererSphere() {
 		super(1.2F);
@@ -46,34 +50,68 @@ public class MobRendererSphere extends MobRenderer<MobSphere> {
 		this.bindTexture(TEX + (mob.isRitual() ? "0" : "1") + ".png");
 		float t = mob.tickCount + partialTick;
 		float grow = mob.isRitual() ? 0.08F + 0.92F * mob.growth() : 1.0F;
-		float pulse = 1.0F + (mob.isRitual() ? 0.02F : 0.045F) * MathHelper.sin(t * 0.18F);
+		float beat = mob.isRitual() ? 0.02F : 0.05F;
 		GLRenderer.pushFrame();
-		GLRenderer.modelM4f().translate(0.0F, 1.5F, 0.0F)
+		GLRenderer.modelM4f().translate(0.0F, RADIUS, 0.0F)
 			.rotateY(t * (mob.isRitual() ? 0.012F : 0.03F))
-			.scale(grow * pulse);
+			.scale(grow * (1.0F + beat * MathHelper.sin(t * 0.18F)),
+				grow * (1.0F + beat * MathHelper.sin(t * 0.18F + 1.1F)),         // it breathes, not just throbs
+				grow * (1.0F + beat * MathHelper.sin(t * 0.18F + 2.3F)));
 		tessellator.startDrawingQuads();
-		for (int i = 0; i < RINGS; i++) {
-			double t0 = Math.PI * i / RINGS, t1 = Math.PI * (i + 1) / RINGS;
-			for (int j = 0; j < SEGS; j++) {
-				double p0 = Math.PI * 2 * j / SEGS, p1 = Math.PI * 2 * (j + 1) / SEGS;
-				quad(tessellator, t0, p0, t0, p1, t1, p1, t1, p0);
-				quad(tessellator, t1, p0, t1, p1, t0, p1, t0, p0);        // and its back, whichever way the wind blows
-			}
-		}
+		ball(tessellator, RINGS, SEGS, RADIUS, 0.0, 0.0, 1.0, VMAX);
 		nose(tessellator);
 		tessellator.draw();
 		GLRenderer.popFrame();
+		if (!mob.isRitual()) {
+			// the god's court: eye-orbs circling it, tendrils trailing and swaying under it
+			for (int k = 0; k < ORBS; k++) {
+				float ang = t * 0.035F + k * ((float) Math.PI * 2 / ORBS);
+				float ox = MathHelper.cos(ang) * 3.1F, oz = MathHelper.sin(ang) * 3.1F;
+				float oy = RADIUS + MathHelper.sin(t * 0.05F + k * 1.7F) * 0.9F;
+				GLRenderer.pushFrame();
+				GLRenderer.modelM4f().translate(ox, oy, oz).rotateY(-ang + (float) Math.PI / 2);   // its eye swept outward
+				tessellator.startDrawingQuads();
+				ball(tessellator, 8, 10, 0.42, 64 / 512.0, 230 / 256.0, 192 / 512.0, 254 / 256.0);
+				tessellator.draw();
+				GLRenderer.popFrame();
+			}
+			for (int k = 0; k < TENDRILS; k++) {
+				float root = k * ((float) Math.PI * 2 / TENDRILS) + 0.5F;
+				float rx = MathHelper.cos(root) * RADIUS * 0.45F, rz = MathHelper.sin(root) * RADIUS * 0.45F;
+				for (int sgm = 0; sgm < SEGMENTS; sgm++) {
+					float sway = (sgm + 1) * 0.16F * MathHelper.sin(t * 0.07F + k * 1.26F + sgm * 0.55F);
+					float swayZ = (sgm + 1) * 0.13F * MathHelper.sin(t * 0.055F + k * 1.9F + sgm * 0.5F + 1.3F);
+					GLRenderer.pushFrame();
+					GLRenderer.modelM4f().translate(rx + sway, RADIUS * 0.35F - sgm * 0.32F, rz + swayZ);
+					tessellator.startDrawingQuads();
+					ball(tessellator, 6, 8, 0.40 - sgm * 0.052, 200 / 512.0, 230 / 256.0, 264 / 512.0, 246 / 256.0);
+					tessellator.draw();
+					GLRenderer.popFrame();
+				}
+			}
+		}
 	}
 
-	private static void quad(TessellatorGeneral t, double... tp) {
-		for (int k = 0; k < 8; k += 2) vertex(t, tp[k], tp[k + 1]);
+	/** A ball of rings and segments, every quad both windings, its map drawn from the given window. */
+	private static void ball(TessellatorGeneral t, int rings, int segs, double radius, double u0, double v0, double u1, double v1) {
+		for (int i = 0; i < rings; i++) {
+			double t0 = Math.PI * i / rings, t1 = Math.PI * (i + 1) / rings;
+			for (int j = 0; j < segs; j++) {
+				double p0 = Math.PI * 2 * j / segs, p1 = Math.PI * 2 * (j + 1) / segs;
+				quad(t, radius, u0, v0, u1, v1, t0, p0, t0, p1, t1, p1, t1, p0);
+				quad(t, radius, u0, v0, u1, v1, t1, p0, t1, p1, t0, p1, t0, p0);
+			}
+		}
 	}
 
-	/** One point of the ball: its position is its own normal, its map point its angles. */
-	private static void vertex(TessellatorGeneral t, double theta, double phi) {
-		double x = Math.sin(theta) * Math.sin(phi), y = Math.cos(theta), z = Math.sin(theta) * Math.cos(phi);
-		t.setNormal((float) x, (float) y, (float) z);
-		t.addVertexWithUV(x * RADIUS, y * RADIUS, z * RADIUS, phi / (Math.PI * 2), theta / Math.PI * VMAX);
+	private static void quad(TessellatorGeneral t, double radius, double u0, double v0, double u1, double v1, double... tp) {
+		for (int k = 0; k < 8; k += 2) {
+			double theta = tp[k], phi = tp[k + 1];
+			double x = Math.sin(theta) * Math.sin(phi), y = Math.cos(theta), z = Math.sin(theta) * Math.cos(phi);
+			t.setNormal((float) x, (float) y, (float) z);
+			t.addVertexWithUV(x * radius, y * radius, z * radius,
+				u0 + (u1 - u0) * (phi / (Math.PI * 2)), v0 + (v1 - v0) * (theta / Math.PI));
+		}
 	}
 
 	/** The nose, jutting from the front of the ball (the front faces -z, the map's u = 0.5). */

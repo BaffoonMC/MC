@@ -34,7 +34,7 @@ public class MobSphere extends MobFlying implements Enemy {
 	public MobSphere(World world) {
 		super(world);
 		this.setTextureIdentifier(Villagers.MOD_ID, "sphere");
-		this.setSize(3.0F, 3.0F);
+		this.setSize(3.8F, 3.8F);
 		this.setHealthRaw(this.getMaxHealth());
 	}
 
@@ -125,7 +125,7 @@ public class MobSphere extends MobFlying implements Enemy {
 			double d = Math.sqrt(dx * dx + dz * dz);
 			if (d > 4) { this.xd += dx / d * 0.004; this.zd += dz / d * 0.004; }
 			this.xd *= 0.96; this.zd *= 0.96;
-			if (this.attackTime <= 0 && this.distanceTo(quarry) < 2.8F) {
+			if (this.attackTime <= 0 && this.distanceTo(quarry) < 3.4F) {
 				this.attackTime = 24;
 				quarry.hurt(this, 6, DamageType.COMBAT);
 			}
