@@ -25,7 +25,7 @@ public class MobRendererSphere extends MobRenderer<MobSphere> {
 	/** The sphere's map fills 228 of the texture's 256 rows; below it lie the nose, orb and tendril strips. */
 	private static final double VMAX = 228.0 / 256.0;
 	private static final float RADIUS = 1.9F;
-	private static final int ORBS = 5, TENDRILS = 5, SEGMENTS = 6;
+	private static final int ORBS = 5, TENDRILS = 5, SEGMENTS = 6, GLOBS = 7;
 
 	public MobRendererSphere() {
 		super(1.2F);
@@ -56,20 +56,67 @@ public class MobRendererSphere extends MobRenderer<MobSphere> {
 		super.renderAdditional(tessellator, mob, partialTick);
 		this.bindTexture(TEX + face(mob) + ".png");
 		float t = mob.tickCount + partialTick;
-		float grow = mob.isRitual() ? 0.08F + 0.92F * mob.growth() : 1.0F;
-		float beat = mob.isRitual() ? 0.02F : 0.05F;
+		boolean ritual = mob.isRitual();
+		float grow = ritual ? 0.08F + 0.92F * mob.growth() : 1.0F;
+		float beat = ritual ? 0.045F : 0.05F;
+		float ss = ritual ? MathHelper.sin(t * 0.08F) : 0.0F;
+		float slam = 0.10F * ss * ss * ss * ss * ss * ss;                        // a slow deep swell-and-slam as it feeds
+		// preRenderTransform leaves the frame in model units (1/16 block); return to block units once, here
+		GLRenderer.pushFrame();
+		GLRenderer.modelM4f().scale(16.0F, 16.0F, 16.0F);
 		GLRenderer.pushFrame();
 		GLRenderer.modelM4f().translate(0.0F, RADIUS, 0.0F)
-			.rotateY(mob.isRitual() ? t * 0.012F : 0.0F)                         // awake it turns itself, to face you
-			.scale(grow * (1.0F + beat * MathHelper.sin(t * 0.18F)),
-				grow * (1.0F + beat * MathHelper.sin(t * 0.18F + 1.1F)),         // it breathes, not just throbs
-				grow * (1.0F + beat * MathHelper.sin(t * 0.18F + 2.3F)));
+			.rotateY(ritual ? t * 0.012F : 0.0F)                                 // awake it turns itself, to face you
+			.scale(grow * (1.0F + slam + beat * MathHelper.sin(t * 0.18F)),
+				grow * (1.0F + slam + beat * MathHelper.sin(t * 0.18F + 1.1F)),  // it breathes, not just throbs
+				grow * (1.0F + slam + beat * MathHelper.sin(t * 0.18F + 2.3F)));
 		tessellator.startDrawingQuads();
 		ball(tessellator, RINGS, SEGS, RADIUS, 0.0, 0.0, 1.0, VMAX);
 		nose(tessellator);
 		tessellator.draw();
 		GLRenderer.popFrame();
-		if (!mob.isRitual()) {
+		if (ritual) {
+			// the fusion: clots of flesh stream in from all sides, stretched along their flight,
+			// each with a smaller clot trailing it, spiralling down onto the half-made god
+			for (int k = 0; k < GLOBS; k++) {
+				for (int trail = 0; trail < 2; trail++) {
+					float p = MobSphere.globPhase(k, t - trail * 7.0F);
+					if (trail == 1 && p > 0.93F) continue;                       // the tail never runs ahead of its clot
+					float ease = p * p * (3.0F - 2.0F * p);
+					float dist = 5.4F * (1.0F - ease) + RADIUS * 0.55F * grow;
+					float ang = k * 2.39996F + p * 6.0F;
+					float gy = 0.45F + (RADIUS - 0.45F) * ease + MathHelper.sin(p * 9.0F + k) * 0.35F * (1.0F - ease);
+					float size = (0.26F + 0.09F * (k % 3)) * (1.0F - 0.55F * ease) * (trail == 0 ? 1.0F : 0.55F);
+					GLRenderer.pushFrame();
+					GLRenderer.modelM4f().translate(MathHelper.cos(ang) * dist, gy, MathHelper.sin(ang) * dist)
+						.rotateY(-ang).scale(1.35F, 0.8F, 0.8F);                 // drawn out toward the thing pulling it
+					tessellator.startDrawingQuads();
+					ball(tessellator, 6, 8, size, 200 / 512.0, 230 / 256.0, 264 / 512.0, 246 / 256.0);
+					tessellator.draw();
+					GLRenderer.popFrame();
+				}
+			}
+			if (grow > 0.55F) {
+				// its limbs come before its waking: half-formed tendrils thrash under the swelling ball
+				float formed = (grow - 0.55F) / 0.45F;
+				int segs = 1 + (int) (formed * (SEGMENTS - 1));
+				for (int k = 0; k < 3; k++) {
+					float root = k * 2.0944F + 1.0F;
+					float rx = MathHelper.cos(root) * RADIUS * 0.45F * grow, rz = MathHelper.sin(root) * RADIUS * 0.45F * grow;
+					for (int sgm = 0; sgm < segs; sgm++) {
+						float sway = (sgm + 1) * 0.22F * MathHelper.sin(t * 0.16F + k * 2.1F + sgm * 0.7F);     // frantic, unfinished
+						float swayZ = (sgm + 1) * 0.18F * MathHelper.sin(t * 0.13F + k * 1.7F + sgm * 0.6F + 1.3F);
+						GLRenderer.pushFrame();
+						GLRenderer.modelM4f().translate(rx + sway, RADIUS - RADIUS * grow * 0.5F - sgm * 0.30F, rz + swayZ);
+						tessellator.startDrawingQuads();
+						ball(tessellator, 6, 8, (0.34 - sgm * 0.05) * formed + 0.06, 200 / 512.0, 230 / 256.0, 264 / 512.0, 246 / 256.0);
+						tessellator.draw();
+						GLRenderer.popFrame();
+					}
+				}
+			}
+		}
+		if (!ritual) {
 			// the god's court: eye-orbs circling it, tendrils trailing and swaying under it
 			for (int k = 0; k < ORBS; k++) {
 				float ang = t * (0.028F + 0.007F * k) + k * ((float) Math.PI * 2 / ORBS);
@@ -100,6 +147,7 @@ public class MobRendererSphere extends MobRenderer<MobSphere> {
 				}
 			}
 		}
+		GLRenderer.popFrame();                                           // the block-units frame
 	}
 
 	/** A ball of rings and segments, every quad both windings, its map drawn from the given window. */

@@ -39,6 +39,13 @@ public class MobSphere extends MobFlying implements Enemy {
 	}
 
 	public boolean isRitual() { return this.getSkinVariant() <= 100; }
+
+	/** Where the k-th inbound flesh clot is on its journey: 0 far out, 1 bound onto the god. The renderer draws
+	 *  them by this and the client's dust bursts where they strike, so both work from the same clock. */
+	public static float globPhase(int k, float t) {
+		float p = t * (0.0065F + 0.0018F * (k % 3)) + k * 0.371F;
+		return p - (float) Math.floor(p);
+	}
 	public float growth() { return Math.min(100, this.getSkinVariant()) / 100.0F; }
 
 	@Override public int getMaxHealth() { return 100; }
@@ -148,16 +155,54 @@ public class MobSphere extends MobFlying implements Enemy {
 			this.world.playSoundAtEntity(null, this, "btavillagers:heartbeat", 0.9F, 0.55F);
 	}
 
-	/** The manifestation, as those watching see it: motes of red spiralling round the growing god. */
+	private int seenVariant = -1;
+
+	/** The manifestation, as those watching see it: red climbing the god in three arms, dust dragged in off the
+	 *  ground, a burst wherever a clot of flesh strikes home - and when the eyes open, a ring of red and a blast. */
 	private void clientDust() {
+		int v = this.getSkinVariant();
+		if (seenVariant != -1 && seenVariant <= 100 && v == AWAKE) {
+			for (int i = 0; i < 48; i++) {
+				double ang = Math.PI * 2 * i / 48;
+				this.world.spawnParticle("reddust", this.x + Math.cos(ang) * 2.3, this.y + 1.9,
+					this.z + Math.sin(ang) * 2.3, 0.0, 0.0, 0.0, 0, false);
+			}
+			for (int i = 0; i < 14; i++)
+				this.world.spawnParticle("explode", this.x + (this.world.rand.nextDouble() - 0.5) * 3.5,
+					this.y + this.world.rand.nextDouble() * 3.5, this.z + (this.world.rand.nextDouble() - 0.5) * 3.5,
+					0.0, 0.05, 0.0, 0, false);
+			this.world.spawnParticle("hugeexplosion", this.x, this.y + 1.9, this.z, 0.0, 0.0, 0.0, 0, false);
+		}
+		seenVariant = v;
 		float s = growth();
 		if (isRitual()) {
-			double a = this.tickCount * 0.25;
-			double r = 0.8 + 1.6 * s;
-			for (int k = 0; k < 2; k++) {
-				double ang = a + k * Math.PI;
-				this.world.spawnParticle("reddust", this.x + Math.cos(ang) * r, this.y + 1.5 * (0.3 + s) + Math.sin(this.tickCount * 0.1 + k) * 0.5,
+			double a = this.tickCount * 0.22;
+			double r = 1.0 + 1.8 * s;
+			for (int k = 0; k < 3; k++) {                                // three arms of red winding up the god
+				double ang = a + k * (Math.PI * 2 / 3);
+				this.world.spawnParticle("reddust", this.x + Math.cos(ang) * r,
+					this.y + 0.4 + s * 2.6 * (0.5 + 0.5 * Math.sin(this.tickCount * 0.07 + k * 2.1)),
 					this.z + Math.sin(ang) * r, 0.0, 0.0, 0.0, 0, false);
+			}
+			if (this.tickCount % 2 == 0) {                               // dust dragged in off the ground
+				double ang = this.world.rand.nextDouble() * Math.PI * 2;
+				double d = 4.0 + this.world.rand.nextDouble() * 1.5;
+				this.world.spawnParticle("explode", this.x + Math.cos(ang) * d,
+					this.y + 0.2 + this.world.rand.nextDouble() * 0.6, this.z + Math.sin(ang) * d,
+					-Math.cos(ang) * 0.09, 0.03, -Math.sin(ang) * 0.09, 0, false);
+			}
+			float t = this.tickCount;
+			for (int k = 0; k < 7; k++) {                                // a clot strikes home
+				if (globPhase(k, t) < globPhase(k, t - 1.0F)) {
+					double ang = k * 2.39996F + 6.0;
+					double rr = 1.9 * (0.08 + 0.92 * s);
+					double bx = this.x + Math.cos(ang) * rr * 0.9, bz = this.z + Math.sin(ang) * rr * 0.9;
+					for (int i = 0; i < 5; i++)
+						this.world.spawnParticle("reddust", bx + (this.world.rand.nextDouble() - 0.5) * 0.6,
+							this.y + 1.9 + (this.world.rand.nextDouble() - 0.5) * 0.6,
+							bz + (this.world.rand.nextDouble() - 0.5) * 0.6, 0.0, 0.0, 0.0, 0, false);
+					this.world.spawnParticle("explode", bx, this.y + 1.9, bz, 0.0, 0.02, 0.0, 0, false);
+				}
 			}
 		} else if (this.tickCount % 4 == 0) {
 			this.world.spawnParticle("reddust", this.x + (this.world.rand.nextDouble() - 0.5) * 3,
