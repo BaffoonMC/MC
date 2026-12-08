@@ -160,6 +160,7 @@ public class MobSphere extends MobFlying implements Enemy {
 	/** The manifestation, as those watching see it: red climbing the god in three arms, dust dragged in off the
 	 *  ground, a burst wherever a clot of flesh strikes home - and when the eyes open, a ring of red and a blast. */
 	private void clientDust() {
+		SphereDread.poke(this);                                          // the sky and the boss bar watch through this
 		int v = this.getSkinVariant();
 		if (seenVariant != -1 && seenVariant <= 100 && v == AWAKE) {
 			for (int i = 0; i < 48; i++) {

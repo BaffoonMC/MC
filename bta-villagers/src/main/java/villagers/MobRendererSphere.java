@@ -169,6 +169,19 @@ public class MobRendererSphere extends MobRenderer<MobSphere> {
 			GLRenderer.enableState(State.BLEND);
 			GLRenderer.setBlendFunc(BlendFactor.SRC_ALPHA, BlendFactor.ONE_MINUS_SRC_ALPHA);
 			GLRenderer.setDepthMask(false);
+			// the rapture: stars torn out of the night, streaking down all around it
+			tessellator.startDrawingQuads();
+			for (int k = 0; k < 22; k++) {
+				float spd = 0.0045F + 0.0022F * (k % 3);
+				float p = t * spd + k * 0.517F; p -= (float) Math.floor(p);
+				float sang = k * 4.07993F;
+				float srad = 7.0F + 21.0F * ((k * 0.37F) % 1.0F);
+				float sx = MathHelper.cos(sang) * srad + p * 1.4F * MathHelper.sin(k);
+				float sz = MathHelper.sin(sang) * srad + p * 1.1F * MathHelper.cos(k * 2);
+				float sy = 30.0F - p * 33.0F;
+				streak(tessellator, sx, sy, sz, 0.13, 2.0 + 0.8 * (k % 3));
+			}
+			tessellator.draw();
 			GLRenderer.pushFrame();
 			GLRenderer.modelM4f().translate(0.0F, RADIUS, 0.0F).rotateY(-t * 0.006F);
 			tessellator.startDrawingQuads();
@@ -233,6 +246,17 @@ public class MobRendererSphere extends MobRenderer<MobSphere> {
 			t.setNormal((float) (Math.cos(ba) * cx), (float) Math.sin(ba), (float) (Math.cos(ba) * sx));
 			t.addVertexWithUV(x, y, z, v[k + 2], v[k + 3]);
 		}
+	}
+
+	/** A falling star: two crossed vertical quads, the bright head at the foot of its strip. */
+	private static void streak(TessellatorGeneral t, float x, float y, float z, double w, double len) {
+		double u0 = 480 / 512.0, v0 = 230 / 256.0, u1 = 496 / 512.0, v1 = 254 / 256.0;
+		t.setNormal(0.0F, 0.0F, 1.0F);
+		t.addVertexWithUV(x - w, y + len, z, u0, v0); t.addVertexWithUV(x + w, y + len, z, u1, v0);
+		t.addVertexWithUV(x + w, y, z, u1, v1); t.addVertexWithUV(x - w, y, z, u0, v1);
+		t.setNormal(1.0F, 0.0F, 0.0F);
+		t.addVertexWithUV(x, y + len, z - w, u0, v0); t.addVertexWithUV(x, y + len, z + w, u1, v0);
+		t.addVertexWithUV(x, y, z + w, u1, v1); t.addVertexWithUV(x, y, z - w, u0, v1);
 	}
 
 	/** The shroud: one winding only, so the thin places stay thin, drawn from its own translucent window. */

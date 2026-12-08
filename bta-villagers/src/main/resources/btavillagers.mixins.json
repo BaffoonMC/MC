@@ -22,6 +22,8 @@
     "client.MobRendererBipedCarryMixin",
     "client.MobRendererPlayerCarryMixin",
     "client.ItemRendererCarryMixin",
-    "client.MinecraftCarryMixin"
+    "client.MinecraftCarryMixin",
+    "client.WorldClientMixin",
+    "client.HudIngameMixin"
   ]
 }

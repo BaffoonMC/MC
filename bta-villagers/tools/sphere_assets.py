@@ -297,6 +297,22 @@ def veil_strip(a, r):
         x, y = rr.randint(x0 + 2, x1 - 4), rr.randint(y0 + 2, y1 - 3)
         a[y, x] = (235, 60, 50, 255); a[y, x + 2] = (235, 60, 50, 255)
 
+def star_strip(a, r):
+    """the falling stars' streak at (480,230)-(496,254): a white-gold head, a dying amber tail"""
+    x0, y0, x1, y1 = 480, 230, 496, 254
+    cxs = (x0 + x1) // 2
+    for y in range(y0, y1):
+        f = (y - y0) / 23.0                                             # 0 tail (top) -> 1 head (bottom)
+        for x in range(x0, x1):
+            d = abs(x - cxs + 0.5) / 8.0
+            core = f ** 2.2 * max(0.0, 1 - d * (3.5 - 2.2 * f))
+            if core <= 0.02:
+                a[y, x] = (0, 0, 0, 0); continue
+            al = int(255 * min(1.0, core * 1.6))
+            a[y, x] = (255, int(246 - 60 * (1 - f)), int(228 - 150 * (1 - f)), al)
+    for dx in range(-4, 5):                                             # the head's cross-flare
+        a[y1 - 3, cxs + dx] = (255, 252, 240, max(0, 255 - abs(dx) * 52))
+
 MODES = {0: ('shut', 'shut'), 1: ('open', 'ajar'), 2: ('open', 'wide'), 3: ('blink', 'ajar')}
 
 def build(skin):
@@ -332,6 +348,7 @@ def build(skin):
     tendril_strip(a, r)
     ring_strip(a, r)
     veil_strip(a, r)
+    star_strip(a, r)
     return a
 
 def model():
