@@ -20,6 +20,23 @@ public abstract class HudIngameMixin extends Gui {
 	@Shadow protected Minecraft mc;
 	@Shadow protected FontRenderer fontRenderer;
 
+	private static long btavillagers$musicStart = 0L;
+
+	/** The theme starts the moment it is made whole, loops while it lives, and stops with it. */
+	private void btavillagers$music(MobSphere boss) {
+		boolean want = boss != null && !boss.isRitual();
+		long now = System.nanoTime();
+		if (want && (btavillagers$musicStart == 0L || now - btavillagers$musicStart > 75_500_000_000L)) {
+			this.mc.sndManager.playMusic("btavillagers:sphere_theme",
+				(float) boss.x, (float) boss.y, (float) boss.z, 1.0F, 1.0F);
+			btavillagers$musicStart = now;
+		} else if (!want && btavillagers$musicStart != 0L) {
+			this.mc.sndManager.stopMusic();
+			this.mc.sndManager.resetMusicTicks();
+			btavillagers$musicStart = 0L;
+		}
+	}
+
 	@Inject(method = "renderGameOverlay(FZII)V", at = @At("TAIL"))
 	private void btavillagers$sphereBossBar(float partialTick, boolean flag, int a, int b, CallbackInfo ci) {
 		if (this.mc == null || this.mc.resolution == null || this.fontRenderer == null) return;
@@ -40,6 +57,7 @@ public abstract class HudIngameMixin extends Gui {
 			this.drawRect(0, 0, sw, sh, ((int) (fa * 110) << 24) | 0x8E0E0E);
 		}
 		MobSphere boss = SphereDread.boss();
+		btavillagers$music(boss);
 		if (boss == null) return;
 		int w = 182, cx = sw / 2, x = cx - w / 2, y = 14;
 		boolean ritual = boss.isRitual();

@@ -48,5 +48,10 @@
       "entity/sphere/whisper1.ogg",
       "entity/sphere/whisper2.ogg"
     ]
+  },
+  "sphere_theme": {
+    "sounds": [
+      "music/sphere_theme.ogg"
+    ]
   }
 }
