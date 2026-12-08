@@ -30,5 +30,21 @@ public final class SphereDread {
 		return level;
 	}
 
+	private static long flashNano = -1, dyingNano = -1;
+
+	/** The white-to-red blink of the moment the eyes open; alpha fades over 1.6s. */
+	public static void flash() { flashNano = System.nanoTime(); }
+
+	public static float flashAlpha() {
+		if (flashNano < 0) return 0.0F;
+		float s = (System.nanoTime() - flashNano) / 1.6E9F;
+		return s >= 1.0F ? 0.0F : 1.0F - s;
+	}
+
+	/** The renderer's clock for the collapse: seconds since the god began unknitting, -1 before. */
+	public static void markDying() { dyingNano = System.nanoTime(); }
+
+	public static float dyingT() { return dyingNano < 0 ? -1.0F : (System.nanoTime() - dyingNano) / 1.0E9F; }
+
 	private SphereDread() {}
 }

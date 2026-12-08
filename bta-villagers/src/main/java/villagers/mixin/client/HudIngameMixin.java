@@ -22,12 +22,30 @@ public abstract class HudIngameMixin extends Gui {
 
 	@Inject(method = "renderGameOverlay(FZII)V", at = @At("TAIL"))
 	private void btavillagers$sphereBossBar(float partialTick, boolean flag, int a, int b, CallbackInfo ci) {
-		MobSphere boss = SphereDread.boss();
-		if (boss == null || this.mc == null || this.mc.resolution == null || this.fontRenderer == null) return;
+		if (this.mc == null || this.mc.resolution == null || this.fontRenderer == null) return;
 		int sw = this.mc.resolution.getScaledWidthScreenCoords();
+		int sh = this.mc.resolution.getScaledHeightScreenCoords();
+		float lvl = SphereDread.level();
+		if (lvl > 0.02F) {                                               // the heartbeat at the edge of sight
+			double pulse = 0.5 + 0.5 * Math.sin(System.nanoTime() / 1.0E9 * Math.PI * 2 / 1.05);
+			int va = (int) (lvl * (20.0 + 34.0 * pulse));
+			this.drawGradientRect(0, 0, sw, sh / 5, (va << 24) | 0x6E0000, 0x006E0000);
+			this.drawGradientRect(0, sh * 4 / 5, sw, sh, 0x006E0000, (va << 24) | 0x6E0000);
+			this.drawRect(0, 0, sw / 24, sh, ((va / 2) << 24) | 0x6E0000);
+			this.drawRect(sw - sw / 24, 0, sw, sh, ((va / 2) << 24) | 0x6E0000);
+		}
+		float fa = SphereDread.flashAlpha();
+		if (fa > 0.0F) {                                                 // the moment the eyes open: white, then red
+			this.drawRect(0, 0, sw, sh, ((int) (fa * fa * 185) << 24) | 0xF4ECE4);
+			this.drawRect(0, 0, sw, sh, ((int) (fa * 110) << 24) | 0x8E0E0E);
+		}
+		MobSphere boss = SphereDread.boss();
+		if (boss == null) return;
 		int w = 182, cx = sw / 2, x = cx - w / 2, y = 14;
 		boolean ritual = boss.isRitual();
+		boolean dying = boss.getSkinVariant() >= MobSphere.DYING;
 		float fill = ritual ? boss.growth()
+			: dying ? 0.0F
 			: Math.max(0.0F, Math.min(1.0F, boss.getHealth() / (float) boss.getMaxHealth()));
 		// the frame, cut from dark flesh
 		this.drawRect(x - 2, y - 2, x + w + 2, y + 7, 0xFF160407);
@@ -42,7 +60,8 @@ public abstract class HudIngameMixin extends Gui {
 			int tx = x + i * w / 10;
 			this.drawRect(tx, y, tx + 1, y + 5, 0x50160407);
 		}
-		this.drawStringCenteredShadow(this.fontRenderer, ritual ? "The Sphere stirs..." : "The Sphere",
-			cx, 3, ritual ? 0xC9A0E8 : 0xFFB4A8);
+		this.drawStringCenteredShadow(this.fontRenderer,
+			dying ? "The Sphere unknits..." : ritual ? "The Sphere stirs..." : "The Sphere",
+			cx, 3, dying ? 0x9A9A9A : ritual ? 0xC9A0E8 : 0xFFB4A8);
 	}
 }

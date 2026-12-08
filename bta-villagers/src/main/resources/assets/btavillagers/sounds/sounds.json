@@ -26,5 +26,27 @@
     "sounds": [
       "awaken.ogg"
     ]
+  },
+  "voice_awaken": {
+    "sounds": [
+      "entity/sphere/voice_awaken.ogg"
+    ]
+  },
+  "voice_hurt": {
+    "sounds": [
+      "entity/sphere/voice_hurt1.ogg",
+      "entity/sphere/voice_hurt2.ogg"
+    ]
+  },
+  "voice_death": {
+    "sounds": [
+      "entity/sphere/voice_death.ogg"
+    ]
+  },
+  "whisper": {
+    "sounds": [
+      "entity/sphere/whisper1.ogg",
+      "entity/sphere/whisper2.ogg"
+    ]
   }
 }

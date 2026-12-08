@@ -38,6 +38,7 @@ public class MobRendererSphere extends MobRenderer<MobSphere> {
 
 	/** Which face it wears this instant: sealed through the ritual; awake it works its jaw, and now and then it blinks. */
 	private static int face(MobSphere mob) {
+		if (mob.getSkinVariant() >= MobSphere.DYING) return 0;           // the eyes fall shut as it dies
 		if (mob.isRitual()) return 0;
 		if (mob.tickCount % 110 < 5) return 3;                                  // the blink
 		return MathHelper.sin(mob.tickCount * 0.045F) > 0.45F ? 2 : 1;          // the jaw, slowly working
@@ -61,7 +62,11 @@ public class MobRendererSphere extends MobRenderer<MobSphere> {
 		this.bindTexture(TEX + face(mob) + ".png");
 		float t = mob.tickCount + partialTick;
 		boolean ritual = mob.isRitual();
+		boolean dying = mob.getSkinVariant() >= MobSphere.DYING;
+		float dyT = dying ? Math.max(0.0F, Math.min(4.4F, SphereDread.dyingT())) : 0.0F;
+		float dy = dyT / 4.4F;
 		float grow = ritual ? 0.08F + 0.92F * mob.growth() : 1.0F;
+		if (dying) grow *= 1.0F - dy * dy * 0.8F + 0.05F * MathHelper.sin(t * 1.3F) * dy;   // shuddering collapse
 		float beat = ritual ? 0.045F : 0.05F;
 		float ss = ritual ? MathHelper.sin(t * 0.08F) : 0.0F;
 		float slam = 0.10F * ss * ss * ss * ss * ss * ss;                        // a slow deep swell-and-slam as it feeds
@@ -75,7 +80,7 @@ public class MobRendererSphere extends MobRenderer<MobSphere> {
 				grow * (1.0F + slam + beat * MathHelper.sin(t * 0.18F + 1.1F)),  // it breathes, not just throbs
 				grow * (1.0F + slam + beat * MathHelper.sin(t * 0.18F + 2.3F)));
 		tessellator.startDrawingQuads();
-		roilT = t * 0.055; roilAmp = ritual ? 0.035 * grow : 0.05;       // the flesh itself heaves and crawls
+		roilT = t * 0.055; roilAmp = ritual ? 0.035 * grow : (dying ? 0.05 + 0.11 * dy : 0.05);       // the flesh itself heaves and crawls
 		ball(tessellator, RINGS, SEGS, RADIUS, 0.0, 0.0, 1.0, VMAX);
 		roilAmp = 0.0;
 		nose(tessellator);
@@ -127,10 +132,10 @@ public class MobRendererSphere extends MobRenderer<MobSphere> {
 			// eight tendrils hanging deep beneath it like a jellyfish's train
 			for (int k = 0; k < ORBS; k++) {
 				float ang = t * (0.028F + 0.007F * k) + k * ((float) Math.PI * 2 / ORBS);
-				float orad = 3.05F + 0.17F * k;
+				float orad = (3.05F + 0.17F * k) * (1.0F - 0.45F * dy);
 				float ox = MathHelper.cos(ang) * orad, oz = MathHelper.sin(ang) * orad;
 				float oy = RADIUS + MathHelper.sin(ang) * (0.4F + 0.35F * (k % 3))       // each on its own tilted ring
-					+ MathHelper.sin(t * 0.05F + k * 1.7F) * 0.25F;
+					+ MathHelper.sin(t * 0.05F + k * 1.7F) * 0.25F - dyT * dyT * 0.30F;
 				GLRenderer.pushFrame();
 				GLRenderer.modelM4f().translate(ox, oy, oz).rotateY(-ang + (float) Math.PI / 2);   // its eye swept outward
 				tessellator.startDrawingQuads();
@@ -140,9 +145,9 @@ public class MobRendererSphere extends MobRenderer<MobSphere> {
 			}
 			for (int ringI = 0; ringI < 2; ringI++) {                    // the halos it strung from its dead
 				GLRenderer.pushFrame();
-				GLRenderer.modelM4f().translate(0.0F, RADIUS, 0.0F)
+				GLRenderer.modelM4f().translate(0.0F, RADIUS - dyT * dyT * 0.24F, 0.0F)
 					.rotateY(ringI == 0 ? t * 0.010F : -t * 0.013F)
-					.rotateZ(ringI == 0 ? 0.42F : -0.30F)
+					.rotateZ((ringI == 0 ? 0.42F : -0.30F) + dy * dy * (ringI == 0 ? 0.9F : -1.2F))
 					.rotateX(ringI == 0 ? 0.08F : 0.18F);
 				tessellator.startDrawingQuads();
 				torus(tessellator, ringI == 0 ? 3.15 : 3.65, ringI == 0 ? 0.20 : 0.13, 40, 8);
@@ -154,9 +159,10 @@ public class MobRendererSphere extends MobRenderer<MobSphere> {
 				float rr = RADIUS * (0.3F + 0.22F * (k % 3));
 				float rx = MathHelper.cos(root) * rr, rz = MathHelper.sin(root) * rr;
 				for (int sgm = 0; sgm < SEGMENTS; sgm++) {
-					float curl = sgm * sgm * 0.008F * MathHelper.sin(t * 0.07F + k * 1.26F + 2.0F);   // the tips curl and uncurl
-					float sway = (sgm + 1) * 0.10F * MathHelper.sin(t * 0.05F + k * 1.26F + sgm * 0.32F) + curl;
-					float swayZ = (sgm + 1) * 0.08F * MathHelper.sin(t * 0.04F + k * 1.9F + sgm * 0.3F + 1.3F) + curl * 0.7F;
+					float limp = dying ? Math.max(0.0F, 1.0F - dy * 1.6F) : 1.0F;        // dying, they hang
+					float curl = sgm * sgm * 0.008F * MathHelper.sin(t * 0.07F + k * 1.26F + 2.0F) * limp;
+					float sway = ((sgm + 1) * 0.10F * MathHelper.sin(t * 0.05F + k * 1.26F + sgm * 0.32F) + curl) * limp;
+					float swayZ = ((sgm + 1) * 0.08F * MathHelper.sin(t * 0.04F + k * 1.9F + sgm * 0.3F + 1.3F) + curl * 0.7F) * limp;
 					GLRenderer.pushFrame();
 					GLRenderer.modelM4f().translate(rx + sway, RADIUS * 0.3F - sgm * 0.22F, rz + swayZ);
 					tessellator.startDrawingQuads();
@@ -171,7 +177,7 @@ public class MobRendererSphere extends MobRenderer<MobSphere> {
 			GLRenderer.setDepthMask(false);
 			// the rapture: stars torn out of the night, streaking down all around it
 			tessellator.startDrawingQuads();
-			for (int k = 0; k < 22; k++) {
+			for (int k = 0; k < (dying ? 0 : 22); k++) {
 				float spd = 0.0045F + 0.0022F * (k % 3);
 				float p = t * spd + k * 0.517F; p -= (float) Math.floor(p);
 				float sang = k * 4.07993F;
@@ -185,7 +191,7 @@ public class MobRendererSphere extends MobRenderer<MobSphere> {
 			GLRenderer.pushFrame();
 			GLRenderer.modelM4f().translate(0.0F, RADIUS, 0.0F).rotateY(-t * 0.006F);
 			tessellator.startDrawingQuads();
-			veil(tessellator, 12, 20, 2.45);
+			veil(tessellator, 12, 20, 2.45 + dyT * 0.55);
 			tessellator.draw();
 			GLRenderer.popFrame();
 			GLRenderer.setDepthMask(true);

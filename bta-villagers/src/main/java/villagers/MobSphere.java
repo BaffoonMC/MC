@@ -23,6 +23,7 @@ import org.joml.primitives.AABBd;
  */
 public class MobSphere extends MobFlying implements Enemy {
 	public static final int AWAKE = 101;
+	public static final int DYING = 134;                                 // the collapse: ~4.4s of coming apart
 	/** Six chanters, about 15 seconds: each live chanter advances the ritual one step a tick. */
 	private static final int TOTAL = 6 * 300;
 	private static final int RING = 6;
@@ -69,7 +70,43 @@ public class MobSphere extends MobFlying implements Enemy {
 	@Override
 	public boolean hurt(Entity attacker, int damage, DamageType type) {
 		if (isRitual()) return false;
-		return super.hurt(attacker, damage, type);
+		if (this.getSkinVariant() >= DYING) return false;               // already coming apart
+		if (!this.world.isClientSide && this.getHealth() - damage <= 0) {
+			// the killing blow does not drop it - it unknits
+			this.setHealthRaw(1);
+			this.setSkinVariant(DYING);
+			this.dyingTicks = 0;
+			this.world.playSoundAtEntity(null, this, "btavillagers:voice_death", 2.5F, 1.0F);
+			return false;
+		}
+		boolean did = super.hurt(attacker, damage, type);
+		if (did && !this.world.isClientSide) {
+			int bucket = (this.getHealth() * 4 - 1) / this.getMaxHealth();
+			if (bucket < lastBucket && bucket >= 0) {                    // each quarter torn off, it answers
+				lastBucket = bucket;
+				this.world.playSoundAtEntity(null, this, "btavillagers:voice_hurt", 2.2F,
+					0.92F + this.world.rand.nextFloat() * 0.12F);
+				if (bucket == 2) speak("\u00a74\u00a7oYOU CUT WHAT CANNOT BLEED DRY.");
+				if (bucket == 1) speak("\u00a74\u00a7oI HAVE WORN TEN THOUSAND FACES. YOURS WILL KEEP.");
+				if (bucket == 0) speak("\u00a74\u00a7oTHE STARS ARE FALLING. SO WILL YOU.");
+			}
+		}
+		return did;
+	}
+
+	/** Four and a half seconds of coming apart, then the burst and the quiet. */
+	private void tickDying() {
+		this.xd = 0; this.zd = 0; this.yd = -0.002;
+		dyingTicks++;
+		if (dyingTicks >= 88) {
+			speak("\u00a77\u00a7oThe Sphere unknits. The sky forgets it.");
+			this.world.playSoundAtEntity(null, this, "btavillagers:heart_stop", 2.0F, 0.7F);
+			int bx = (int) Math.floor(this.x), by = (int) Math.floor(this.y), bz = (int) Math.floor(this.z);
+			if (Flaying.sphereShard != null) this.world.dropItem(bx, by, bz, new ItemStack(Flaying.sphereShard, 1));
+			if (Flaying.fleshRaw != null) this.world.dropItem(bx, by, bz, new ItemStack(Flaying.fleshRaw, 6));
+			this.world.dropItem(bx, by, bz, new ItemStack(net.minecraft.core.item.Items.BONE, 3));
+			this.remove();
+		}
 	}
 
 	private java.util.List<MobCultist> chanters() {
@@ -103,12 +140,14 @@ public class MobSphere extends MobFlying implements Enemy {
 			clientDust();
 			return;
 		}
+		if (this.getSkinVariant() >= DYING) { tickDying(); return; }
 		if (isRitual()) {
 			this.xd = 0; this.zd = 0; this.yd = 0;                      // the spark hangs where it was called
 			if (!started) {
 				started = true;
 				gatherTheFaithful();
 				this.world.playSoundAtEntity(null, this, "btavillagers:heartbeat", 1.0F, 0.5F);
+				speak("\u00a78\u00a7oSomething beneath the world turns its face toward you.");
 			}
 			int alive = chanters().size();
 			if (alive > 0) {
@@ -126,6 +165,8 @@ public class MobSphere extends MobFlying implements Enemy {
 					this.setSkinVariant(AWAKE);
 					this.setHealthRaw(this.getMaxHealth());
 					this.world.playSoundAtEntity(null, this, "btavillagers:awaken", 2.0F, 1.0F);
+					this.world.playSoundAtEntity(null, this, "btavillagers:voice_awaken", 2.5F, 1.0F);
+					speak("\u00a74\u00a7lI  A M  M A D E  W H O L E");
 				}
 			} else if (this.tickCount > 60) {                           // the chant broken: the half-made god bursts
 				this.world.playSoundAtEntity(null, this, "mob.slimeattack", 1.2F, 0.5F);
@@ -153,16 +194,48 @@ public class MobSphere extends MobFlying implements Enemy {
 		if (this.attackTime > 0) this.attackTime--;
 		if (this.tickCount % 50 == 0)
 			this.world.playSoundAtEntity(null, this, "btavillagers:heartbeat", 0.9F, 0.55F);
+		if (this.tickCount % 420 == 137) {                               // it leaks whispers while it hunts
+			this.world.playSoundAtEntity(null, this, "btavillagers:whisper", 0.8F,
+				0.85F + this.world.rand.nextFloat() * 0.2F);
+			if (this.world.rand.nextInt(3) == 0) speak(WHISPERS[this.world.rand.nextInt(WHISPERS.length)]);
+		}
 	}
 
 	private int seenVariant = -1;
+	private int dyingTicks = 0;
+	private int lastBucket = 3;
+	private static final String[] WHISPERS = {
+		"\u00a78\u00a7oit is counting your heartbeats",
+		"\u00a78\u00a7othe sky is a wound it remembers",
+		"\u00a78\u00a7oyour flesh is a borrowed coat"};
+
+	/** The god's words reach everyone close enough to be in its story. */
+	private void speak(String line) {
+		for (Player p : this.world.players)
+			if (this.distanceTo(p) < 48.0F) p.sendMessage(line);
+	}
+
 
 	/** The manifestation, as those watching see it: red climbing the god in three arms, dust dragged in off the
 	 *  ground, a burst wherever a clot of flesh strikes home - and when the eyes open, a ring of red and a blast. */
 	private void clientDust() {
 		SphereDread.poke(this);                                          // the sky and the boss bar watch through this
 		int v = this.getSkinVariant();
+		if (seenVariant != -1 && seenVariant < DYING && v >= DYING) SphereDread.markDying();
+		if (v >= DYING) {                                                // the unknitting: dust pulled back in
+			seenVariant = v;
+			for (int i = 0; i < 3; i++) {
+				double ang = this.world.rand.nextDouble() * Math.PI * 2, d = 2.2 + this.world.rand.nextDouble() * 2.2;
+				this.world.spawnParticle("reddust", this.x + Math.cos(ang) * d,
+					this.y + this.world.rand.nextDouble() * 3.6, this.z + Math.sin(ang) * d, 0.0, 0.0, 0.0, 0, false);
+			}
+			this.world.spawnParticle("smoke", this.x + (this.world.rand.nextDouble() - 0.5) * 2.0,
+				this.y + 3.0 + this.world.rand.nextDouble(), this.z + (this.world.rand.nextDouble() - 0.5) * 2.0,
+				0.0, 0.07, 0.0, 0, false);
+			return;
+		}
 		if (seenVariant != -1 && seenVariant <= 100 && v == AWAKE) {
+			SphereDread.flash();
 			for (int i = 0; i < 48; i++) {
 				double ang = Math.PI * 2 * i / 48;
 				this.world.spawnParticle("reddust", this.x + Math.cos(ang) * 2.3, this.y + 1.9,
