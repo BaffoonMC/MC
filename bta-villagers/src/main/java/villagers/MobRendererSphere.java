@@ -27,7 +27,7 @@ public class MobRendererSphere extends MobRenderer<MobSphere> {
 	/** The sphere's map fills 228 of the texture's 256 rows; below it lie the nose, orb and tendril strips. */
 	private static final double VMAX = 228.0 / 256.0;
 	private static final float RADIUS = 1.9F;
-	private static final int ORBS = 5, TENDRILS = 8, SEGMENTS = 9, GLOBS = 7;
+	private static final int ORBS = 5, GLOBS = 7;
 	/** The surface roil: set before a ball is tessellated, cleared after. quad() reads these. */
 	private static double roilT, roilAmp;
 
@@ -107,25 +107,7 @@ public class MobRendererSphere extends MobRenderer<MobSphere> {
 					GLRenderer.popFrame();
 				}
 			}
-			if (grow > 0.55F) {
-				// its limbs come before its waking: half-formed tendrils thrash under the swelling ball
-				float formed = (grow - 0.55F) / 0.45F;
-				int segs = 1 + (int) (formed * (SEGMENTS - 1));
-				for (int k = 0; k < 3; k++) {
-					float root = k * 2.0944F + 1.0F;
-					float rx = MathHelper.cos(root) * RADIUS * 0.45F * grow, rz = MathHelper.sin(root) * RADIUS * 0.45F * grow;
-					for (int sgm = 0; sgm < segs; sgm++) {
-						float sway = (sgm + 1) * 0.22F * MathHelper.sin(t * 0.16F + k * 2.1F + sgm * 0.7F);     // frantic, unfinished
-						float swayZ = (sgm + 1) * 0.18F * MathHelper.sin(t * 0.13F + k * 1.7F + sgm * 0.6F + 1.3F);
-						GLRenderer.pushFrame();
-						GLRenderer.modelM4f().translate(rx + sway, RADIUS - RADIUS * grow * 0.5F - sgm * 0.30F, rz + swayZ);
-						tessellator.startDrawingQuads();
-						ball(tessellator, 6, 8, (0.34 - sgm * 0.05) * formed + 0.06, 200 / 512.0, 230 / 256.0, 264 / 512.0, 246 / 256.0);
-						tessellator.draw();
-						GLRenderer.popFrame();
-					}
-				}
-			}
+
 		}
 		if (!ritual) {
 			// the god's court: eye-orbs weaving between two counter-turning halo rings of bone and sinew,
@@ -154,22 +136,25 @@ public class MobRendererSphere extends MobRenderer<MobSphere> {
 				tessellator.draw();
 				GLRenderer.popFrame();
 			}
-			for (int k = 0; k < TENDRILS; k++) {
-				float root = k * ((float) Math.PI * 2 / TENDRILS) + 0.5F;
-				float rr = RADIUS * (0.3F + 0.22F * (k % 3));
-				float rx = MathHelper.cos(root) * rr, rz = MathHelper.sin(root) * rr;
-				for (int sgm = 0; sgm < SEGMENTS; sgm++) {
-					float limp = dying ? Math.max(0.0F, 1.0F - dy * 1.6F) : 1.0F;        // dying, they hang
-					float curl = sgm * sgm * 0.008F * MathHelper.sin(t * 0.07F + k * 1.26F + 2.0F) * limp;
-					float sway = ((sgm + 1) * 0.10F * MathHelper.sin(t * 0.05F + k * 1.26F + sgm * 0.32F) + curl) * limp;
-					float swayZ = ((sgm + 1) * 0.08F * MathHelper.sin(t * 0.04F + k * 1.9F + sgm * 0.3F + 1.3F) + curl * 0.7F) * limp;
-					GLRenderer.pushFrame();
-					GLRenderer.modelM4f().translate(rx + sway, RADIUS * 0.3F - sgm * 0.22F, rz + swayZ);
-					tessellator.startDrawingQuads();
-					ball(tessellator, 6, 8, Math.max(0.07, 0.36 - sgm * 0.030), 200 / 512.0, 230 / 256.0, 264 / 512.0, 246 / 256.0);
-					tessellator.draw();
-					GLRenderer.popFrame();
-				}
+			for (int k = 0; k < 14; k++) {
+				// the debris field: flesh and old bone torn off the ground, rising into it - and when it
+				// dies, gravity remembers them and they fall
+				float spd = 0.0035F + 0.0016F * (k % 3);
+				float p = t * spd + k * 0.593F; p -= (float) Math.floor(p);
+				float ang = k * 2.75F + p * 1.3F;
+				float drad = 2.6F + 2.0F * ((k * 0.41F) % 1.0F);
+				float dxp = MathHelper.cos(ang) * drad, dzp = MathHelper.sin(ang) * drad;
+				float dyp = -0.5F + p * (RADIUS * 1.35F) + MathHelper.sin(t * 0.045F + k * 2.2F) * 0.12F;
+				dyp -= dyT * dyT * 0.65F;                                // the fall, when it dies
+				float dsize = (0.14F + 0.11F * (k % 3)) * (p > 0.85F ? (1.0F - p) / 0.15F : 1.0F);
+				if (dsize < 0.03F) continue;
+				GLRenderer.pushFrame();
+				GLRenderer.modelM4f().translate(dxp, dyp, dzp).rotateY(t * 0.02F + k);
+				tessellator.startDrawingQuads();
+				if (k % 3 == 0) ball(tessellator, 5, 7, dsize, 272 / 512.0, 230 / 256.0, 336 / 512.0, 246 / 256.0);
+				else ball(tessellator, 5, 7, dsize, 200 / 512.0, 230 / 256.0, 264 / 512.0, 246 / 256.0);
+				tessellator.draw();
+				GLRenderer.popFrame();
 			}
 			// and about everything, the veil: a translucent shroud of void, pinprick stars adrift in it
 			GLRenderer.enableState(State.BLEND);
