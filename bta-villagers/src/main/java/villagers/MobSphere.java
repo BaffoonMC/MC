@@ -136,10 +136,10 @@ public class MobSphere extends MobFlying implements Enemy {
 	@Override
 	public void tick() {
 		super.tick();
-		if (this.world.isClientSide) {
-			clientDust();
-			return;
-		}
+		// In BTA singleplayer the one world has isClientSide false, so the fx must run on whichever
+		// side ticks: particles are a no-op on a dedicated server, and SphereDread is plain state.
+		clientDust();
+		if (this.world.isClientSide) return;
 		if (this.getSkinVariant() >= DYING) { tickDying(); return; }
 		if (isRitual()) {
 			this.xd = 0; this.zd = 0; this.yd = 0;                      // the spark hangs where it was called
