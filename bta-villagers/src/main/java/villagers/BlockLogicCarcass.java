@@ -1,7 +1,7 @@
 package villagers;
 
 import net.minecraft.core.block.Block;
-import net.minecraft.core.block.BlockLogic;
+import net.minecraft.core.block.BlockLogicFallingBlock;
 import net.minecraft.core.block.Blocks;
 import net.minecraft.core.block.entity.TileEntity;
 import net.minecraft.core.block.material.Materials;
@@ -22,7 +22,7 @@ import java.util.Random;
  * Use it to pick it up (rot comes with it); it slowly decomposes unless ice sits beside it,
  * and a fully decayed body crumbles to bones.
  */
-public class BlockLogicCarcass extends BlockLogic {
+public class BlockLogicCarcass extends BlockLogicFallingBlock {
 	private final java.util.function.Supplier<net.minecraft.core.item.Item> drop;
 	private final double height;
 	private final int bonesBase, bonesSpread;
@@ -59,6 +59,8 @@ public class BlockLogicCarcass extends BlockLogic {
 
 	@Override
 	public void updateTick(World w, TilePosc pos, Random rand, boolean randomTick) {
+		super.updateTick(w, pos, rand, randomTick);               // gravity first: a body drops if nothing holds it
+		if (w.getBlockId(pos.x(), pos.y(), pos.z()) != this.block.id()) return;   // it fell away from here
 		if (!randomTick || w.isClientSide) return;
 		if (rand.nextInt(5) != 0) return;
 		int x = pos.x(), y = pos.y(), z = pos.z();
