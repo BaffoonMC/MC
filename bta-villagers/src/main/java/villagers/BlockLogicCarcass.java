@@ -51,8 +51,9 @@ public class BlockLogicCarcass extends BlockLogicFallingBlock {
 		if (p.getHeldObject() != null) return false;             // arms full: let the game put down what's carried
 		if (w.isClientSide) return true;
 		int data = w.getBlockData(pos);
+		TileEntity te = w.getTileEntity(pos);                            // the fleece (or nothing) comes along
 		w.setBlockWithNotify(pos.x(), pos.y(), pos.z(), 0);
-		p.setHeldObject(new net.minecraft.core.block.motion.CarriedBlock(p, block, data, null));
+		p.setHeldObject(new net.minecraft.core.block.motion.CarriedBlock(p, block, data, te));
 		w.playSoundEffectAtTile(null, net.minecraft.core.sound.SoundCategory.WORLD_SOUNDS, pos, "mob.slimeattack", 0.6F, 0.8F);
 		return true;
 	}

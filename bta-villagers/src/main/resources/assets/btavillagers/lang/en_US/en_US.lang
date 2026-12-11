@@ -125,3 +125,7 @@ item.btavillagers.egg_cultist_high_priest.desc=The cult's priest, eyes burning, 
 entity.btavillagers.sphere.name=The Sphere
 item.btavillagers.sphere_shard.name=Sphere Shard
 item.btavillagers.sphere_shard.desc=A splinter of the cult's god, still warm, a red vein beating inside. Who knows what it will build.
+tile.btavillagers.sheep_carcass.name=Sheep Carcass
+item.btavillagers.sheep_carcass.name=Sheep Carcass
+item.btavillagers.raw_mutton.name=Raw Mutton
+item.btavillagers.cooked_mutton.name=Cooked Mutton

@@ -45,6 +45,8 @@ public final class Flaying {
 	public static Block<BlockLogicCarcass> cowCarcass;
 	public static Block<BlockLogicMeatHook> meatHook;
 	public static Block<BlockLogicCauldron> cauldron;
+	public static net.minecraft.core.block.Block<BlockLogicCarcassSheep> sheepCarcass;
+	public static Item sheepCarcassItem, muttonRaw, muttonCooked;
 	public static Block<BlockLogicFlesh> fleshBlock, fleshEye, stitchedSkin;
 	public static Block<BlockLogicFleshFace> stitchedFace;
 	public static Block<BlockLogicBlender> blender;
@@ -126,6 +128,14 @@ public final class Flaying {
 		for (int i = 0; i < 3; i++)
 			cultEggs[i] = new ItemCultistEgg(M + ".egg_cultist_" + cult[i], M + ":item/egg_cultist_" + cult[i], id + 66 + i, i);
 		sphereShard = new Item(M + ".sphere_shard", M + ":item/flay_sphere_shard", id + 69);
+		// the sheep line: the fleece comes off first, in its own colour, then the body flays like the rest
+		sheepCarcassItem = new ItemCarcass(M + ".sheep_carcass", M + ":item/flay_sheep_carcass", id + 70, () -> sheepCarcass);
+		muttonRaw = new ItemFood(M + ".raw_mutton", M + ":item/flay_raw_mutton", id + 71, 3, 16, true, 8);
+		muttonCooked = new ItemFood(M + ".cooked_mutton", M + ":item/flay_cooked_mutton", id + 72, 7, 16, true, 8);
+		sheepCarcass = new BlockBuilder(M).setHardness(0.6F).setResistance(1.0F).setTicking(true)
+			.build("sheep_carcass", "flay_sheepwool_0", blockId + 10, BlockLogicCarcassSheep::new);
+		sheepCarcass.withEntity(TileEntityFleece::new);
+		TileEntityDispatcher.addMapping(TileEntityFleece.class, new NamespaceID(Villagers.MOD_ID, "fleece"));
 	}
 
 	/** What the Flesh Blender makes of things. */
@@ -133,7 +143,8 @@ public final class Flaying {
 		TileEntityBlender.add(carcassItem, new ItemStack(fleshPaste, 8));
 		TileEntityBlender.add(cowCarcassItem, new ItemStack(fleshPaste, 10));
 		TileEntityBlender.add(pigCarcassItem, new ItemStack(fleshPaste, 6));
-		for (Item meat : new Item[]{fleshRaw, beefRaw, Items.FOOD_PORKCHOP_RAW, Items.FOOD_FISH_RAW})
+		TileEntityBlender.add(sheepCarcassItem, new ItemStack(fleshPaste, 6));
+		for (Item meat : new Item[]{fleshRaw, beefRaw, Items.FOOD_PORKCHOP_RAW, Items.FOOD_FISH_RAW, muttonRaw})
 			TileEntityBlender.add(meat, new ItemStack(fleshPaste, 1));
 		for (int i = 0; i < ORGANS.length; i++) {
 			TileEntityBlender.add(organ[i], new ItemStack(fleshPaste, 1));
@@ -167,6 +178,7 @@ public final class Flaying {
 		RecipeBuilder.Shapeless(M).addInput(stitchedSkin).addInput(eye).addInput(eye).addInput(Items.STRING)
 			.create("stitched_villager_face", new ItemStack(stitchedFace, 1));
 		RecipeBuilder.Furnace(M).setInput(beefRaw).create("beef_cooked", new ItemStack(beefCooked, 1));
+		RecipeBuilder.Furnace(M).setInput(muttonRaw).create("mutton_cooked", new ItemStack(muttonCooked, 1));
 		for (int i = 0; i < 6; i++) {
 			RecipeBuilder.Furnace(M).setInput(organ[i]).create("villager_" + ORGANS[i] + "_cooked", new ItemStack(organCooked[i], 1));
 			RecipeBuilder.Furnace(M).setInput(cowOrgan[i]).create("cow_" + ORGANS[i] + "_cooked", new ItemStack(cowOrganCooked[i], 1));
@@ -222,12 +234,27 @@ public final class Flaying {
 		placeBody(w, ex, ey, ez, yaw, pigCarcass, pigCarcassItem);
 	}
 
-	/** Which body a carcass block is: 0 villager, 1 cow, 2 pig; -1 if it isn't one. */
-	public static int kindOf(net.minecraft.core.block.Block<?> b) {
-		return b == null ? -1 : b == carcass ? 0 : b == cowCarcass ? 1 : b == pigCarcass ? 2 : -1;
+	public static void placeSheepCarcass(World w, double ex, double ey, double ez, float yaw, int color, boolean woolly) {
+		placeBody(w, ex, ey, ez, yaw, sheepCarcass, sheepCarcassItem);
+		int x = (int) Math.floor(ex), z = (int) Math.floor(ez), y0 = (int) Math.floor(ey);
+		for (int dy : new int[]{0, 1, -1, -2, -3}) {                     // find where placeBody put it, dress the fleece
+			net.minecraft.core.block.entity.TileEntity t = w.getTileEntity(x, y0 + dy, z);
+			if (t instanceof TileEntityFleece) {
+				((TileEntityFleece) t).color = color & 15;
+				((TileEntityFleece) t).woolly = woolly;
+				t.setChanged();
+				w.markBlockNeedsUpdate(x, y0 + dy, z);
+				return;
+			}
+		}
 	}
 
-	public static net.minecraft.core.block.Block<?> carcassBlockOf(int kind) { return kind == 1 ? cowCarcass : kind == 2 ? pigCarcass : carcass; }
+	/** Which body a carcass block is: 0 villager, 1 cow, 2 pig; -1 if it isn't one. */
+	public static int kindOf(net.minecraft.core.block.Block<?> b) {
+		return b == null ? -1 : b == carcass ? 0 : b == cowCarcass ? 1 : b == pigCarcass ? 2 : b == sheepCarcass ? 3 : -1;
+	}
+
+	public static net.minecraft.core.block.Block<?> carcassBlockOf(int kind) { return kind == 1 ? cowCarcass : kind == 2 ? pigCarcass : kind == 3 ? sheepCarcass : carcass; }
 
 	/** The carcass the player has in their arms, or null. */
 	public static net.minecraft.core.block.motion.CarriedBlock carriedCarcass(net.minecraft.core.entity.player.Player p) {
@@ -244,7 +271,7 @@ public final class Flaying {
 
 	/** What hangs on a hook of this kind: 0 villager, 1 cow, 2 pig. */
 	public static Item carcassOf(int kind) { return kind == 1 ? cowCarcassItem : kind == 2 ? pigCarcassItem : carcassItem; }
-	public static Item meatOf(int kind) { return kind == 1 ? beefRaw : kind == 2 ? Items.FOOD_PORKCHOP_RAW : fleshRaw; }
-	public static Item[] organsOf(int kind) { return kind == 1 ? cowOrgan : kind == 2 ? pigOrgan : organ; }
-	public static Item[] rottenOrgansOf(int kind) { return kind == 1 ? cowOrganRotten : kind == 2 ? pigOrganRotten : organRotten; }
+	public static Item meatOf(int kind) { return kind == 1 ? beefRaw : kind == 2 ? Items.FOOD_PORKCHOP_RAW : kind == 3 ? muttonRaw : fleshRaw; }
+	public static Item[] organsOf(int kind) { return kind == 1 || kind == 3 ? cowOrgan : kind == 2 ? pigOrgan : organ; }
+	public static Item[] rottenOrgansOf(int kind) { return kind == 1 || kind == 3 ? cowOrganRotten : kind == 2 ? pigOrganRotten : organRotten; }
 }

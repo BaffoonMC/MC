@@ -30,6 +30,7 @@ public class VillagersClient implements ClientModInitializer {
 			if (Flaying.pigCarcass != null) d.addDispatch(new BlockModelCarcass(Flaying.pigCarcass, flay, "pigcarcass"));
 			if (Flaying.meatHook != null) d.addDispatch(new BlockModelMeatHook(Flaying.meatHook, flay));
 			if (Flaying.cauldron != null) d.addDispatch(new BlockModelCauldron(Flaying.cauldron, Villagers.MOD_ID + ":block/cauldron/"));
+			if (Flaying.sheepCarcass != null) d.addDispatch(new BlockModelCarcassSheep(Flaying.sheepCarcass, Villagers.MOD_ID + ":block/flay/"));
 			String flesh = Villagers.MOD_ID + ":block/flesh/";
 			if (Flaying.fleshBlock != null) d.addDispatch(new BlockModelGeneric<>(Flaying.fleshBlock, BlockModelDispatcher.loadDataModel(flesh + "block")));
 			if (Flaying.fleshEye != null) d.addDispatch(new BlockModelGeneric<>(Flaying.fleshEye, BlockModelDispatcher.loadDataModel(flesh + "eye")));
