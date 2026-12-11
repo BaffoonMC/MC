@@ -128,14 +128,41 @@ public final class Flaying {
 		for (int i = 0; i < 3; i++)
 			cultEggs[i] = new ItemCultistEgg(M + ".egg_cultist_" + cult[i], M + ":item/egg_cultist_" + cult[i], id + 66 + i, i);
 		sphereShard = new Item(M + ".sphere_shard", M + ":item/flay_sphere_shard", id + 69);
-		// the sheep line: the fleece comes off first, in its own colour, then the body flays like the rest
-		sheepCarcassItem = new ItemCarcass(M + ".sheep_carcass", M + ":item/flay_sheep_carcass", id + 70, () -> sheepCarcass);
-		muttonRaw = new ItemFood(M + ".raw_mutton", M + ":item/flay_raw_mutton", id + 71, 3, 16, true, 8);
-		muttonCooked = new ItemFood(M + ".cooked_mutton", M + ":item/flay_cooked_mutton", id + 72, 7, 16, true, 8);
-		sheepCarcass = new BlockBuilder(M).setHardness(0.6F).setResistance(1.0F).setTicking(true)
-			.build("sheep_carcass", "flay_sheepwool_0", blockId + 10, BlockLogicCarcassSheep::new);
-		sheepCarcass.withEntity(TileEntityFleece::new);
-		TileEntityDispatcher.addMapping(TileEntityFleece.class, new NamespaceID(Villagers.MOD_ID, "fleece"));
+		// the sheep line: the fleece comes off first, in its own colour, then the body flays like the rest.
+		// these ids lie past the config's documented rows, where another mod may already sit - probe for
+		// genuinely free slots instead of registering blind, and say in the log which were taken
+		try {
+			int i1 = freeItemId(id + 70), i2 = freeItemId(i1 + 1), i3 = freeItemId(i2 + 1);
+			int b1 = freeBlockId(blockId + 10);
+			if (i1 != id + 70 || b1 != blockId + 10)
+				System.out.println("[btavillagers] sheep ids moved to stay clear of other mods: items "
+					+ i1 + "," + i2 + "," + i3 + " block " + b1);
+			sheepCarcassItem = new ItemCarcass(M + ".sheep_carcass", M + ":item/flay_sheep_carcass", i1, () -> sheepCarcass);
+			muttonRaw = new ItemFood(M + ".raw_mutton", M + ":item/flay_raw_mutton", i2, 3, 16, true, 8);
+			muttonCooked = new ItemFood(M + ".cooked_mutton", M + ":item/flay_cooked_mutton", i3, 7, 16, true, 8);
+			sheepCarcass = new BlockBuilder(M).setHardness(0.6F).setResistance(1.0F).setTicking(true)
+				.build("sheep_carcass", "flay_sheepwool_0", b1, BlockLogicCarcassSheep::new);
+			sheepCarcass.withEntity(TileEntityFleece::new);
+			TileEntityDispatcher.addMapping(TileEntityFleece.class, new NamespaceID(Villagers.MOD_ID, "fleece"));
+			System.out.println("[btavillagers] sheep line registered: block " + b1 + ", items " + i1 + ".." + i3);
+		} catch (Throwable t) {
+			System.out.println("[btavillagers] SHEEP REGISTRATION FAILED: " + t);
+			t.printStackTrace();
+		}
+	}
+
+	/** The first item id at or after start with nothing in it. */
+	private static int freeItemId(int start) {
+		int i = start;
+		while (net.minecraft.core.item.Item.getItem(i) != null) i++;
+		return i;
+	}
+
+	private static int freeBlockId(int start) {
+		int i = start;
+		while (net.minecraft.core.block.Blocks.getBlock(i) != null
+			|| net.minecraft.core.item.Item.getItem(i) != null) i++;
+		return i;
 	}
 
 	/** What the Flesh Blender makes of things. */
