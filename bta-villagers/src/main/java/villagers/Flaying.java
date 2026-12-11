@@ -154,15 +154,21 @@ public final class Flaying {
 	/** The first item id at or after start with nothing in it. */
 	private static int freeItemId(int start) {
 		int i = start;
-		while (net.minecraft.core.item.Item.getItem(i) != null) i++;
+		while (i < 32000 && net.minecraft.core.item.Item.getItem(i) != null) i++;
 		return i;
 	}
 
 	private static int freeBlockId(int start) {
+		// the block table holds an air placeholder in every empty slot, never null - a taken slot
+		// is one whose block is not air (checking null would spin to the end of the world)
 		int i = start;
-		while (net.minecraft.core.block.Blocks.getBlock(i) != null
-			|| net.minecraft.core.item.Item.getItem(i) != null) i++;
-		return i;
+		while (i < 16000) {
+			net.minecraft.core.block.Block<?> blk = net.minecraft.core.block.Blocks.getBlock(i);
+			boolean free = blk == null || "tile.air".equals(blk.getKey());
+			if (free && net.minecraft.core.item.Item.getItem(i) == null) return i;
+			i++;
+		}
+		return start;
 	}
 
 	/** What the Flesh Blender makes of things. */
