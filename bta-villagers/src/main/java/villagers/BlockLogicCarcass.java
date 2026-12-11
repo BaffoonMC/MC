@@ -86,6 +86,14 @@ public class BlockLogicCarcass extends BlockLogicFallingBlock {
 	@Override
 	public AABBdc getBoundsFromState(WorldSource src, TilePosc pos) { return new AABBd(0.0, 0.0, 0.0, 1.0, height, 1.0); }
 
+	@Override
+	public AABBdc getSelectionAABB(WorldSource src, TilePosc pos) {
+		// the outline hugs the body instead of boxing the whole cell
+		int f = src.getBlockData(pos) & 3;
+		double lo = -0.4, hi = 1.4, near = 0.14, far = 0.86, h = Math.min(height + 0.07, 0.45);
+		return (f & 1) == 0 ? new AABBd(near, 0.0, lo, far, h, hi) : new AABBd(lo, 0.0, near, hi, h, far);
+	}
+
 	@Override public boolean isCubeShaped() { return false; }
 	@Override public boolean isSolidRender() { return false; }
 }
