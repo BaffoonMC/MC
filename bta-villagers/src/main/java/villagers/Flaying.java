@@ -219,6 +219,7 @@ public final class Flaying {
 			w.setBlockAndMetadataWithNotify(x, y, z, blockToPlace.id(), facing);
 			return;
 		}
+		System.out.println("[btavillagers] placeBody found no spot at " + x + "," + y0 + "," + z + " - dropping item form");
 		w.dropItem(x, y0, z, new ItemStack(itemFallback, 1));
 	}
 
@@ -235,10 +236,14 @@ public final class Flaying {
 	}
 
 	public static void placeSheepCarcass(World w, double ex, double ey, double ez, float yaw, int color, boolean woolly) {
+		System.out.println("[btavillagers] sheep died at " + ex + "," + ey + "," + ez + " color=" + color + " woolly=" + woolly
+			+ " block=" + (sheepCarcass == null ? "NULL" : sheepCarcass.id()));
 		placeBody(w, ex, ey, ez, yaw, sheepCarcass, sheepCarcassItem);
 		int x = (int) Math.floor(ex), z = (int) Math.floor(ez), y0 = (int) Math.floor(ey);
 		for (int dy : new int[]{0, 1, -1, -2, -3}) {                     // find where placeBody put it, dress the fleece
 			net.minecraft.core.block.entity.TileEntity t = w.getTileEntity(x, y0 + dy, z);
+			if (t != null) System.out.println("[btavillagers] tile at dy=" + dy + ": " + t.getClass().getSimpleName()
+				+ " blockId=" + w.getBlockId(x, y0 + dy, z));
 			if (t instanceof TileEntityFleece) {
 				((TileEntityFleece) t).color = color & 15;
 				((TileEntityFleece) t).woolly = woolly;
