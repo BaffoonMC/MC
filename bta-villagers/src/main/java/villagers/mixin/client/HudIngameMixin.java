@@ -10,7 +10,9 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import villagers.MobSphere;
+import villagers.SphereCutscene;
 import villagers.SphereDread;
+import net.minecraft.client.render.renderer.GLRenderer;
 
 /** The Sphere's boss bar, wither-style at the top of the screen: a violet manifestation bar
  *  while the ritual fills it, then its hundred health in red once it wakes. */
@@ -24,7 +26,7 @@ public abstract class HudIngameMixin extends Gui {
 
 	/** The theme starts the moment it is made whole, loops while it lives, and stops with it. */
 	private void btavillagers$music(MobSphere boss) {
-		boolean want = boss != null && !boss.isRitual();
+		boolean want = boss != null && !boss.isRitual() && !SphereCutscene.active();   // the theme waits for it to finish speaking
 		long now = System.nanoTime();
 		if (want && (btavillagers$musicStart == 0L || now - btavillagers$musicStart > 75_500_000_000L)) {
 			this.mc.sndManager.playMusic("btavillagers:sphere_theme",
@@ -81,5 +83,44 @@ public abstract class HudIngameMixin extends Gui {
 		this.drawStringCenteredShadow(this.fontRenderer,
 			dying ? "The Sphere unknits..." : ritual ? "The Sphere stirs..." : "The Sphere",
 			cx, 3, dying ? 0x9A9A9A : ritual ? 0xC9A0E8 : 0xFFB4A8);
+	}
+
+	/** The cutscene's frame: black bars, the white of the word, the word itself, and the line typed under it. */
+	@Inject(method = "renderGameOverlay(FZII)V", at = @At("TAIL"))
+	private void btavillagers$cutscene(float partialTick, boolean flag, int a, int b, CallbackInfo ci) {
+		if (!SphereCutscene.active() || this.mc == null || this.mc.resolution == null || this.fontRenderer == null) return;
+		int sw = this.mc.resolution.getScaledWidthScreenCoords();
+		int sh = this.mc.resolution.getScaledHeightScreenCoords();
+		float st = SphereCutscene.strike();
+		if (st > 0.0F) this.drawRect(0, 0, sw, sh, ((int) (st * st * 200) << 24) | 0xFFF4EC);
+		float kn = SphereCutscene.kneel();
+		if (kn > 0.0F) {                                                 // the dark closing in from the sides as you go down
+			int va = (int) (kn * 150);
+			this.drawGradientRect(0, sh / 2, sw, sh, 0x00000000, (va << 24));
+			this.drawGradientRect(0, 0, sw, sh / 3, ((va / 2) << 24), 0x00000000);
+		}
+		int bar = (int) (sh * 0.13F * SphereCutscene.bars());
+		if (bar > 0) {
+			this.drawRect(0, 0, sw, bar, 0xFF000000);
+			this.drawRect(0, sh - bar, sw, sh, 0xFF000000);
+		}
+		float wa = SphereCutscene.wordAlpha();
+		if (wa > 0.03F) {
+			float grow = 5.0F + 1.2F * (1.0F - wa) + st * 1.5F;         // slams in large, drifts larger as it fades
+			GLRenderer.pushFrame();
+			GLRenderer.modelM4f().translate(sw / 2.0F, sh * 0.40F, 0.0F).scale(grow, grow, 1.0F);
+			this.drawStringCenteredShadow(this.fontRenderer, SphereCutscene.WORD, 0, -4, (Math.max(8, (int) (wa * 255)) << 24) | 0xE01818);
+			GLRenderer.popFrame();
+		}
+		int chars = SphereCutscene.lineChars();
+		float la = SphereCutscene.lineAlpha();
+		if (chars > 0 && la > 0.03F) {
+			String line = SphereCutscene.LINE;
+			int full = this.fontRenderer.stringWidth(line);
+			GLRenderer.pushFrame();
+			GLRenderer.modelM4f().translate(sw / 2.0F, sh - bar - 30.0F, 0.0F).scale(1.5F, 1.5F, 1.0F);
+			this.drawStringShadow(this.fontRenderer, line.substring(0, chars), -full / 2, 0, (Math.max(8, (int) (la * 255)) << 24) | 0xE8D8D0);
+			GLRenderer.popFrame();
+		}
 	}
 }

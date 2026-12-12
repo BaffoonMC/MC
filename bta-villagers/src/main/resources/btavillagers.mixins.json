@@ -26,6 +26,11 @@
     "client.MinecraftCarryMixin",
     "client.WorldClientMixin",
     "client.HudIngameMixin",
+    "client.EntityCameraMixin",
+    "client.PlayerInputMixin",
+    "client.WorldRendererCutsceneMixin",
+    "client.MinecraftCutsceneMixin",
+    "client.MobRendererBipedKneelMixin",
     "client.RenderGlobalMixin",
     "client.MobRendererDeathMixin"
   ]

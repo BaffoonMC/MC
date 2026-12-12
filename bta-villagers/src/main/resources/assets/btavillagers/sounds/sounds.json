@@ -27,6 +27,11 @@
       "awaken.ogg"
     ]
   },
+  "voice_fall": {
+    "sounds": [
+      "entity/sphere/voice_fall.ogg"
+    ]
+  },
   "voice_awaken": {
     "sounds": [
       "entity/sphere/voice_awaken.ogg"

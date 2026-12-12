@@ -189,6 +189,11 @@ public class MobSphere extends MobFlying implements Enemy {
 			}
 			return;
 		}
+		if (SphereCutscene.active()) {                                   // it does not hunt while it speaks
+			this.xd = 0; this.zd = 0;
+			this.yd = Math.sin((this.tickCount) * 0.045) * 0.02;
+			return;
+		}
 		// awake: hover with a slow bob, drift after its quarry, strike what it touches
 		this.yd = Math.sin((this.tickCount) * 0.045) * 0.02;
 		Player quarry = this.world.getClosestPlayerToEntity(this, 16.0);
@@ -248,6 +253,7 @@ public class MobSphere extends MobFlying implements Enemy {
 		}
 		if (seenVariant != -1 && seenVariant <= 100 && v == AWAKE) {
 			SphereDread.flash();
+			SphereCutscene.begin(this);                                   // "FALL."
 			for (int i = 0; i < 48; i++) {
 				double ang = Math.PI * 2 * i / 48;
 				this.world.spawnParticle("reddust", this.x + Math.cos(ang) * 2.3, this.y + 1.9,
