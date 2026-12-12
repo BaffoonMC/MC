@@ -16,6 +16,10 @@ public abstract class WorldClientMixin {
 
 	@Inject(method = "getSkyColor", at = @At("RETURN"), cancellable = true)
 	private void btavillagers$dreadSky(ICamera camera, float partialTick, CallbackInfoReturnable<Vector3fc> cir) {
+		if (villagers.Flaying.foamDim != null && ((net.minecraft.core.world.World) (Object) this).dimension == villagers.Flaying.foamDim) {
+			cir.setReturnValue(new Vector3f(0.09F, 0.012F, 0.02F));   // inside the Foam there is no sky, only red dark
+			return;
+		}
 		float k = SphereDread.level() * 0.9F;
 		if (k <= 0.002F) return;
 		Vector3fc c = cir.getReturnValue();
@@ -28,6 +32,10 @@ public abstract class WorldClientMixin {
 
 	@Inject(method = "getFogColor", at = @At("RETURN"), cancellable = true)
 	private void btavillagers$dreadFog(ICamera camera, float partialTick, CallbackInfoReturnable<Vector3fc> cir) {
+		if (villagers.Flaying.foamDim != null && ((net.minecraft.core.world.World) (Object) this).dimension == villagers.Flaying.foamDim) {
+			cir.setReturnValue(new Vector3f(0.13F, 0.02F, 0.03F));   // inside the Foam there is no sky, only red dark
+			return;
+		}
 		float k = SphereDread.level() * 0.85F;
 		if (k <= 0.002F) return;
 		Vector3fc c = cir.getReturnValue();

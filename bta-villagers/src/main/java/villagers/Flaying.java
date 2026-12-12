@@ -52,6 +52,12 @@ public final class Flaying {
 	public static net.minecraft.core.block.Block<BlockLogicBloodSplat> bloodSplat;
 	public static Item sheepCarcassItem, muttonRaw, muttonCooked, sphereEgg;
 	public static Block<BlockLogicFlesh> fleshBlock, fleshEye, stitchedSkin;
+	public static Block<BlockLogicFlesh> foamFlesh, foamLumen;
+	public static Block<net.minecraft.core.block.BlockLogic> foamBone;
+	public static Item transporter;
+	public static net.minecraft.core.world.biome.Biome foamBiome;
+	public static net.minecraft.core.world.type.WorldType foamType;
+	public static net.minecraft.core.world.Dimension foamDim;
 	public static Block<BlockLogicFleshFace> stitchedFace;
 	public static Block<BlockLogicBlender> blender;
 	public static Item fleshPaste;
@@ -171,6 +177,39 @@ public final class Flaying {
 			System.out.println("[btavillagers] SHEEP REGISTRATION FAILED: " + t);
 			t.printStackTrace();
 		}
+		// the Foam: the Sphere's own dimension, its three native blocks, and the transporter that takes you there
+		try {
+			int fb = freeBlockId(blockId + 13);
+			foamFlesh = new BlockBuilder(M).setHardness(0.9F).setResistance(2.0F)
+				.build("foam_flesh", "foam_flesh", fb, BlockLogicFlesh::new);
+			fb = freeBlockId(fb + 1);
+			foamBone = new BlockBuilder(M).setHardness(1.8F).setResistance(6.0F)
+				.build("foam_bone", "foam_bone", fb, b -> new net.minecraft.core.block.BlockLogic(b, net.minecraft.core.block.material.Materials.STONE));
+			fb = freeBlockId(fb + 1);
+			foamLumen = new BlockBuilder(M).setHardness(0.6F).setResistance(1.0F).setLuminance(15)
+				.build("foam_lumen", "foam_lumen", fb, BlockLogicFlesh::new);
+			foamFlesh.withSound(squelch);
+			foamLumen.withSound(squelch);
+			transporter = new ItemTransporter(M + ".sphere_transporter", M + ":item/sphere_transporter", freeItemId(id + 96));
+			System.out.println("[btavillagers] foam blocks " + foamFlesh.id() + "/" + foamBone.id() + "/" + foamLumen.id() + ", transporter item " + transporter.id);
+			foamBiome = net.minecraft.core.world.biome.Biomes.register(M + ":foam", new BiomeFoam(M + ".foam"));
+			foamType = net.minecraft.core.world.type.WorldTypes.register(M + ":foam", new WorldTypeFoam("worldType." + M + ".foam"));
+			net.minecraft.core.world.Dimension dim = new net.minecraft.core.world.Dimension(M + ".foam", net.minecraft.core.world.Dimension.OVERWORLD, 1.0F, null, foamType);
+			for (int d = 7; d < 64; d++) {
+				try {
+					net.minecraft.core.world.Dimension.registerDimension(d, dim);
+					dim.id = d;
+					foamDim = dim;
+					break;
+				} catch (IllegalArgumentException taken) {
+					// another mod has this number; try the next
+				}
+			}
+			System.out.println("[btavillagers] Foam dimension " + (foamDim == null ? "NOT registered" : "registered as " + foamDim.id));
+		} catch (Throwable t) {
+			System.out.println("[btavillagers] FOAM REGISTRATION FAILED: " + t);
+			t.printStackTrace();
+		}
 	}
 
 	/** The first item id at or after start with nothing in it. */
@@ -248,7 +287,7 @@ public final class Flaying {
 		java.util.List<net.minecraft.core.item.IItemConvertible> line = new java.util.ArrayList<>();
 		java.util.Collections.addAll(line, knife, carcassItem, cowCarcassItem, pigCarcassItem, sheepCarcassItem, meatHook, carcass, cowCarcass, pigCarcass,
 			sheepCarcass, cauldron, villagerSkin, fleshBlock, fleshEye, stitchedSkin, stitchedFace, blender, fleshPaste, cultEggs[0], cultEggs[1], cultEggs[2],
-			sphereEgg, sphereShard, stew, fleshRaw, fleshCooked, beefRaw, beefCooked, muttonRaw, muttonCooked);
+			sphereEgg, sphereShard, transporter, foamFlesh, foamBone, foamLumen, stew, fleshRaw, fleshCooked, beefRaw, beefCooked, muttonRaw, muttonCooked);
 		java.util.Collections.addAll(line, organ);
 		java.util.Collections.addAll(line, organCooked);
 		java.util.Collections.addAll(line, organRotten);

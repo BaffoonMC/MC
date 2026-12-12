@@ -37,13 +37,17 @@ public class VillagersClient implements ClientModInitializer {
 			if (Flaying.fleshEye != null) d.addDispatch(new BlockModelGeneric<>(Flaying.fleshEye, BlockModelDispatcher.loadDataModel(flesh + "eye")));
 			if (Flaying.stitchedSkin != null) d.addDispatch(new BlockModelGeneric<>(Flaying.stitchedSkin, BlockModelDispatcher.loadDataModel(flesh + "skin")));
 			if (Flaying.stitchedFace != null) d.addDispatch(new BlockModelFleshFace(Flaying.stitchedFace, flesh));
+			String foam = Villagers.MOD_ID + ":block/foam/";
+			if (Flaying.foamFlesh != null) d.addDispatch(new BlockModelGeneric<>(Flaying.foamFlesh, BlockModelDispatcher.loadDataModel(foam + "flesh")));
+			if (Flaying.foamBone != null) d.addDispatch(new BlockModelGeneric<>(Flaying.foamBone, BlockModelDispatcher.loadDataModel(foam + "bone")));
+			if (Flaying.foamLumen != null) d.addDispatch(new BlockModelGeneric<>(Flaying.foamLumen, BlockModelDispatcher.loadDataModel(foam + "lumen")));
 			if (Flaying.blender != null) d.addDispatch(new BlockModelBlender(Flaying.blender, Villagers.MOD_ID + ":block/blender/"));
 		});
 		ClientEvents.ITEM_MODEL_RELOAD.listen(Key.of(Villagers.MOD_ID), d -> {
 			for (Item egg : Villagers.eggs) if (egg != null) d.addDispatch(new ItemModelStandard(egg));
 			if (Villagers.heart != null) d.addDispatch(new ItemModelStandard(Villagers.heart));
 			if (Villagers.rottenMeat != null) d.addDispatch(new ItemModelStandard(Villagers.rottenMeat));
-			for (Item it : new Item[]{Flaying.knife, Flaying.carcassItem, Flaying.fleshRaw, Flaying.fleshCooked, Flaying.stew, Flaying.cowCarcassItem, Flaying.beefRaw, Flaying.beefCooked, Flaying.pigCarcassItem, Flaying.sheepCarcassItem, Flaying.muttonRaw, Flaying.muttonCooked, Flaying.defendorEgg, Flaying.villagerSkin, Flaying.fleshPaste, Flaying.cultEggs[0], Flaying.cultEggs[1], Flaying.cultEggs[2], Flaying.sphereEgg, Flaying.sphereShard})
+			for (Item it : new Item[]{Flaying.knife, Flaying.carcassItem, Flaying.fleshRaw, Flaying.fleshCooked, Flaying.stew, Flaying.cowCarcassItem, Flaying.beefRaw, Flaying.beefCooked, Flaying.pigCarcassItem, Flaying.sheepCarcassItem, Flaying.muttonRaw, Flaying.muttonCooked, Flaying.defendorEgg, Flaying.villagerSkin, Flaying.fleshPaste, Flaying.cultEggs[0], Flaying.cultEggs[1], Flaying.cultEggs[2], Flaying.sphereEgg, Flaying.sphereShard, Flaying.transporter})
 				if (it != null) d.addDispatch(new ItemModelStandard(it));
 			for (int i = 0; i < 6; i++) {
 				for (Item it : new Item[]{Flaying.organ[i], Flaying.organCooked[i], Flaying.organRotten[i],

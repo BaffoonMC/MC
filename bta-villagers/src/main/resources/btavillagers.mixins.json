@@ -13,7 +13,8 @@
     "MobDeathMixin",
     "EntityItemMixin",
     "ChunkDecoratorOverworldMixin",
-    "CarriedBlockMixin"
+    "CarriedBlockMixin",
+    "PortalHandlerMixin"
   ],
   "client": [
     "client.HudComponentHealthBarMixin",

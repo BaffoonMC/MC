@@ -7,7 +7,12 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+import net.minecraft.core.sound.SoundCategory;
+import net.minecraft.core.util.helper.DyeColor;
+import net.minecraft.core.world.Dimension;
+import villagers.Flaying;
 import villagers.ScreenBlender;
+import villagers.Travel;
 import villagers.TileEntityBlender;
 
 /** Opening a furnace screen for the Flesh Blender shows the blender's own screen instead. */
@@ -20,5 +25,20 @@ public abstract class PlayerLocalMixin {
 			Minecraft.getMinecraft().displayScreen(new ScreenBlender(self.inventory, te));
 			ci.cancel();
 		}
+	}
+
+	/** The transporter's flag is honoured here, at the same point in the tick where a vanilla portal fires. */
+	@Inject(method = "onLivingUpdate", at = @At("HEAD"))
+	private void vil$transporter(CallbackInfo ci) {
+		if (!Travel.pending) return;
+		Travel.pending = false;
+		PlayerLocal self = (PlayerLocal) (Object) this;
+		if (Flaying.foamDim == null || self.world == null || self.world.isClientSide || !self.isAlive()) return;
+		Minecraft mc = Minecraft.getMinecraft();
+		boolean inFoam = self.dimension == Flaying.foamDim.id;
+		int target = inFoam ? Dimension.OVERWORLD.id : Flaying.foamDim.id;
+		Travel.leaving(self, inFoam);
+		mc.sndManager.playSound("portal.travel", SoundCategory.WORLD_SOUNDS, 1.0F, 0.6F);
+		mc.usePortal(target, DyeColor.RED);
 	}
 }
