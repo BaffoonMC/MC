@@ -53,5 +53,11 @@
     "sounds": [
       "music/sphere_theme.ogg"
     ]
+  },
+  "body_thud": {
+    "sounds": [
+      "entity/body_thud1.ogg",
+      "entity/body_thud2.ogg"
+    ]
   }
 }

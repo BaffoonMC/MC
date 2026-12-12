@@ -25,6 +25,7 @@
     "client.MinecraftCarryMixin",
     "client.WorldClientMixin",
     "client.HudIngameMixin",
-    "client.RenderGlobalMixin"
+    "client.RenderGlobalMixin",
+    "client.MobRendererDeathMixin"
   ]
 }

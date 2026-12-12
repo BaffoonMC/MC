@@ -49,6 +49,7 @@ public final class Flaying {
 	public static Block<BlockLogicMeatHook> meatHook;
 	public static Block<BlockLogicCauldron> cauldron;
 	public static net.minecraft.core.block.Block<BlockLogicCarcassSheep> sheepCarcass;
+	public static net.minecraft.core.block.Block<BlockLogicBloodSplat> bloodSplat;
 	public static Item sheepCarcassItem, muttonRaw, muttonCooked, sphereEgg;
 	public static Block<BlockLogicFlesh> fleshBlock, fleshEye, stitchedSkin;
 	public static Block<BlockLogicFleshFace> stitchedFace;
@@ -160,6 +161,12 @@ public final class Flaying {
 				sheepOrganRotten[i] = new ItemOrganRotten(M + ".sheep_" + o + "_rotten", M + ":item/flay_rotten_sheep_" + o, next++, SHEEP_ORGAN_HEAL_RAW[i]);
 			}
 			System.out.println("[btavillagers] sheep organs registered up to item " + (next - 1));
+			int bs = freeBlockId(b1 + 1);
+			bloodSplat = new BlockBuilder(M).setHardness(0.0F).setResistance(0.0F).setTicking(true)
+				.setTags(net.minecraft.core.block.tag.BlockTags.PLACE_OVERWRITES, net.minecraft.core.block.tag.BlockTags.BROKEN_BY_FLUIDS,
+					net.minecraft.core.block.tag.BlockTags.NOT_IN_CREATIVE_MENU)
+				.build("blood_splat", "flay_blood_splat_0", bs, BlockLogicBloodSplat::new);
+			System.out.println("[btavillagers] blood splat block " + bs);
 		} catch (Throwable t) {
 			System.out.println("[btavillagers] SHEEP REGISTRATION FAILED: " + t);
 			t.printStackTrace();

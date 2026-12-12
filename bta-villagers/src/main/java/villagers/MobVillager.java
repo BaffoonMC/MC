@@ -111,11 +111,10 @@ public class MobVillager extends MobPathfinder {
 		this.world.playSoundAtEntity(null, this, "random.pop", 0.6F, 1.0F + (this.world.rand.nextFloat() - 0.5F) * 0.3F);
 	}
 
-	/** Villagers don't vanish in a puff of smoke: the body stays where it fell, ready for the butcher. */
+	/** Villagers don't vanish in a puff of smoke: the body falls and becomes its carcass (see Corpses). */
 	@Override
 	public void onDeath(net.minecraft.core.entity.Entity attacker) {
 		super.onDeath(attacker);
-		if (!this.world.isClientSide) Flaying.placeCarcass(this.world, this.x, this.y, this.z, this.yRot);
 	}
 
 	@Override
