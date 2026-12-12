@@ -49,6 +49,7 @@ public class BlockLogicCarcass extends BlockLogicFallingBlock {
 	@Override
 	public boolean onInteracted(World w, TilePosc pos, Player p, Side side, double xHit, double yHit) {
 		if (p.getHeldObject() != null) return false;             // arms full: let the game put down what's carried
+		if (p.getHeldItem() != null) return false;               // a body takes both hands: empty them first
 		if (w.isClientSide) return true;
 		int data = w.getBlockData(pos);
 		TileEntity te = w.getTileEntity(pos);                            // the fleece (or nothing) comes along
