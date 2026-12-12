@@ -95,3 +95,51 @@ for facing in range(4):
         write('sheepcarcassw_%d_%d.json' % (c, facing), tex, json.loads(json.dumps(body + woolels)))
         n += 1
 print('wrote', n, 'sheep models')
+
+
+# ---- on the hook: stages 1-4 (x4 rot, x4 facings, eyes / no eyes) and the bare skeleton ----
+sheep_hook_pose = FM.hung(SHEEP, 4, -9, 7, -3, 17)                 # the sheep hangs like the cow does
+REL = 'btavillagers:block/'
+
+def bounds(els, name):
+    e = next(x for x in els if x.get('name') == name)
+    return tuple((e['from'][i], e['to'][i]) for i in range(3))
+
+def write_hook():
+    n = 0
+    for k in range(4):
+        t = FM.turn(k)
+        body = [build_with('#tex', nm, lambda a, p: t(sheep_hook_pose(a, p)), SHEEP) for nm in ORDER]
+        iron = FM.hook_ironwork(k)
+        for st in range(1, 5):
+            for rot in range(4):
+                for ne in ('', '_ne'):
+                    tex = REL + 'flay_sheephook%d_r%d%s' % (st, rot, ne)
+                    write('sheephook_%d_%d_%d%s.json' % (st, rot, k, ne),
+                          {'tex': tex, 'particle': tex, 'hook': REL + 'meat_hook'},
+                          json.loads(json.dumps(body)) + iron)
+                    n += 1
+    # the skeleton: the cow's bones, each group refitted from the cow's part to the sheep's (facing-0 frame)
+    cow = json.load(open(os.path.join(FLAY, 'cowhook_1_0_0.json')))['elements']
+    t0 = FM.turn(0)
+    sheep0 = [build_with('#tex', nm, lambda a, p: t0(sheep_hook_pose(a, p)), SHEEP) for nm in ORDER]
+    fit = [(('skull', 'jaw'), 'head'), (('legbone_br',), 'leg_br'), (('legbone_bl',), 'leg_bl'),
+           (('legbone_fr',), 'leg_fr'), (('legbone_fl',), 'leg_fl'), (('',), 'body')]
+    for k in range(4):
+        d = json.load(open(os.path.join(FLAY, 'cowhook_5_%d.json' % k)))
+        els = []
+        for e in d['elements']:
+            nm = e.get('name')
+            if not nm: continue
+            part = next(p for keys, p in fit if any(nm.startswith(x) for x in keys))
+            m = FM.axis_map(bounds(cow, part), bounds(sheep0, part))
+            a, b = FM.turn(k)(m(FM.unturn(k)(e['from']))), FM.turn(k)(m(FM.unturn(k)(e['to'])))
+            e = dict(e); e['from'] = [FM.r(min(u, v)) for u, v in zip(a, b)]; e['to'] = [FM.r(max(u, v)) for u, v in zip(a, b)]
+            els.append(e)
+        d['elements'] = els + FM.hook_ironwork(k)
+        fix_zfighting.fix(d['elements'])
+        json.dump(d, open(os.path.join(FLAY, 'sheephook_5_%d.json' % k), 'w'), separators=(', ', ': '))
+        n += 1
+    print('wrote', n, 'sheep hook models')
+
+write_hook()

@@ -47,7 +47,8 @@ public class VillagersClient implements ClientModInitializer {
 			for (int i = 0; i < 6; i++) {
 				for (Item it : new Item[]{Flaying.organ[i], Flaying.organCooked[i], Flaying.organRotten[i],
 						Flaying.cowOrgan[i], Flaying.cowOrganCooked[i], Flaying.cowOrganRotten[i],
-						Flaying.pigOrgan[i], Flaying.pigOrganCooked[i], Flaying.pigOrganRotten[i]})
+						Flaying.pigOrgan[i], Flaying.pigOrganCooked[i], Flaying.pigOrganRotten[i],
+						Flaying.sheepOrgan[i], Flaying.sheepOrganCooked[i], Flaying.sheepOrganRotten[i]})
 					if (it != null) d.addDispatch(new ItemModelStandard(it));
 			}
 		});

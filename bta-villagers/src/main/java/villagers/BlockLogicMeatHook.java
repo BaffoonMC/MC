@@ -53,7 +53,7 @@ public class BlockLogicMeatHook extends BlockLogic {
 			if (!w.isClientSide) p.sendStatusMessage("This hook is taken.");
 			return true;
 		}
-		if (carried != null && Flaying.kindOf(carried.block()) > 2) {   // no sheep on the hooks yet
+		if (carried != null && Flaying.kindOf(carried.block()) > 3) {   // nothing the hook has no models for
 			if (!w.isClientSide) p.sendStatusMessage("The hook won't take that body yet.");
 			return true;
 		}
@@ -77,10 +77,11 @@ public class BlockLogicMeatHook extends BlockLogic {
 			boolean villagerBody = held != null && held.getItem() == Flaying.carcassItem;
 			boolean cowBody = held != null && held.getItem() == Flaying.cowCarcassItem;
 			boolean pigBody = held != null && held.getItem() == Flaying.pigCarcassItem;
-			if (villagerBody || cowBody || pigBody) {
+			boolean sheepBody = held != null && Flaying.sheepCarcassItem != null && held.getItem() == Flaying.sheepCarcassItem;
+			if (villagerBody || cowBody || pigBody || sheepBody) {
 				if (!w.isClientSide) {
 					hook.stage = 1;
-					hook.kind = cowBody ? 1 : pigBody ? 2 : 0;
+					hook.kind = cowBody ? 1 : pigBody ? 2 : sheepBody ? 3 : 0;
 					w.setBlockMetadataWithNotify(pos.x(), pos.y(), pos.z(), Flaying.hookFacing(hook.kind, p.yRot));
 					hook.rot = held.getMetadata() & 3;
 					hook.organs = 0;
@@ -96,7 +97,7 @@ public class BlockLogicMeatHook extends BlockLogic {
 
 		if (hook.stage == 5) {
 			if (!w.isClientSide) {
-				int bones = hook.kind == 1 ? 5 : hook.kind == 2 ? 4 : 3;
+				int bones = hook.kind == 1 ? 5 : hook.kind == 2 || hook.kind == 3 ? 4 : 3;
 				hook.stage = 0; hook.rot = 0; hook.organs = 0; hook.kind = 0;
 				hook.sync();
 				w.dropItem(pos.x(), pos.y(), pos.z(), new ItemStack(Items.BONE, bones));
@@ -135,7 +136,7 @@ public class BlockLogicMeatHook extends BlockLogic {
 		if (hook == null || hook.stage < 1 || hook.stage > 4) return;
 		Random r = w.rand;
 		int rot = hook.rot;
-		boolean cow = hook.kind == 1, pig = hook.kind == 2;
+		boolean cow = hook.kind == 1, pig = hook.kind == 2 || hook.kind == 3;  // a shorn sheep butchers like a pig
 		net.minecraft.core.item.Item meat = Flaying.meatOf(hook.kind);
 		switch (hook.stage) {
 			case 1: // the skin comes off
@@ -166,7 +167,7 @@ public class BlockLogicMeatHook extends BlockLogic {
 		if (hook == null || i < 0 || i >= 6) return;
 		if (hook.stage < Flaying.ORGAN_MIN_STAGE[i] || hook.stage > 4 || hook.organTaken(i)) return;
 		boolean rotten = hook.rot >= 2;
-		boolean cow = hook.kind == 1, pig = hook.kind == 2;
+		boolean cow = hook.kind == 1 || hook.kind == 3, pig = hook.kind == 2;    // grazers: wheat in the stomach
 		net.minecraft.core.item.Item[] fresh = Flaying.organsOf(hook.kind);
 		net.minecraft.core.item.Item[] bad = Flaying.rottenOrgansOf(hook.kind);
 		ItemStack out = new ItemStack(rotten ? bad[i] : fresh[i], Flaying.ORGAN_COUNT[i]);

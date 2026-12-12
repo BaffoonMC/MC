@@ -38,6 +38,9 @@ public final class Flaying {
 	public static final int[] COW_ORGAN_HEAL_COOKED = {8, 4, 6, 8, 6, 2};
 	public static Item pigCarcassItem;
 	public static final Item[] pigOrgan = new Item[6], pigOrganCooked = new Item[6], pigOrganRotten = new Item[6];
+	public static final Item[] sheepOrgan = new Item[6], sheepOrganCooked = new Item[6], sheepOrganRotten = new Item[6];
+	public static final int[] SHEEP_ORGAN_HEAL_RAW = {3, 2, 2, 3, 2, 1};
+	public static final int[] SHEEP_ORGAN_HEAL_COOKED = {7, 4, 5, 7, 5, 2};
 	public static final int[] PIG_ORGAN_HEAL_RAW = {3, 2, 2, 3, 2, 1};
 	public static final int[] PIG_ORGAN_HEAL_COOKED = {7, 4, 5, 7, 5, 2};
 	public static Block<BlockLogicCarcass> pigCarcass;
@@ -146,6 +149,17 @@ public final class Flaying {
 			TileEntityDispatcher.addMapping(TileEntityFleece.class, new NamespaceID(Villagers.MOD_ID, "fleece"));
 			System.out.println("[btavillagers] sheep line registered: block " + b1 + ", items " + i1 + ".." + i3);
 			sphereEgg = new ItemSphereEgg(M + ".egg_sphere", M + ":item/egg_sphere", freeItemId(i3 + 1));
+			int next = sphereEgg.id + 1;
+			for (int i = 0; i < 6; i++) {                                  // the sheep's organs, raw / cooked / rotten
+				String o = ORGANS[i];
+				next = freeItemId(next);
+				sheepOrgan[i] = new ItemFood(M + ".sheep_" + o, M + ":item/flay_sheep_" + o, next++, SHEEP_ORGAN_HEAL_RAW[i], 16, true, 8);
+				next = freeItemId(next);
+				sheepOrganCooked[i] = new ItemFood(M + ".sheep_" + o + "_cooked", M + ":item/flay_cooked_sheep_" + o, next++, SHEEP_ORGAN_HEAL_COOKED[i], 16, true, 8);
+				next = freeItemId(next);
+				sheepOrganRotten[i] = new ItemOrganRotten(M + ".sheep_" + o + "_rotten", M + ":item/flay_rotten_sheep_" + o, next++, SHEEP_ORGAN_HEAL_RAW[i]);
+			}
+			System.out.println("[btavillagers] sheep organs registered up to item " + (next - 1));
 		} catch (Throwable t) {
 			System.out.println("[btavillagers] SHEEP REGISTRATION FAILED: " + t);
 			t.printStackTrace();
@@ -184,6 +198,7 @@ public final class Flaying {
 			TileEntityBlender.add(organ[i], new ItemStack(fleshPaste, 1));
 			TileEntityBlender.add(cowOrgan[i], new ItemStack(fleshPaste, 1));
 			TileEntityBlender.add(pigOrgan[i], new ItemStack(fleshPaste, 1));
+			if (sheepOrgan[i] != null) TileEntityBlender.add(sheepOrgan[i], new ItemStack(fleshPaste, 1));
 		}
 		TileEntityBlender.add(Items.BONE, new ItemStack(Items.DYE, 4, 15));          // bones grind down to bone meal
 	}
@@ -217,6 +232,8 @@ public final class Flaying {
 			RecipeBuilder.Furnace(M).setInput(organ[i]).create("villager_" + ORGANS[i] + "_cooked", new ItemStack(organCooked[i], 1));
 			RecipeBuilder.Furnace(M).setInput(cowOrgan[i]).create("cow_" + ORGANS[i] + "_cooked", new ItemStack(cowOrganCooked[i], 1));
 			RecipeBuilder.Furnace(M).setInput(pigOrgan[i]).create("pig_" + ORGANS[i] + "_cooked", new ItemStack(pigOrganCooked[i], 1));
+			if (sheepOrgan[i] != null)
+				RecipeBuilder.Furnace(M).setInput(sheepOrgan[i]).create("sheep_" + ORGANS[i] + "_cooked", new ItemStack(sheepOrganCooked[i], 1));
 		}
 		// everything in one run of the creative menu, right after the iron sword;
 		// all anchored to the same vanilla item, registered in reverse so they come out in order
@@ -234,6 +251,9 @@ public final class Flaying {
 		java.util.Collections.addAll(line, pigOrgan);
 		java.util.Collections.addAll(line, pigOrganCooked);
 		java.util.Collections.addAll(line, pigOrganRotten);
+		java.util.Collections.addAll(line, sheepOrgan);
+		java.util.Collections.addAll(line, sheepOrganCooked);
+		java.util.Collections.addAll(line, sheepOrganRotten);
 		line.add(defendorEgg);
 		for (int i = line.size() - 1; i >= 0; i--) {
 			if (line.get(i) == null) continue;
@@ -293,7 +313,7 @@ public final class Flaying {
 	// way is "forward" (the villager's are built head/face the other way round), so each kind has an offset:
 	// on the ground the head points away from you, laid out in front of you; on a hook the face looks back at you
 	private static final int[] GROUND_OFF = {2, 0, 0, 0};
-	private static final int[] HOOK_OFF = {2, 0, 0};
+	private static final int[] HOOK_OFF = {2, 0, 0, 0};
 
 	public static int groundFacing(int kind, float yaw) {
 		return (((int) Math.floor(yaw * 4.0F / 360.0F + 0.5)) + (kind >= 0 && kind < GROUND_OFF.length ? GROUND_OFF[kind] : 0)) & 3;
@@ -323,8 +343,8 @@ public final class Flaying {
 	}
 
 	/** What hangs on a hook of this kind: 0 villager, 1 cow, 2 pig. */
-	public static Item carcassOf(int kind) { return kind == 1 ? cowCarcassItem : kind == 2 ? pigCarcassItem : carcassItem; }
+	public static Item carcassOf(int kind) { return kind == 1 ? cowCarcassItem : kind == 2 ? pigCarcassItem : kind == 3 ? sheepCarcassItem : carcassItem; }
 	public static Item meatOf(int kind) { return kind == 1 ? beefRaw : kind == 2 ? Items.FOOD_PORKCHOP_RAW : kind == 3 ? muttonRaw : fleshRaw; }
-	public static Item[] organsOf(int kind) { return kind == 1 || kind == 3 ? cowOrgan : kind == 2 ? pigOrgan : organ; }
-	public static Item[] rottenOrgansOf(int kind) { return kind == 1 || kind == 3 ? cowOrganRotten : kind == 2 ? pigOrganRotten : organRotten; }
+	public static Item[] organsOf(int kind) { return kind == 1 ? cowOrgan : kind == 2 ? pigOrgan : kind == 3 ? (sheepOrgan[0] != null ? sheepOrgan : cowOrgan) : organ; }
+	public static Item[] rottenOrgansOf(int kind) { return kind == 1 ? cowOrganRotten : kind == 2 ? pigOrganRotten : kind == 3 ? (sheepOrganRotten[0] != null ? sheepOrganRotten : cowOrganRotten) : organRotten; }
 }
