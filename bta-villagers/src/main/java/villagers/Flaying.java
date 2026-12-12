@@ -288,6 +288,20 @@ public final class Flaying {
 	}
 
 	/** Which body a carcass block is: 0 villager, 1 cow, 2 pig; -1 if it isn't one. */
+	// which way a body lies or hangs, from the yaw of whoever sets it down. The models disagree on which
+	// way is "forward" (the villager's are built head/face the other way round), so each kind has an offset:
+	// on the ground the head points away from you, laid out in front of you; on a hook the face looks back at you
+	private static final int[] GROUND_OFF = {2, 0, 0, 0};
+	private static final int[] HOOK_OFF = {2, 0, 0};
+
+	public static int groundFacing(int kind, float yaw) {
+		return (((int) Math.floor(yaw * 4.0F / 360.0F + 0.5)) + (kind >= 0 && kind < GROUND_OFF.length ? GROUND_OFF[kind] : 0)) & 3;
+	}
+
+	public static int hookFacing(int kind, float yaw) {
+		return (((int) Math.floor(yaw * 4.0F / 360.0F + 0.5)) + (kind >= 0 && kind < HOOK_OFF.length ? HOOK_OFF[kind] : 0)) & 3;
+	}
+
 	public static int kindOf(net.minecraft.core.block.Block<?> b) {
 		return b == null ? -1 : b == carcass ? 0 : b == cowCarcass ? 1 : b == pigCarcass ? 2 : b == sheepCarcass ? 3 : -1;
 	}

@@ -20,6 +20,17 @@ import villagers.Flaying;
  */
 @Mixin(CarriedBlock.class)
 public abstract class CarriedBlockMixin {
+	/** Set down, a body lies the way you're facing - not the way it lay when you picked it up. */
+	@Inject(method = "tryPlace", at = @At("HEAD"))
+	private void vil$faceTheCarrier(World world, Entity holder, int x, int y, int z,
+			net.minecraft.core.util.helper.Side side, double xHit, double yHit,
+			org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable<Boolean> cir) {
+		CarriedBlock self = (CarriedBlock) (Object) this;
+		int kind = Flaying.kindOf(self.block());
+		if (kind < 0 || holder == null) return;
+		self.metadata = (self.metadata & ~3) | Flaying.groundFacing(kind, holder.yRot);
+	}
+
 	@Inject(method = "heldTick", at = @At("TAIL"))
 	private void vil$rot(World world, Entity holder, CallbackInfo ci) {
 		if (world == null || world.isClientSide) return;

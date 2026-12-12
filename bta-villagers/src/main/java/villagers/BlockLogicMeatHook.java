@@ -53,10 +53,16 @@ public class BlockLogicMeatHook extends BlockLogic {
 			if (!w.isClientSide) p.sendStatusMessage("This hook is taken.");
 			return true;
 		}
+		if (carried != null && Flaying.kindOf(carried.block()) > 2) {   // no sheep on the hooks yet
+			if (!w.isClientSide) p.sendStatusMessage("The hook won't take that body yet.");
+			return true;
+		}
 		if (carried != null) {                                  // hang the body you're carrying
 			if (!w.isClientSide) {
 				hook.stage = 1;
 				hook.kind = Flaying.kindOf(carried.block());
+				// turn the hook so the body's face looks back at whoever hung it
+				w.setBlockMetadataWithNotify(pos.x(), pos.y(), pos.z(), Flaying.hookFacing(hook.kind, p.yRot));
 				hook.rot = BlockLogicCarcass.rotOf(carried.metadata());
 				hook.organs = 0;
 				p.setHeldObject(null);
@@ -75,6 +81,7 @@ public class BlockLogicMeatHook extends BlockLogic {
 				if (!w.isClientSide) {
 					hook.stage = 1;
 					hook.kind = cowBody ? 1 : pigBody ? 2 : 0;
+					w.setBlockMetadataWithNotify(pos.x(), pos.y(), pos.z(), Flaying.hookFacing(hook.kind, p.yRot));
 					hook.rot = held.getMetadata() & 3;
 					hook.organs = 0;
 					held.consumeItem(p);

@@ -30,7 +30,7 @@ public class ItemCarcass extends Item {
 		int tx = x + side.offsetX(), ty = y + side.offsetY(), tz = z + side.offsetZ();
 		if (w.getBlockId(tx, ty, tz) != 0 || w.getBlockId(tx, ty - 1, tz) == 0) return false;
 		if (!w.isClientSide) {
-			int facing = ((int) Math.floor((p.yRot * 4.0F / 360.0F) + 0.5)) & 3;
+			int facing = Flaying.groundFacing(Flaying.kindOf(target.get()), p.yRot);
 			int rot = stack.getMetadata() & 3;
 			w.setBlockAndMetadataWithNotify(tx, ty, tz, target.get().id(), facing | (rot << 2));
 			stack.consumeItem(p);
