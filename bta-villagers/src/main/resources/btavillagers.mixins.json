@@ -24,6 +24,7 @@
     "client.ItemRendererCarryMixin",
     "client.MinecraftCarryMixin",
     "client.WorldClientMixin",
-    "client.HudIngameMixin"
+    "client.HudIngameMixin",
+    "client.RenderGlobalMixin"
   ]
 }
