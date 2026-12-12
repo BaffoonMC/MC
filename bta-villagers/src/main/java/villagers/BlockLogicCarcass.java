@@ -59,6 +59,17 @@ public class BlockLogicCarcass extends BlockLogicFallingBlock {
 		return true;
 	}
 
+	/** However it was set down, a body lies the way its setter faces - keeping its rot, never its old angle.
+	 *  The carry system calls this right after placing, with the carrier as the mob. */
+	@Override
+	public void onPlacedByMob(World w, TilePosc pos, Side side, net.minecraft.core.entity.Mob mob, double xHit, double yHit) {
+		super.onPlacedByMob(w, pos, side, mob, xHit, yHit);
+		if (mob == null) return;
+		int data = w.getBlockData(pos);
+		int facing = Flaying.groundFacing(Flaying.kindOf(this.block), mob.yRot);
+		if ((data & 3) != facing) w.setBlockMetadataWithNotify(pos.x(), pos.y(), pos.z(), (data & ~3) | facing);
+	}
+
 	@Override
 	public void updateTick(World w, TilePosc pos, Random rand, boolean randomTick) {
 		super.updateTick(w, pos, rand, randomTick);               // gravity first: a body drops if nothing holds it
