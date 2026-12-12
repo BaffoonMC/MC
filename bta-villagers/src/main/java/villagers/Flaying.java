@@ -46,7 +46,7 @@ public final class Flaying {
 	public static Block<BlockLogicMeatHook> meatHook;
 	public static Block<BlockLogicCauldron> cauldron;
 	public static net.minecraft.core.block.Block<BlockLogicCarcassSheep> sheepCarcass;
-	public static Item sheepCarcassItem, muttonRaw, muttonCooked;
+	public static Item sheepCarcassItem, muttonRaw, muttonCooked, sphereEgg;
 	public static Block<BlockLogicFlesh> fleshBlock, fleshEye, stitchedSkin;
 	public static Block<BlockLogicFleshFace> stitchedFace;
 	public static Block<BlockLogicBlender> blender;
@@ -145,6 +145,7 @@ public final class Flaying {
 			sheepCarcass.withEntity(TileEntityFleece::new);
 			TileEntityDispatcher.addMapping(TileEntityFleece.class, new NamespaceID(Villagers.MOD_ID, "fleece"));
 			System.out.println("[btavillagers] sheep line registered: block " + b1 + ", items " + i1 + ".." + i3);
+			sphereEgg = new ItemSphereEgg(M + ".egg_sphere", M + ":item/egg_sphere", freeItemId(i3 + 1));
 		} catch (Throwable t) {
 			System.out.println("[btavillagers] SHEEP REGISTRATION FAILED: " + t);
 			t.printStackTrace();
@@ -223,7 +224,7 @@ public final class Flaying {
 		java.util.List<net.minecraft.core.item.IItemConvertible> line = new java.util.ArrayList<>();
 		java.util.Collections.addAll(line, knife, carcassItem, cowCarcassItem, pigCarcassItem, sheepCarcassItem, meatHook, carcass, cowCarcass, pigCarcass,
 			sheepCarcass, cauldron, villagerSkin, fleshBlock, fleshEye, stitchedSkin, stitchedFace, blender, fleshPaste, cultEggs[0], cultEggs[1], cultEggs[2],
-			sphereShard, stew, fleshRaw, fleshCooked, beefRaw, beefCooked, muttonRaw, muttonCooked);
+			sphereEgg, sphereShard, stew, fleshRaw, fleshCooked, beefRaw, beefCooked, muttonRaw, muttonCooked);
 		java.util.Collections.addAll(line, organ);
 		java.util.Collections.addAll(line, organCooked);
 		java.util.Collections.addAll(line, organRotten);

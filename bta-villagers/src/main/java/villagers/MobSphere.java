@@ -118,6 +118,18 @@ public class MobSphere extends MobFlying implements Enemy {
 	}
 
 	/** The ring of six acolytes, placed on the ground around the spark, already chanting. */
+	/** Straight to the fight: no ritual, no faithful - the god is simply here, and awake. */
+	public void awakenNow() {
+		started = true;
+		progress = TOTAL;
+		lastStage = 4;
+		this.setSkinVariant(AWAKE);
+		this.setHealthRaw(this.getMaxHealth());
+		this.world.playSoundAtEntity(null, this, "btavillagers:awaken", 2.0F, 1.0F);
+		this.world.playSoundAtEntity(null, this, "btavillagers:voice_awaken", 2.5F, 1.0F);
+		speak("\u00a74\u00a7lI  A M  M A D E  W H O L E");
+	}
+
 	private void gatherTheFaithful() {
 		for (int i = 0; i < RING; i++) {
 			double a = Math.PI * 2 * i / RING;
