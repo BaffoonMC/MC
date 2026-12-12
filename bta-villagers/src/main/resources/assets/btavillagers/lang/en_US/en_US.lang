@@ -170,3 +170,10 @@ tile.btavillagers.foam_eye.name=Watching Orb
 tile.btavillagers.foam_eye.desc=It grows on the walls of the eye cells. It does not blink.
 tile.btavillagers.foam_star.name=Cell Star
 tile.btavillagers.foam_star.desc=A small round light from the wall of a star cell.
+
+entity.btavillagers.blood_priest.name=Blood Priest
+entity.btavillagers.filth.name=Filth
+item.btavillagers.egg_blood_priest.name=Blood Priest Egg
+item.btavillagers.egg_blood_priest.desc=A cultist who left the ring. Throws blood, hooks you in, calls up Filth. Always alone.
+item.btavillagers.egg_filth.name=Filth Egg
+item.btavillagers.egg_filth.desc=A loose, fist-sized piece of the Sphere. Fast, weak, bites.

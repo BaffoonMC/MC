@@ -12,6 +12,10 @@ public class VillageInit implements ModInitializer {
 			new net.minecraft.core.util.collection.NamespaceID(Villagers.MOD_ID, "cultist"), MobCultist::new, "entity.btavillagers.cultist.name");
 		net.minecraft.core.entity.EntityDispatcher.getInstance().addMapping(MobSphere.class,
 			new net.minecraft.core.util.collection.NamespaceID(Villagers.MOD_ID, "sphere"), MobSphere::new, "entity.btavillagers.sphere.name");
+		net.minecraft.core.entity.EntityDispatcher.getInstance().addMapping(MobBloodPriest.class,
+			new net.minecraft.core.util.collection.NamespaceID(Villagers.MOD_ID, "blood_priest"), MobBloodPriest::new, "entity.btavillagers.blood_priest.name");
+		net.minecraft.core.entity.EntityDispatcher.getInstance().addMapping(MobFilth.class,
+			new net.minecraft.core.util.collection.NamespaceID(Villagers.MOD_ID, "filth"), MobFilth::new, "entity.btavillagers.filth.name");
 		cultSpawns();
 		Villagers.LOG.info("Villagers: " + VillagePieces.all().size() + " village pieces ready.");
 	}
@@ -28,6 +32,7 @@ public class VillageInit implements ModInitializer {
 					((net.minecraft.core.world.biome.Biome) o).getSpawnableList(net.minecraft.core.enums.MobCategory.MONSTER);
 				if (list == null || list.isEmpty()) continue;           // no monsters here (mushroom isles and the like)
 				list.add(new net.minecraft.core.entity.SpawnListEntry(MobCultist.class, 3));
+				list.add(new net.minecraft.core.entity.SpawnListEntry(MobBloodPriest.class, 1));   // rare, and always alone
 				added++;
 			} catch (Throwable t) {
 				Villagers.LOG.warn("Villagers: couldn't add cultists to " + f.getName() + ": " + t);
