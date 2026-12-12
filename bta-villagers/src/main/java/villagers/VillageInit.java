@@ -16,6 +16,8 @@ public class VillageInit implements ModInitializer {
 			new net.minecraft.core.util.collection.NamespaceID(Villagers.MOD_ID, "blood_priest"), MobBloodPriest::new, "entity.btavillagers.blood_priest.name");
 		net.minecraft.core.entity.EntityDispatcher.getInstance().addMapping(MobFilth.class,
 			new net.minecraft.core.util.collection.NamespaceID(Villagers.MOD_ID, "filth"), MobFilth::new, "entity.btavillagers.filth.name");
+		net.minecraft.core.entity.EntityDispatcher.getInstance().addMapping(MobCorpse.class,
+			new net.minecraft.core.util.collection.NamespaceID(Villagers.MOD_ID, "corpse"), MobCorpse::new, "entity.btavillagers.corpse.name");
 		cultSpawns();
 		Villagers.LOG.info("Villagers: " + VillagePieces.all().size() + " village pieces ready.");
 	}

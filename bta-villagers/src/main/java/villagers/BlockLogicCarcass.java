@@ -66,6 +66,17 @@ public class BlockLogicCarcass extends BlockLogicFallingBlock {
 		super.onPlacedByMob(w, pos, side, mob, xHit, yHit);
 		if (mob == null) return;
 		int data = w.getBlockData(pos);
+		// set down in the ordinary way it is a body again, lying at whatever angle you face - not a block.
+		// (Sneak while placing to keep it as a block, for building with.)
+		if (!w.isClientSide && mob instanceof Player && !mob.isSneaking()) {
+			int kind = Flaying.kindOf(this.block);
+			TileEntity te = w.getTileEntity(pos);
+			int color = te instanceof TileEntityFleece ? ((TileEntityFleece) te).color : 0;
+			boolean woolly = te instanceof TileEntityFleece && ((TileEntityFleece) te).woolly;
+			w.setBlockWithNotify(pos.x(), pos.y(), pos.z(), 0);
+			MobCorpse.lay(w, kind < 0 ? 0 : kind, pos.x() + 0.5, pos.y(), pos.z() + 0.5, mob.yRot, rotOf(data), color, woolly, 0, 0);
+			return;
+		}
 		int facing = Flaying.groundFacing(Flaying.kindOf(this.block), mob.yRot);
 		if ((data & 3) != facing) w.setBlockMetadataWithNotify(pos.x(), pos.y(), pos.z(), (data & ~3) | facing);
 	}

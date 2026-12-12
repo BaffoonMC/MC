@@ -15,7 +15,7 @@ import villagers.MobVillager;
 /**
  * The fall matches the body it becomes. Animals keep the game's own roll onto their side - that is how
  * their carcasses lie. Villagers (and their kin) fall onto their backs instead, as their carcass lies.
- * And the red death tint is dropped for these mobs (the hurt flash still shows), so the colour matches too.
+ * The red death tint is the game's own for a dying mob; only the stand-in drawn for a lying body goes without it.
  */
 @Mixin(MobRenderer.class)
 public abstract class MobRendererDeathMixin {
@@ -34,6 +34,6 @@ public abstract class MobRendererDeathMixin {
 	@Redirect(method = "render(Lnet/minecraft/client/render/tessellator/TessellatorGeneral;Lnet/minecraft/core/entity/Mob;DDDFF)V",
 		at = @At(value = "FIELD", target = "Lnet/minecraft/core/entity/Mob;deathTime:I", opcode = 180))
 	private int btav$noDeathTint(Mob m) {
-		return Corpses.kindOf(m) >= 0 ? 0 : m.deathTime;
+		return Corpses.isStandIn(m) ? 0 : m.deathTime;                  // a body lying there is not red; a mob dying is
 	}
 }

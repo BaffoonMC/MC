@@ -6,17 +6,16 @@ import net.minecraft.core.entity.animal.MobCow;
 import net.minecraft.core.entity.animal.MobPig;
 import net.minecraft.core.entity.animal.MobSheep;
 import net.minecraft.core.world.World;
-import net.minecraft.core.world.pos.TilePos;
 
 /**
- * How a dying mob becomes its carcass without a seam. It is allowed to finish falling; while it falls
- * it is turned to the nearest quarter and slid until its fallen body lies exactly where the carcass block
- * will draw it; then, as the game removes it, the block takes its place - no puff, no jump, no snap.
+ * How a dying mob becomes a body. The game's own death plays untouched - the red flash, the fall, the
+ * puff - and when the puff clears the body is still there, as a {@link MobCorpse}: the same mob, lying
+ * at the same spot and the same angle, never squared to the grid.
  *
  * Geometry, measured from the game's geo models and our carcass models:
  *  - FALLEN: where the middle of the fallen body sits relative to the mob's feet, at yaw 0 (blocks, x/z).
  *    Animals roll onto their side (the renderer's own roll); villagers fall onto their backs.
- *  - LYING: where the middle of the carcass model sits in its cell, at facing 0 (pixels, x/z).
+ *  - LYING: where the middle of the carcass block model sits in its cell, at facing 0 (pixels, x/z).
  */
 public final class Corpses {
 	private static final float[][] FALLEN = {{0.0F, -1.0F}, {-0.81F, 0.16F}, {-0.5F, 0.19F}, {-0.81F, 0.16F}};
@@ -63,43 +62,16 @@ public final class Corpses {
 		return new double[]{cx + l[0] - f[0], cz + l[1] - f[1]};
 	}
 
-	/** The moment of removal: the carcass block takes the body's place, with a thud and a little blood. */
-	public static void becomeBody(Mob m, int cx, int cz, float yaw) {
-		World w = m.world;
-		int kind = kindOf(m);
-		double px = cx + 0.5, pz = cz + 0.5;
-		switch (kind) {
-			case 0: Flaying.placeCarcass(w, px, m.y, pz, yaw); break;
-			case 1: Flaying.placeCowCarcass(w, px, m.y, pz, yaw); break;
-			case 2: Flaying.placePigCarcass(w, px, m.y, pz, yaw); break;
-			case 3:
-				MobSheep s = (MobSheep) m;
-				Flaying.placeSheepCarcass(w, px, m.y, pz, yaw, s.getFleeceColor().blockMeta, !s.getSheared());
-				break;
-			default: return;
-		}
-		w.playSoundEffect(null, net.minecraft.core.sound.SoundCategory.WORLD_SOUNDS, px, m.y, pz,
-			"btavillagers:body_thud", 0.9F, 0.85F + w.rand.nextFloat() * 0.2F);
-		splatter(w, cx, (int) Math.floor(m.y), cz);
+	/** The moment of removal: the body stays, as an entity, exactly where and how the mob fell. */
+	public static void becomeBody(Mob m) {
+		MobCorpse.of(m);
 	}
 
-	/** A little blood on the floor beside the body: one or two splats in free cells around it, which fade in time. */
-	private static void splatter(World w, int cx, int y, int cz) {
-		if (Flaying.bloodSplat == null) return;
-		int[][] around = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}, {1, 1}, {-1, -1}, {1, -1}, {-1, 1}};
-		int want = 1 + w.rand.nextInt(2), done = 0;
-		for (int i = 0; i < around.length && done < want; i++) {
-			int[] d = around[(i + w.rand.nextInt(around.length)) % around.length];
-			int x = cx + d[0], z = cz + d[1];
-			for (int dy : new int[]{0, -1, 1}) {
-				int yy = y + dy;
-				if (w.getBlockId(x, yy, z) != 0 || !w.isBlockNormalCube(new TilePos(x, yy - 1, z))) continue;
-				w.setBlockAndMetadataWithNotify(x, yy, z, Flaying.bloodSplat.id(), w.rand.nextInt(4));
-				done++;
-				break;
-			}
-		}
-	}
+	private static final java.util.Set<Mob> STAND_INS = java.util.Collections.newSetFromMap(new java.util.WeakHashMap<>());
+
+	/** A mob that exists only to be drawn as someone's body (see RendererCorpse). */
+	public static void markStandIn(Mob m) { STAND_INS.add(m); }
+	public static boolean isStandIn(Mob m) { return STAND_INS.contains(m); }
 
 	private Corpses() {}
 }
