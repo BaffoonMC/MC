@@ -12,6 +12,8 @@ package villagers;
  *  - BUBBLES: small sealed spheres scattered through the mass, found only by digging (or cut open
  *    where a tunnel or cell happens to cross one);
  *  - ORBS: ore grows here as balls, never veins.
+ * The inside of every cell is a true sphere: its innermost blocks draw a smooth curved skin
+ * ({@link FoamMesh}) instead of cubes, and the Foam's own blocks are drawn as balls.
  * Nothing in it has a corner.
  */
 public final class Foam {
@@ -23,7 +25,11 @@ public final class Foam {
 	/** Material codes the generator turns into blocks. */
 	public static final int AIR = 0, FLESH = 1, BONE = 2, LINE_FLESH = 3, LINE_BONE = 4, LINE_EYE = 5, EYE = 6,
 		LINE_STAR = 7, STAR = 8, LUMEN = 9, FLOOR_FLESH = 10, FLOOR_BONE = 11, FLOOR_EYE = 12, FLOOR_STAR = 13,
-		BEDROCK = 14, ORE_COAL = 15, ORE_IRON = 16, ORE_GOLD = 17, ORE_REDSTONE = 18, ORE_LAPIS = 19, ORE_DIAMOND = 20;
+		BEDROCK = 14, ORE_COAL = 15, ORE_IRON = 16, ORE_GOLD = 17, ORE_REDSTONE = 18, ORE_LAPIS = 19, ORE_DIAMOND = 20,
+		SKIN_FLESH = 21, SKIN_BONE = 22, SKIN_NIGHT = 23;
+
+	/** The smooth skin of a cell is this many blocks thick, measured outward from the cell's radius. */
+	public static final double SKIN = 1.8;
 
 	/** One great cell: centre, radius, kind (0 flesh, 1 bone, 2 eyes, 3 stars). */
 	public static final class Cell {
@@ -175,6 +181,12 @@ public final class Foam {
 						if (inTunnel(px, py, pz)) return AIR;
 						return FLOOR_FLESH + c.kind;
 					}
+					if (d >= c.r - 1.0 && !inTunnel(px, py, pz)) {   // things growing out of the skin
+						int roll = (int) ((mix(seed, x, y, z * 7L + 3) >>> 12) % 1000);
+						if (roll < 6) return LUMEN;
+						if (c.kind == 2 && roll < 40) return EYE;
+						if (c.kind == 3 && roll < 34) return STAR;
+					}
 					return AIR;
 				}
 				lining = c;
@@ -186,15 +198,8 @@ public final class Foam {
 				if (dx * dx + dy * dy + dz * dz < b[3] * (double) b[3]) return AIR;
 			}
 			if (lining != null) {
-				long h = mix(seed, x, y, z * 7L + 3);
-				int roll = (int) ((h >>> 12) % 1000);
-				if (liningDepth < 1.0 && roll < 7) return LUMEN;     // glowing cysts studding the wall
-				switch (lining.kind) {
-					case 1: return LINE_BONE;
-					case 2: return liningDepth < 1.0 && roll < 45 ? EYE : LINE_EYE;
-					case 3: return liningDepth < 1.0 && roll < 40 ? STAR : LINE_STAR;
-					default: return LINE_FLESH;
-				}
+				if (liningDepth < SKIN) return lining.kind == 1 ? SKIN_BONE : lining.kind == 3 ? SKIN_NIGHT : SKIN_FLESH;
+				return lining.kind == 3 ? LINE_STAR : LINE_FLESH;
 			}
 			for (int[] o : orbs) {
 				double dx = px - (o[0] + 0.5), dy = py - (o[1] + 0.5), dz = pz - (o[2] + 0.5);

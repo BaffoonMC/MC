@@ -38,9 +38,15 @@ public class VillagersClient implements ClientModInitializer {
 			if (Flaying.stitchedSkin != null) d.addDispatch(new BlockModelGeneric<>(Flaying.stitchedSkin, BlockModelDispatcher.loadDataModel(flesh + "skin")));
 			if (Flaying.stitchedFace != null) d.addDispatch(new BlockModelFleshFace(Flaying.stitchedFace, flesh));
 			String foam = Villagers.MOD_ID + ":block/foam/";
-			if (Flaying.foamFlesh != null) d.addDispatch(new BlockModelGeneric<>(Flaying.foamFlesh, BlockModelDispatcher.loadDataModel(foam + "flesh")));
-			if (Flaying.foamBone != null) d.addDispatch(new BlockModelGeneric<>(Flaying.foamBone, BlockModelDispatcher.loadDataModel(foam + "bone")));
-			if (Flaying.foamLumen != null) d.addDispatch(new BlockModelGeneric<>(Flaying.foamLumen, BlockModelDispatcher.loadDataModel(foam + "lumen")));
+			// the Foam's own blocks are balls; the inside of its cells is a smooth sphere
+			if (Flaying.foamFlesh != null) d.addDispatch(new BlockModelOrb<>(Flaying.foamFlesh, BlockModelDispatcher.loadDataModel(foam + "flesh")));
+			if (Flaying.foamBone != null) d.addDispatch(new BlockModelOrb<>(Flaying.foamBone, BlockModelDispatcher.loadDataModel(foam + "bone")));
+			if (Flaying.foamLumen != null) d.addDispatch(new BlockModelOrb<>(Flaying.foamLumen, BlockModelDispatcher.loadDataModel(foam + "lumen")));
+			if (Flaying.foamEye != null) d.addDispatch(new BlockModelOrb<>(Flaying.foamEye, BlockModelDispatcher.loadDataModel(foam + "eye")));
+			if (Flaying.foamStar != null) d.addDispatch(new BlockModelOrb<>(Flaying.foamStar, BlockModelDispatcher.loadDataModel(foam + "star")));
+			if (Flaying.skinFlesh != null) d.addDispatch(new BlockModelFoamSkin(Flaying.skinFlesh, BlockModelDispatcher.loadDataModel(foam + "skin_flesh")));
+			if (Flaying.skinBone != null) d.addDispatch(new BlockModelFoamSkin(Flaying.skinBone, BlockModelDispatcher.loadDataModel(foam + "skin_bone")));
+			if (Flaying.skinNight != null) d.addDispatch(new BlockModelFoamSkin(Flaying.skinNight, BlockModelDispatcher.loadDataModel(foam + "skin_night")));
 			if (Flaying.blender != null) d.addDispatch(new BlockModelBlender(Flaying.blender, Villagers.MOD_ID + ":block/blender/"));
 		});
 		ClientEvents.ITEM_MODEL_RELOAD.listen(Key.of(Villagers.MOD_ID), d -> {

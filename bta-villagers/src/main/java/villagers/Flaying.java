@@ -52,7 +52,9 @@ public final class Flaying {
 	public static net.minecraft.core.block.Block<BlockLogicBloodSplat> bloodSplat;
 	public static Item sheepCarcassItem, muttonRaw, muttonCooked, sphereEgg;
 	public static Block<BlockLogicFlesh> fleshBlock, fleshEye, stitchedSkin;
-	public static Block<BlockLogicFlesh> foamFlesh, foamLumen;
+	public static Block<BlockLogicFlesh> foamFlesh, foamLumen, foamEye;
+	public static Block<BlockLogicFoamSkin> skinFlesh, skinBone, skinNight;
+	public static Block<net.minecraft.core.block.BlockLogic> foamStar;
 	public static Block<net.minecraft.core.block.BlockLogic> foamBone;
 	public static Item transporter;
 	public static net.minecraft.core.world.biome.Biome foamBiome;
@@ -190,6 +192,25 @@ public final class Flaying {
 				.build("foam_lumen", "foam_lumen", fb, BlockLogicFlesh::new);
 			foamFlesh.withSound(squelch);
 			foamLumen.withSound(squelch);
+			// the cells' smooth skin (three looks), and two more things that grow on it
+			net.minecraft.core.data.tag.Tag<net.minecraft.core.block.Block<?>> hidden = net.minecraft.core.block.tag.BlockTags.NOT_IN_CREATIVE_MENU;
+			fb = freeBlockId(fb + 1);
+			skinFlesh = new BlockBuilder(M).setHardness(0.9F).setResistance(2.0F).setLightOpacity(0).setTags(hidden)
+				.build("foam_skin_flesh", "foam_skin_flesh", fb, b -> new BlockLogicFoamSkin(b, net.minecraft.core.block.material.Materials.SPONGE));
+			fb = freeBlockId(fb + 1);
+			skinBone = new BlockBuilder(M).setHardness(1.8F).setResistance(6.0F).setLightOpacity(0).setTags(hidden)
+				.build("foam_skin_bone", "foam_skin_bone", fb, b -> new BlockLogicFoamSkin(b, net.minecraft.core.block.material.Materials.STONE));
+			fb = freeBlockId(fb + 1);
+			skinNight = new BlockBuilder(M).setHardness(1.4F).setResistance(4.0F).setLightOpacity(0).setTags(hidden)
+				.build("foam_skin_night", "foam_skin_night", fb, b -> new BlockLogicFoamSkin(b, net.minecraft.core.block.material.Materials.STONE));
+			fb = freeBlockId(fb + 1);
+			foamEye = new BlockBuilder(M).setHardness(0.8F).setResistance(1.0F)
+				.build("foam_eye", "foam_eye", fb, BlockLogicFlesh::new);
+			fb = freeBlockId(fb + 1);
+			foamStar = new BlockBuilder(M).setHardness(0.6F).setResistance(1.0F).setLuminance(15)
+				.build("foam_star", "foam_star", fb, b -> new net.minecraft.core.block.BlockLogic(b, net.minecraft.core.block.material.Materials.STONE));
+			skinFlesh.withSound(squelch);
+			foamEye.withSound(squelch);
 			transporter = new ItemTransporter(M + ".sphere_transporter", M + ":item/sphere_transporter", freeItemId(id + 96));
 			System.out.println("[btavillagers] foam blocks " + foamFlesh.id() + "/" + foamBone.id() + "/" + foamLumen.id() + ", transporter item " + transporter.id);
 			foamBiome = net.minecraft.core.world.biome.Biomes.register(M + ":foam", new BiomeFoam(M + ".foam"));
@@ -288,7 +309,7 @@ public final class Flaying {
 		java.util.List<net.minecraft.core.item.IItemConvertible> line = new java.util.ArrayList<>();
 		java.util.Collections.addAll(line, knife, carcassItem, cowCarcassItem, pigCarcassItem, sheepCarcassItem, meatHook, carcass, cowCarcass, pigCarcass,
 			sheepCarcass, cauldron, villagerSkin, fleshBlock, fleshEye, stitchedSkin, stitchedFace, blender, fleshPaste, cultEggs[0], cultEggs[1], cultEggs[2],
-			sphereEgg, sphereShard, transporter, foamFlesh, foamBone, foamLumen, stew, fleshRaw, fleshCooked, beefRaw, beefCooked, muttonRaw, muttonCooked);
+			sphereEgg, sphereShard, transporter, foamFlesh, foamBone, foamLumen, foamEye, foamStar, stew, fleshRaw, fleshCooked, beefRaw, beefCooked, muttonRaw, muttonCooked);
 		java.util.Collections.addAll(line, organ);
 		java.util.Collections.addAll(line, organCooked);
 		java.util.Collections.addAll(line, organRotten);

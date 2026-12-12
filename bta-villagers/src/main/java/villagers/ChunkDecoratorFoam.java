@@ -21,7 +21,7 @@ public class ChunkDecoratorFoam implements ChunkDecorator {
 	public void decorate(Chunk chunk) {
 		try {
 			int lumen = Flaying.foamLumen != null ? Flaying.foamLumen.id() : -1;
-			int star = Blocks.GLOWSTONE.id();
+			int star = Flaying.foamStar != null ? Flaying.foamStar.id() : Blocks.GLOWSTONE.id();
 			int x0 = chunk.pos.x << 4, z0 = chunk.pos.z << 4;
 			for (int x = 0; x < 16; x++)
 				for (int z = 0; z < 16; z++)

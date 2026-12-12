@@ -107,11 +107,40 @@ def transporter():
         im.putpixel((x, y), (214, 204, 180, 255))
     return im
 
+def night():
+    """The skin of a star cell: near-black indigo, faintly mottled, with a few dim motes."""
+    rnd = random.Random(19)
+    a, b = tile_noise(rnd, cells=4), tile_noise(rnd, cells=8)
+    cols = [(14, 10, 26), (22, 16, 40), (32, 24, 56), (44, 34, 74)]
+    im = Image.new('RGBA', (16, 16))
+    for y in range(16):
+        for x in range(16):
+            im.putpixel((x, y), quant(ramp(cols, a[y][x] * 0.7 + b[y][x] * 0.3), 3) + (255,))
+    for (x, y, c) in [(3, 4, (96, 84, 130)), (11, 2, (70, 60, 104)), (7, 10, (120, 108, 150)), (13, 13, (70, 60, 104)), (1, 12, (84, 72, 118))]:
+        im.putpixel((x, y), c + (255,))
+    return im
+
+def star():
+    """A star: pale gold, hot white at the heart. Drawn on a ball, so it only needs to tile."""
+    rnd = random.Random(5)
+    a = tile_noise(rnd, cells=4)
+    cols = [(214, 150, 60), (244, 196, 96), (255, 228, 150), (255, 248, 214)]
+    im = Image.new('RGBA', (16, 16))
+    for y in range(16):
+        for x in range(16):
+            band = 1 - abs(y - 7.5) / 9.0
+            im.putpixel((x, y), quant(ramp(cols, 0.25 + 0.5 * band + 0.3 * (a[y][x] - 0.5)), 4) + (255,))
+    for (x, y) in [(2, 6), (9, 8), (13, 7), (6, 9)]:
+        im.putpixel((x, y), (255, 255, 240, 255))
+    return im
+
 if __name__ == '__main__':
     flesh().save(os.path.join(T, 'block/foam_flesh.png'))
     bone().save(os.path.join(T, 'block/foam_bone.png'))
     lumen().save(os.path.join(T, 'block/foam_lumen.png'))
     transporter().save(os.path.join(T, 'item/sphere_transporter.png'))
+    night().save(os.path.join(T, 'block/foam_night.png'))
+    star().save(os.path.join(T, 'block/foam_star.png'))
     sheet = Image.new('RGBA', (5 * 136 + 8, 144), (36, 36, 40, 255))
     old = Image.open(os.path.join(T, 'block/flesh_block.png')).convert('RGBA')
     for i, im in enumerate([old, flesh(), bone(), lumen(), transporter()]):

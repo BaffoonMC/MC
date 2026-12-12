@@ -27,9 +27,9 @@ public class ChunkGeneratorFoam extends ChunkGenerator {
 		p[Foam.LINE_FLESH] = meat;
 		p[Foam.LINE_BONE] = bone;
 		p[Foam.LINE_EYE] = meat;
-		p[Foam.EYE] = eye;
+		p[Foam.EYE] = Flaying.foamEye != null ? Flaying.foamEye.id() : eye;
 		p[Foam.LINE_STAR] = Blocks.BASALT.id();
-		p[Foam.STAR] = Blocks.GLOWSTONE.id();
+		p[Foam.STAR] = Flaying.foamStar != null ? Flaying.foamStar.id() : Blocks.GLOWSTONE.id();
 		p[Foam.LUMEN] = lumen;
 		p[Foam.FLOOR_FLESH] = flesh;
 		p[Foam.FLOOR_BONE] = bone;
@@ -42,6 +42,9 @@ public class ChunkGeneratorFoam extends ChunkGenerator {
 		p[Foam.ORE_REDSTONE] = Blocks.ORE_REDSTONE_BASALT.id();
 		p[Foam.ORE_LAPIS] = Blocks.ORE_LAPIS_BASALT.id();
 		p[Foam.ORE_DIAMOND] = Blocks.ORE_DIAMOND_BASALT.id();
+		p[Foam.SKIN_FLESH] = Flaying.skinFlesh != null ? Flaying.skinFlesh.id() : meat;
+		p[Foam.SKIN_BONE] = Flaying.skinBone != null ? Flaying.skinBone.id() : bone;
+		p[Foam.SKIN_NIGHT] = Flaying.skinNight != null ? Flaying.skinNight.id() : Blocks.BASALT.id();
 		return p;
 	}
 
