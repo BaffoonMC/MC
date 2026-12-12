@@ -195,7 +195,8 @@ public final class Flaying {
 			foamBiome = net.minecraft.core.world.biome.Biomes.register(M + ":foam", new BiomeFoam(M + ".foam"));
 			foamType = net.minecraft.core.world.type.WorldTypes.register(M + ":foam", new WorldTypeFoam("worldType." + M + ".foam"));
 			net.minecraft.core.world.Dimension dim = new net.minecraft.core.world.Dimension(M + ".foam", net.minecraft.core.world.Dimension.OVERWORLD, 1.0F, null, foamType);
-			for (int d = 7; d < 64; d++) {
+			// ids must stay contiguous: the game's world-type groups walk 0..count-1 and crash on a gap
+			for (int d = 3; d < 64; d++) {
 				try {
 					net.minecraft.core.world.Dimension.registerDimension(d, dim);
 					dim.id = d;
