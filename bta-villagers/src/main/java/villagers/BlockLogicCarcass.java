@@ -90,11 +90,14 @@ public class BlockLogicCarcass extends BlockLogicFallingBlock {
 	@Override
 	public AABBdc getSelectionAABB(WorldSource src, TilePosc pos) {
 		// the outline hugs the body instead of boxing the whole cell
-		// the box must stay inside the cell: the game raytraces against it, and a hit outside
-		// the cell is thrown away - an overhanging box makes the body untargetable
+		// in WORLD coordinates - the base method translates by pos, so an override must too,
+		// or the clickable box sits at the world origin and the body can never be targeted
 		int f = src.getBlockData(pos) & 3;
 		double near = 0.08, far = 0.92, h = Math.min(height + 0.07, 0.48);
-		return (f & 1) == 0 ? new AABBd(near, 0.0, 0.0, far, h, 1.0) : new AABBd(0.0, 0.0, near, 1.0, h, far);
+		double x = pos.x(), y = pos.y(), z = pos.z();
+		return (f & 1) == 0
+			? new AABBd(x + near, y, z, x + far, y + h, z + 1.0)
+			: new AABBd(x, y, z + near, x + 1.0, y + h, z + far);
 	}
 
 	@Override public boolean isCubeShaped() { return false; }
