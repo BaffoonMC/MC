@@ -36,8 +36,7 @@ public class BlockLogicCarcassSheep extends BlockLogicCarcass {
 			f.setChanged();
 			w.dropItem(pos.x(), pos.y() + 1, pos.z(),
 				new ItemStack(net.minecraft.core.block.Blocks.WOOL, 2 + w.rand.nextInt(2), f.color));
-			w.markBlockNeedsUpdate(pos.x(), pos.y(), pos.z());
-			w.playSoundEffectAtTile(null, net.minecraft.core.sound.SoundCategory.WORLD_SOUNDS, pos, "mob.sheep", 0.8F, 1.1F);
+			w.markBlockNeedsUpdate(pos.x(), pos.y(), pos.z());                // dead sheep don't bleat
 			return true;
 		}
 		if (f != null && f.woolly) return false;                         // too much wool in the way to carry it
