@@ -27,6 +27,7 @@
     "client.WorldClientMixin",
     "client.HudIngameMixin",
     "client.MinecraftDeathSceneMixin",
+    "client.SoundEngineDeathSceneMixin",
     "client.EntityCameraMixin",
     "client.PlayerInputMixin",
     "client.WorldRendererCutsceneMixin",

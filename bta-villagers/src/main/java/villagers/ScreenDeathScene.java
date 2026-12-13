@@ -24,6 +24,8 @@ public class ScreenDeathScene extends Screen {
 	private int panel = -1;
 	private long panelStart, endStart;
 	private boolean ending;
+	/** While a scene plays, every other sound is held back (SoundEngineDeathSceneMixin). */
+	public static volatile boolean playing;
 	// the sound of it: a drone under everything, a heartbeat slowing until it stops, a quill writing the captions,
 	// and each scene's own sounds, cued against its pictures (tools/death_scene_sound.py)
 	private long sceneStart;
@@ -58,7 +60,8 @@ public class ScreenDeathScene extends Screen {
 	public void init() {
 		super.init();
 		if (panel < 0) {
-			mc.sndManager.stopMusic();
+			playing = true;
+			hushWorld();
 			mc.sndManager.playSound("btavillagers:village_sting", SoundCategory.GUI_SOUNDS, 1.0F, 0.8F);
 			mc.sndManager.playSoundWithID("btavillagers:death_drone", SoundCategory.GUI_SOUNDS, 0.55F, 1.0F, DRONE);
 			sceneStart = System.nanoTime();
@@ -78,7 +81,30 @@ public class ScreenDeathScene extends Screen {
 		if (panel > 0) mc.sndManager.playSound("btavillagers:body_thud", SoundCategory.GUI_SOUNDS, 0.7F, 0.55F);
 	}
 
+	@Override
+	public void removed() {
+		super.removed();
+		playing = false;
+	}
+
+	/** Cuts off what the world is already playing - the music, and every short sound still sounding - and keeps it quiet. */
+	private void hushWorld() {
+		mc.sndManager.stopMusic();
+		mc.sndManager.ticksBeforeMusic = Math.max(mc.sndManager.ticksBeforeMusic, 2400);
+		mc.sndManager.ticksBeforeAmbience = Math.max(mc.sndManager.ticksBeforeAmbience, 2400);
+		try {
+			Object ss = net.minecraft.client.sound.SoundEngine.class.getMethod("getSoundSystem").invoke(null);
+			if (ss == null) return;
+			try { ss.getClass().getMethod("removeTemporarySources").invoke(ss); } catch (Throwable ignored) {}
+			java.lang.reflect.Method stop = ss.getClass().getMethod("stop", String.class);
+			for (String id : new String[]{net.minecraft.client.sound.SoundEngine.BG_MUSIC, net.minecraft.client.sound.SoundEngine.STREAMING}) {
+				try { stop.invoke(ss, id); } catch (Throwable ignored) {}
+			}
+		} catch (Throwable ignored) {}
+	}
+
 	private void finish() {
+		playing = false;
 		silence();
 		mc.displayScreen(new ScreenGameOver());
 	}
