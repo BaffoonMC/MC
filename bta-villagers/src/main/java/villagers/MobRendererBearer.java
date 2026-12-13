@@ -43,7 +43,9 @@ public class MobRendererBearer extends MobRendererBiped<MobBearer> {
 	@Override
 	protected StaticEntityModel setupAnimations(MobBearer mob, StaticEntityModel model, float partialTick, int layer) {
 		model = super.setupAnimations(mob, model, partialTick, layer);
-		boolean reins = mob.passenger instanceof MobBearerRider;           // the reins end in the rider's hands, or hang slack
+		boolean reins = mob.passenger instanceof MobBearerRider;           // the reins end in the rider's hands; gone with him
+		show(model, "reinL", reins);
+		show(model, "reinR", reins);
 		show(model, "trophy2", mob.trophy() == 4);                       // the second head, for the Bearer that carries two
 		BoneTransform rl = model.getTransform("rightLeg"), ll = model.getTransform("leftLeg");
 		BoneTransform ra = model.getTransform("rightArm"), la = model.getTransform("leftArm");
@@ -74,8 +76,8 @@ public class MobRendererBearer extends MobRendererBiped<MobBearer> {
 		for (int side = -1; side <= 1; side += 2) {                         // each rein taut from his fist to the collar
 			BoneTransform rt = model.getTransform(side < 0 ? "reinR" : "reinL");
 			if (rt == null) continue;
-			if (reins) g.rein(side, mob.riderArm(side, partialTick), REIN);
-			else g.slackRein(side, t, REIN);
+			if (!reins) continue;
+			g.rein(side, mob.riderArm(side, partialTick), REIN);
 			rt.rotX = REIN[0]; rt.rotY = REIN[1]; rt.rotZ = 0;
 			rt.scaleZ = REIN[2];
 			rt.posX = REIN[3]; rt.posY = REIN[4]; rt.posZ = REIN[5];
