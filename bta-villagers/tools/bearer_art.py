@@ -120,11 +120,12 @@ SADDLE_SHIFT = SEAT - SEAT_REST
 def saddle(o, sz, paint):
     cube('saddle', tuple(np.array(o, float) - SADDLE_SHIFT), sz, paint)
 SZ = SEAT[2]                                                   # the rider sits centred on this
-saddle((-8, SEAT[1] - 3, SZ - 6), (16, 3, 12), 'wood')          # the seat, its top exactly at the rider's hips
-saddle((-7, SEAT[1] - 9, SZ - 5), (14, 6, 10), 'leather')       # a pad wedging it onto the sloped back
+SW = 5.0                                                       # the seat's half-width: just his robe's, so his legs can hang either side
+saddle((-SW, SEAT[1] - 3, SZ - 6), (2 * SW, 3, 12), 'wood')     # the seat, its top just under the rider's robe
+saddle((-SW + 0.5, SEAT[1] - 9, SZ - 5), (2 * SW - 1, 6, 10), 'leather')   # a pad wedging it onto the sloped back
 saddle((-8, SEAT[1], SZ + 4.4), (16, 12, 2), 'wood')            # the backrest, upright, clear of his back and head
 saddle((-8.5, SEAT[1] + 7, SZ + 4.0), (17, 2, 2.8), 'leather')
-saddle((-8.5, SEAT[1] - 2, SZ - 6.4), (17, 1.5, 12.8), 'leather')   # girth strap round the seat
+saddle((-SW - 0.5, SEAT[1] - 2, SZ - 6.4), (2 * SW + 1, 1.5, 12.8), 'leather')   # girth strap round the seat
 # head: a villager's head and nose, swollen a third larger (inflate keeps the face pixels whole)
 cube('head', (-4, 42.75, -16), (8, 10, 8), 'face', inflate=1.35)
 cube('head', (-1, 40.35, -19.75), (2, 4, 2), 'facenose', inflate=0.35)
