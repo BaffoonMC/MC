@@ -20,8 +20,8 @@ def env(n, a, d):
     if A: e[:A] = np.linspace(0, 1, A)
     if D: e[-D:] = np.linspace(1, 0, D)
     return e
-LOUD = {'drone': -11.0, 'beat': -12.0, 'quill1': -20.0, 'quill2': -20.0, 'quill3': -20.0, 'flies': -11.0, 'creak': -13.0,
-        'drag': -13.0, 'blade': -14.0, 'choir': -12.0}       # RMS targets in dBFS over the sounding part, to sit level with the game's own
+LOUD = {'drone': -11.0, 'beat': -12.0, 'quill1': -20.0, 'quill2': -20.0, 'quill3': -20.0, 'flies': -17.0, 'creak': -17.0,
+        'drag': -16.0, 'blade': -18.0, 'choir': -12.0}       # RMS targets in dBFS over the sounding part, to sit level with the game's own
 def loud(x, target):
     """brought up to a loudness (measured over the sounding part only), soft-limited so the peaks stay under full scale"""
     m = x if x.ndim == 1 else x.mean(1)
@@ -64,20 +64,38 @@ def quill(seed):
         i = int(tt * SR); x[i:i + n] += seg; tt += r.uniform(0.04, 0.06)
     return norm(lp(x, 3200), 0.35)
 
-def wind_flies(d=14.0):
+def wind_flies(d=16.0):
+    """a low wind moaning over the hill, and a few flies drifting in close and away again - creeping in, never sudden"""
     t = t_(d)
-    w = np.cumsum(rng.normal(0, 1, len(t))); w -= lp(w, 0.5); w = lp(w, 500)
-    w = norm(w * (0.55 + 0.45 * np.sin(2 * np.pi * 0.09 * t + 1) * np.sin(2 * np.pi * 0.031 * t)), 0.6)
+    w = np.cumsum(rng.normal(0, 1, len(t))); w -= lp(w, 0.3); w = lp(w, 320)
+    howl = bp(rng.normal(0, 1, len(t)), 240, 420) * (0.5 + 0.5 * np.sin(2 * np.pi * 0.06 * t)) * 0.25
+    w = norm(w * (0.6 + 0.4 * np.sin(2 * np.pi * 0.07 * t + 1)), 0.5) + norm(howl, 0.12)
     L = np.zeros_like(t); R = np.zeros_like(t)
-    for k in range(4):
-        f0 = rng.uniform(180, 260)
-        ph = 2 * np.pi * np.cumsum(f0 * (1 + 0.06 * np.sin(2 * np.pi * rng.uniform(0.6, 2.2) * t + k))) / SR
-        on = lp((np.sin(2 * np.pi * rng.uniform(0.05, 0.15) * t + rng.uniform(0, 6)) > -0.2).astype(float), 3)
-        pan = 0.5 + 0.5 * np.sin(2 * np.pi * rng.uniform(0.07, 0.2) * t + k * 1.7)
-        b = bp(np.sign(np.sin(ph)) * 0.5 + np.sin(2 * ph) * 0.3, 150, 2400) * on * 0.08
+    for k in range(3):
+        f0 = rng.uniform(190, 235)
+        fr = f0 * (1 + 0.035 * np.sin(2 * np.pi * rng.uniform(0.4, 1.2) * t + k) + 0.01 * np.sin(2 * np.pi * 7.3 * t + k))
+        ph = 2 * np.pi * np.cumsum(fr) / SR
+        buzz = np.sin(ph) + 0.35 * np.sin(2 * ph) + 0.12 * np.sin(3 * ph)          # round, not rasping
+        near = np.zeros_like(t); tt = rng.uniform(0.5, 4.0)                   # it comes close for a few seconds, then drifts off
+        while tt < d:
+            L_ = rng.uniform(2.0, 4.5); i0 = int(tt * SR); n = min(int(L_ * SR), len(t) - i0)
+            near[i0:i0 + n] += (0.5 - 0.5 * np.cos(np.linspace(0, 2 * np.pi, n))) * rng.uniform(0.5, 1.0)
+            tt += L_ + rng.uniform(1.0, 3.5)
+        near = np.clip(near, 0, 1)
+        close = bp(buzz, 150, 1800); far = lp(buzz, 450)                       # duller when it is further off
+        b = (close * near + far * 0.35 * (1 - near) * 0.5) * (0.15 + 0.85 * near) * 0.07
+        pan = 0.5 + 0.45 * np.sin(2 * np.pi * rng.uniform(0.05, 0.12) * t + k * 2.1)
         L += b * (1 - pan); R += b * pan
-    e = env(len(t), 1.5, 2.0)
-    return np.tanh(np.stack([(w + L) * e, (w + R) * e], 1) * 1.1)
+    e = np.ones(len(t)); fi = int(5.0 * SR); fo = int(3.0 * SR)
+    e[:fi] = (np.linspace(0, 1, fi)) ** 2; e[-fo:] = np.linspace(1, 0, fo) ** 1.5      # a long, slow way in
+    return np.stack([(w + L) * e, (w + R) * e], 1)
+
+def distant(x, mix=0.28, length=1.1):
+    """a little room around it, so it sounds further off than right beside you"""
+    n = int(length * SR); ir = rng.normal(0, 1, n) * np.exp(-np.linspace(0, 6, n)); ir = lp(ir, 2500); ir /= np.sqrt(np.sum(ir ** 2))
+    from scipy.signal import fftconvolve
+    wet = fftconvolve(x, ir)[:len(x)]
+    return (1 - mix) * x + mix * wet * (np.max(np.abs(x)) / (np.max(np.abs(wet)) + 1e-9))
 
 def creak(d=5.0):
     x = np.zeros(int(d * SR))
@@ -123,5 +141,5 @@ if __name__ == '__main__':
     os.makedirs(OUT, exist_ok=True)
     write('drone', drone()); write('beat', heartbeat())
     for i in range(3): write('quill%d' % (i + 1), quill(i + 11))
-    write('flies', wind_flies()); write('creak', creak()); write('drag', drag()); write('blade', blade_drip()); write('choir', choir())
+    write('flies', wind_flies()); write('creak', distant(creak())); write('drag', distant(drag(), 0.2)); write('blade', distant(blade_drip(), 0.32)); write('choir', choir())
     print('death scene sounds written to', os.path.normpath(OUT))

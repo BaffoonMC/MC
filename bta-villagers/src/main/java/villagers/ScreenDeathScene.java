@@ -42,17 +42,17 @@ public class ScreenDeathScene extends Screen {
 	private static final Object[][] CUES = {
 		{0, 0, 0.4F, "btavillagers:bearer_step", 0.8F, 0.9F, null}, {0, 0, 1.6F, "btavillagers:bearer_step", 0.85F, 0.88F, null},
 		{0, 0, 2.8F, "btavillagers:bearer_step", 0.9F, 0.86F, null}, {0, 0, 4.0F, "btavillagers:bearer_step", 0.95F, 0.85F, null},
-		{0, 2, 0.2F, "btavillagers:death_flies", 0.5F, 1.0F, FLIES},
-		{1, 0, 0.6F, "btavillagers:death_creak", 0.6F, 1.0F, null},
+		{0, 2, 0.2F, "btavillagers:death_flies", 0.6F, 1.0F, FLIES},
+		{1, 0, 0.6F, "btavillagers:death_creak", 0.5F, 1.0F, null},
 		{1, 1, 0.8F, "btavillagers:body_thud", 0.9F, 0.7F, null},
-		{1, 2, 0.3F, "btavillagers:death_creak", 0.5F, 0.9F, null}, {1, 2, 0.5F, "btavillagers:death_flies", 0.45F, 1.0F, FLIES},
+		{1, 2, 0.3F, "btavillagers:death_creak", 0.42F, 0.9F, null}, {1, 2, 0.5F, "btavillagers:death_flies", 0.6F, 1.0F, FLIES},
 		{2, 0, 1.0F, "btavillagers:cultist_idle", 0.4F, 0.75F, null}, {2, 0, 2.6F, "btavillagers:cultist_idle", 0.35F, 0.7F, null},
-		{2, 1, 0.3F, "btavillagers:death_drag", 0.7F, 1.0F, null},
-		{2, 2, 0.3F, "btavillagers:death_flies", 0.5F, 1.0F, FLIES},
-		{3, 1, 0.3F, "btavillagers:death_blade", 0.7F, 1.0F, null},
-		{3, 2, 0.3F, "btavillagers:death_flies", 0.5F, 1.0F, FLIES},
+		{2, 1, 0.3F, "btavillagers:death_drag", 0.55F, 1.0F, null},
+		{2, 2, 0.3F, "btavillagers:death_flies", 0.6F, 1.0F, FLIES},
+		{3, 1, 0.3F, "btavillagers:death_blade", 0.55F, 1.0F, null},
+		{3, 2, 0.3F, "btavillagers:death_flies", 0.6F, 1.0F, FLIES},
 		{4, 0, 0.3F, "btavillagers:death_choir", 0.7F, 1.0F, CHOIR},
-		{4, 2, 0.3F, "btavillagers:death_flies", 0.5F, 1.0F, FLIES},
+		{4, 2, 0.3F, "btavillagers:death_flies", 0.6F, 1.0F, FLIES},
 	};
 
 	public ScreenDeathScene(int scene) {
