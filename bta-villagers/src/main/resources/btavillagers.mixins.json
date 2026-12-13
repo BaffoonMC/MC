@@ -26,6 +26,7 @@
     "client.MinecraftCarryMixin",
     "client.WorldClientMixin",
     "client.HudIngameMixin",
+    "client.MinecraftDeathSceneMixin",
     "client.EntityCameraMixin",
     "client.PlayerInputMixin",
     "client.WorldRendererCutsceneMixin",

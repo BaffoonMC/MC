@@ -1,0 +1,129 @@
+package villagers;
+
+import net.fabricmc.api.EnvType;
+import net.fabricmc.api.Environment;
+import net.minecraft.client.gui.Screen;
+import net.minecraft.client.gui.ScreenGameOver;
+import net.minecraft.client.render.EntityRendererDispatcher;
+import net.minecraft.client.render.entity.MobRendererPlayer;
+import net.minecraft.client.render.renderer.GLRenderer;
+import net.minecraft.core.entity.player.Player;
+import net.minecraft.core.sound.SoundCategory;
+
+/**
+ * Plays a death scene (DeathScenes): each still fades up out of black, its caption types itself out underneath,
+ * then it fades away and the next one comes. Where you are on display, your own face - off your skin - is drawn
+ * into the gap left for it, darkened to the picture, and the blood is painted over it. After the last one, a moment
+ * of black, then the ordinary death screen. Click (or space) to move on; Esc skips to the death screen.
+ */
+@Environment(EnvType.CLIENT)
+public class ScreenDeathScene extends Screen {
+	private static final int PW = 640, PH = 400;                 // a still, inside its 1024x512 texture
+	private static final float FADE_IN = 1.1F, FADE_OUT = 0.6F, TYPE_START = 0.8F, CHARS_PER_S = 28.0F;
+	private final int scene;
+	private int panel = -1;
+	private long panelStart, endStart;
+	private boolean ending;
+
+	public ScreenDeathScene(int scene) {
+		super();
+		this.scene = scene;
+	}
+
+	@Override public boolean isPauseScreen() { return false; }
+
+	@Override
+	public void init() {
+		super.init();
+		if (panel < 0) {
+			mc.sndManager.stopMusic();
+			mc.sndManager.playSound("btavillagers:village_sting", SoundCategory.GUI_SOUNDS, 1.0F, 0.8F);
+			next();
+		}
+	}
+
+	private int panels() { return DeathScenes.CAPTIONS[scene].length; }
+
+	private float duration(int p) { return 4.2F + DeathScenes.CAPTIONS[scene][p].length() * 0.04F; }
+
+	private void next() {
+		panelStart = System.nanoTime();
+		if (panel + 1 >= panels()) { ending = true; endStart = panelStart; return; }
+		panel++;
+		if (panel > 0) mc.sndManager.playSound("btavillagers:body_thud", SoundCategory.GUI_SOUNDS, 0.7F, 0.55F);
+	}
+
+	private void finish() {
+		mc.displayScreen(new ScreenGameOver());
+	}
+
+	private static float clamp01(float v) { return v < 0 ? 0 : v > 1 ? 1 : v; }
+
+	@Override
+	public void render(int mx, int my, float partialTick) {
+		drawRect(0, 0, width, height, 0xFF000000);
+		long now = System.nanoTime();
+		if (ending) {                                                      // a moment of black, then the death screen
+			if ((now - endStart) / 1.0E9F > 1.4F) finish();
+			return;
+		}
+		float t = (now - panelStart) / 1.0E9F, dur = duration(panel);
+		if (t > dur) { next(); return; }
+		int pw = Math.min(width - 20, (int) ((height - 46) * 1.6F)), ph = pw * PH / PW;
+		int px = (width - pw) / 2, py = Math.max(6, (height - ph - 30) / 2);
+		float k = pw / (float) PW;
+		GLRenderer.setColor4f(1.0F, 1.0F, 1.0F, 1.0F);
+		GLRenderer.pushFrame();
+		GLRenderer.modelM4f().translate(px, py, 0.0F).scale(k, k, 1.0F);
+		mc.textureManager.loadTexture("/assets/btavillagers/textures/gui/death/" + DeathScenes.SCENES[scene] + "_" + (panel + 1) + ".png").bind();
+		drawTexturedModalRect(0, 0, 0, 0, PW, PH, 1.0 / 1024.0, 1.0 / 512.0);
+		int[] face = DeathScenes.FACES[scene][panel];
+		if (face != null) drawFace(face);
+		GLRenderer.popFrame();
+		// fading up out of black, and away again
+		float vis = Math.min(clamp01(t / FADE_IN), clamp01((dur - t) / FADE_OUT));
+		int a = (int) ((1.0F - vis) * 255.0F);
+		if (a > 0) drawRect(px, py, px + pw, py + ph, a << 24);
+		// the caption, typed out
+		String cap = DeathScenes.CAPTIONS[scene][panel];
+		int n = Math.max(0, Math.min(cap.length(), (int) ((t - TYPE_START) * CHARS_PER_S)));
+		if (n > 0) {
+			int ca = Math.max(16, (int) (clamp01((dur - t) / FADE_OUT) * 255.0F));
+			drawStringCenteredShadow(fontRenderer, cap.substring(0, n), width / 2, py + ph + 12, (ca << 24) | 0xD6C6AA);
+		}
+	}
+
+	/** Your face off your skin, into the gap, darkened to the picture; then the blood painted over it. */
+	private void drawFace(int[] f) {
+		Player p = mc.thePlayer;
+		boolean bound = false;
+		try {
+			if (p != null) {
+				Object r = EntityRendererDispatcher.instance.getRenderer(p);
+				if (r instanceof MobRendererPlayer) { ((MobRendererPlayer) r).loadEntityTexture(p); bound = true; }
+			}
+		} catch (Throwable ignored) {}
+		if (bound) {
+			GLRenderer.pushFrame();
+			GLRenderer.modelM4f().translate(f[0], f[1], 0.0F).scale(f[2] / 8.0F, f[3] / 8.0F, 1.0F);
+			GLRenderer.setColor4f(0.82F, 0.56F, 0.5F, 1.0F);
+			drawTexturedModalRect(0, 0, 8, 8, 8, 8, 1.0 / 64.0, 1.0 / 64.0);      // the face
+			drawTexturedModalRect(0, 0, 40, 8, 8, 8, 1.0 / 64.0, 1.0 / 64.0);     // and whatever is worn over it
+			GLRenderer.setColor4f(1.0F, 1.0F, 1.0F, 1.0F);
+			GLRenderer.popFrame();
+		}
+		mc.textureManager.loadTexture("/assets/btavillagers/textures/gui/death/" + DeathScenes.SCENES[scene] + "_" + (panel + 1) + "_face.png").bind();
+		drawTexturedModalRect(0, 0, 0, 0, PW, PH, 1.0 / 1024.0, 1.0 / 512.0);
+	}
+
+	@Override
+	public void mouseClicked(int mx, int my, int button) {
+		if (!ending) next();
+	}
+
+	@Override
+	public void keyPressed(char c, int key, int mx, int my) {
+		if (key == 1) { finish(); return; }                                    // Esc: straight to the death screen
+		if (c == ' ' || key == 28) { if (!ending) next(); }
+	}
+}

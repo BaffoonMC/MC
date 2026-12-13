@@ -33,6 +33,7 @@ public abstract class PlayerMixin implements InhumanHolder {
 	private void vil$death(net.minecraft.core.entity.Entity killer, CallbackInfo ci) {
 		Player p = (Player) (Object) this;
 		if (vil$isInhuman && p.world != null && !p.world.isClientSide) Inhuman.rememberDead(p);
+		villagers.DeathScenes.noteDeath(killer);                         // what the cult does with you, before the death screen
 	}
 
 	@Inject(method = "addAdditionalSaveData", at = @At("TAIL"))
