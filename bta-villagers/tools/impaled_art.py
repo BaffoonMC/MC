@@ -4,9 +4,9 @@
           slumped forward over it, head hanging, arms and legs limp.
   mouth - run up through the body and out of the mouth: head forced back, face to the sky.
 
-Built from the mod's own villager model and skins (the same bones, the same UVs): arms come free of the
-folded-arm block and hang, the eyes are dead (glazed, blown or hollow, as on the Bearer's trophy), blood runs
-from the wound and down the stake. The stake is painted here.
+Built from the mod's own villager model (the same bones, the same UVs; arms come free of the folded-arm block and
+hang), wearing the face of the mod's villager carcass and each trade's clothes graded to match it; blood runs from
+the wound and down the stake. The stake is painted here.
 
     python3 tools/impaled_art.py -> models/entity/impaled_back.geo.json, impaled_mouth.geo.json,
                                     textures/entity/impaled/<skin>_<pose>.png
@@ -81,11 +81,43 @@ def stake_box(T, u, v, w, h, d, r, bloody):
             for k in range(r.randint(1, 6)):
                 if y + k < H: T[v + y + k, u + x, :3] = BLOOD[(k + x) % len(BLOOD)]
 
-STYLES = ['glazed', 'blown', 'hollow']
+# the mod's villager carcass (textures/block/flay_carcass_r*.png) is drawn on the villager's own layout: its face is
+# the face a dead villager has in this mod - bald, bloodless, eyes shut to a dark lid line, a mauve mouth - so the
+# impaled wear it: the carcass head and nose as they are, their own trade's clothes graded the way the carcass's are,
+# and their bare skin (hands, neck) in the carcass's skin
+CARCASS = [load('textures/block/flay_carcass_r%d.png' % i) for i in range(4)]
+CSKIN = np.array([200, 171, 158], float)                    # the carcass's skin, at the villager skin's brightness
+VSKIN = np.array([190, 140, 115], float)
+def lum(c): return c[..., 0] * 0.3 + c[..., 1] * 0.59 + c[..., 2] * 0.11
+def carcassify(skin, rot):
+    T = villager(skin).astype(float)
+    C = CARCASS[rot].astype(float)
+    T[0:18, 0:32] = C[0:18, 0:32]                            # the head, all round
+    T[0:6, 24:32] = C[0:6, 24:32]                            # the nose
+    body = T[18:64]; rgb = body[..., :3]; op = body[..., 3] > 0
+    r, g, b = rgb[..., 0], rgb[..., 1], rgb[..., 2]
+    bare = op & (r > 140) & (r > g + 25) & (g > b + 10) & (r - b > 50) & (r - b < 110)   # a villager's skin showing
+    L = (lum(rgb) / lum(VSKIN))[..., None]
+    skin_px = np.clip(CSKIN * L, 0, 255)
+    grey = lum(rgb)[..., None]
+    cloth = np.clip((grey * 0.45 + rgb * 0.55) * np.array([0.8, 0.74, 0.76]), 0, 255)   # the carcass's drab, a little mauve
+    rgb[:] = np.where(bare[..., None], skin_px, np.where(op[..., None], cloth, rgb))
+    if rot:                                                   # a rotting one: the carcass's veins and spots carry on down
+        for y in range(18, 64):
+            for x in range(64):
+                if T[y, x, 3] > 0 and tuple(C[y, x, :3].astype(int)) in VEINS and (x * 7 + y * 3) % 3 == 0:
+                    T[y, x, :3] = C[y, x, :3]
+    return T.astype(np.uint8)
+VEINS = set()
+for _y in range(64):                                          # the purple vein colours the rot textures paint with
+    for _x in range(64):
+        _c = tuple(int(v) for v in CARCASS[1][_y, _x, :3])
+        if _c[2] > _c[1] + 10 and _c[0] > _c[1]: VEINS.add(_c)
+ROT_FOR = [0, 1, 0, 1, 0]                                     # which carcass each face takes: fresh, or veined
 for skin in range(5):
     for pose in POSES:
         r = random.Random(skin * 31 + len(pose))
-        base = corpse(dead(villager(skin), STYLES[(skin + (pose == 'mouth')) % 3]))
+        base = carcassify(skin, ROT_FOR[skin] if pose == 'back' else ROT_FOR[(skin + 1) % 5])
         T = np.zeros((112, 64, 4), np.uint8); T[:64] = base
         if pose == 'back':
             blood(T, 36, 26, 8, 6, 0.5, r, drip=6)              # the body's back, where it came out
