@@ -62,6 +62,8 @@ public class MobImpaled extends net.minecraft.core.entity.Mob {
 		super.tick();
 		this.yBodyRot = this.yBodyRotO = this.yRotO = this.yRot;      // nothing turns it
 		this.xd = 0; this.zd = 0;
+		if (!this.world.isClientSide && !bare() && this.random.nextInt(110) == 0)  // and you can hear them
+			this.world.playSoundAtEntity(null, this, "btavillagers:village_flies", 0.35F, 0.9F + this.random.nextFloat() * 0.2F);
 		if (!this.world.isClientSide && !bare() && this.random.nextInt(60) == 0)   // flies
 			this.world.spawnParticle("smoke", this.x + (this.random.nextDouble() - 0.5) * 0.6, this.y + 1.6 + this.random.nextDouble() * 0.6, this.z + (this.random.nextDouble() - 0.5) * 0.6, 0.0, 0.02, 0.0, 0, false);
 	}

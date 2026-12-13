@@ -177,5 +177,34 @@
     "sounds": [
       "entity/bearer/rider_bark.ogg"
     ]
+  },
+  "village_wind": {
+    "sounds": [
+      "ambient/village/wind.ogg"
+    ]
+  },
+  "village_creak": {
+    "sounds": [
+      "ambient/village/creak1.ogg",
+      "ambient/village/creak2.ogg",
+      "ambient/village/creak3.ogg"
+    ]
+  },
+  "village_flies": {
+    "sounds": [
+      "ambient/village/flies1.ogg",
+      "ambient/village/flies2.ogg"
+    ]
+  },
+  "village_chant_far": {
+    "sounds": [
+      "ambient/village/chant_far1.ogg",
+      "ambient/village/chant_far2.ogg"
+    ]
+  },
+  "village_sting": {
+    "sounds": [
+      "ambient/village/sting.ogg"
+    ]
   }
 }

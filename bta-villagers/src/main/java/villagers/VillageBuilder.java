@@ -93,7 +93,7 @@ public final class VillageBuilder {
 				placePieceAt(VillagePieces.LAMPS.get(0), 0, x0 + 3, z0 + 3, site, rnd);
 				placePieceAt(VillagePieces.LAMPS.get(0), 0, x0 + 12, z0 + 12, site, rnd);
 			}
-			if (base != Site.WATER && plan.abandoned) {      // the square: stakes at the corners, the dead, those who did it
+			if (base != Site.WATER && plan.abandoned) {      // the square: stakes at the corners, the dead - and no one else at all
 				int off = Math.min(7, Math.max(5, c.width / 2 + 1));             // just outside the well or square, however big
 				int[][] corner = {{-off, -off}, {off, -off}, {off, off}, {-off, off}};
 				for (int k = 0; k < 4; k++) {
@@ -102,12 +102,6 @@ public final class VillageBuilder {
 				}
 				for (int k = 0; k < 2 + rnd.nextInt(2); k++) body(site, x0 + 2 + rnd.nextInt(12), z0 + 2 + rnd.nextInt(12), rnd);
 				for (int k = 0; k < 14; k++) site.blood(x0 + 1 + rnd.nextInt(14), z0 + 1 + rnd.nextInt(14), rnd.nextInt(4));
-				int cy = site.ground(x0 + 8, z0 + 2);
-				if (cy != Site.WATER) {
-					site.cultist(x0 + 6.5, cy + 1, z0 + 2.5);
-					site.cultist(x0 + 10.5, cy + 1, z0 + 3.5);
-					if (rnd.nextInt(3) == 0) site.bearer(x0 + 8.5, cy + 1, z0 + 13.5);
-				}
 			} else if (base != Site.WATER) {                 // the Defendor keeps watch by the centre
 				int dz = Math.min(15, hi + 2);
 				int y = site.ground(x0 + 8, z0 + dz);

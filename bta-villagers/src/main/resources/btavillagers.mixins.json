@@ -32,6 +32,7 @@
     "client.MinecraftCutsceneMixin",
     "client.MobRendererBipedKneelMixin",
     "client.RenderGlobalMixin",
-    "client.MobRendererDeathMixin"
+    "client.MobRendererDeathMixin",
+    "client.FogManagerMixin"
   ]
 }

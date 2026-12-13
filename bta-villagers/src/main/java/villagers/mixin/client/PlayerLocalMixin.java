@@ -27,6 +27,12 @@ public abstract class PlayerLocalMixin {
 		}
 	}
 
+	/** The abandoned villages' fog, silence and soundscape follow the player from here. */
+	@Inject(method = "onLivingUpdate", at = @At("HEAD"))
+	private void vil$villageDread(CallbackInfo ci) {
+		try { villagers.VillageDread.tick((PlayerLocal) (Object) this); } catch (Throwable ignored) {}
+	}
+
 	/** The transporter's flag is honoured here, at the same point in the tick where a vanilla portal fires. */
 	@Inject(method = "onLivingUpdate", at = @At("HEAD"))
 	private void vil$transporter(CallbackInfo ci) {

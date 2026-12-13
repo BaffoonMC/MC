@@ -53,6 +53,13 @@ public abstract class HudIngameMixin extends Gui {
 			this.drawRect(0, 0, sw / 24, sh, ((va / 2) << 24) | 0x6E0000);
 			this.drawRect(sw - sw / 24, 0, sw, sh, ((va / 2) << 24) | 0x6E0000);
 		}
+		float ta = villagers.VillageDread.titleAlpha();                  // walking into an abandoned village
+		if (ta > 0.03F) {
+			GLRenderer.pushFrame();
+			GLRenderer.modelM4f().translate(sw / 2.0F, sh * 0.32F, 0.0F).scale(1.8F, 1.8F, 1.0F);
+			this.drawStringCenteredShadow(this.fontRenderer, villagers.VillageDread.TITLE, 0, 0, (Math.max(8, (int) (ta * 230)) << 24) | 0xC9C4BC);
+			GLRenderer.popFrame();
+		}
 		float fa = SphereDread.flashAlpha();
 		if (fa > 0.0F) {                                                 // the moment the eyes open: white, then red
 			this.drawRect(0, 0, sw, sh, ((int) (fa * fa * 185) << 24) | 0xF4ECE4);
