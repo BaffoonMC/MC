@@ -41,9 +41,9 @@ STAKE_HI = STAKE_TOP - HAND[1]                # ... and above it
 # both arms forward holding the reins (keep in step with MobBearer.SEAT_* and MobRendererBearerRider)
 RIDER_SCALE = 0.9375
 RIDER_ARM = 55.0                                          # degrees forward
-RIDER_SIT = 5.5                                           # his robe hangs 6px below his hips: the hem rests on the seat, half a pixel of air under it for the gait
+RIDER_SIT = 12.0 - 2.7 / 0.9375                           # his hips 2.7px above the seat: his thighs clear its top, his robe's hem sinks into the cushion
 RIDER_FEET = SEAT - np.array([0, RIDER_SIT * RIDER_SCALE, 0])   # where the rider's feet (his entity position) go
-RIDER_ARM_IN = 20.0                                       # degrees, fists drawn inward (rotY: right -, left +)
+RIDER_ARM_IN = 0.0                                       # degrees, fists drawn inward (rotY: right -, left +)
 def rider_hand(side):
     """his fist: the cultist arm (pivot x 5, y 22) turned forward RIDER_ARM then inward, exactly as Dragonfly does it"""
     a = math.radians(RIDER_ARM); b = math.radians(side * RIDER_ARM_IN)
@@ -120,12 +120,13 @@ SADDLE_SHIFT = SEAT - SEAT_REST
 def saddle(o, sz, paint):
     cube('saddle', tuple(np.array(o, float) - SADDLE_SHIFT), sz, paint)
 SZ = SEAT[2]                                                   # the rider sits centred on this
-SW = 5.0                                                       # the seat's half-width: just his robe's, so his legs can hang either side
-saddle((-SW, SEAT[1] - 3, SZ - 6), (2 * SW, 3, 12), 'wood')     # the seat, its top just under the rider's robe
-saddle((-SW + 0.5, SEAT[1] - 9, SZ - 5), (2 * SW - 1, 6, 10), 'leather')   # a pad wedging it onto the sloped back
+SW = 8.0                                                       # the seat's half-width
+SF = 5.0                                                       # how far the seat reaches in front of him: his legs leave it before they droop
+saddle((-SW, SEAT[1] - 3, SZ - SF), (2 * SW, 3, SF + 6), 'wood')   # the seat
+saddle((-SW + 1, SEAT[1] - 9, SZ - SF), (2 * SW - 2, 6, SF + 5), 'leather')   # a pad wedging it onto the sloped back
 saddle((-8, SEAT[1], SZ + 4.4), (16, 12, 2), 'wood')            # the backrest, upright, clear of his back and head
 saddle((-8.5, SEAT[1] + 7, SZ + 4.0), (17, 2, 2.8), 'leather')
-saddle((-SW - 0.5, SEAT[1] - 2, SZ - 6.4), (2 * SW + 1, 1.5, 12.8), 'leather')   # girth strap round the seat
+saddle((-SW - 0.5, SEAT[1] - 2, SZ - SF - 0.4), (2 * SW + 1, 1.5, SF + 6.8), 'leather')   # girth strap round the seat
 # head: a villager's head and nose, swollen a third larger (inflate keeps the face pixels whole)
 cube('head', (-4, 42.75, -16), (8, 10, 8), 'face', inflate=1.35)
 cube('head', (-1, 40.35, -19.75), (2, 4, 2), 'facenose', inflate=0.35)

@@ -9,13 +9,15 @@ import org.useless.dragonfly.models.entity.StaticEntityModel;
 
 /**
  * The Bearer's walk is slow, heavy and hunched (see BearerGait); its right arm holds the stake before it, its left hangs.
- * Winding up, the stake comes up over its head; then it comes down hard. Berserk, both arms thrash.
+ * Winding up, the stake comes up over its head; then it comes down hard. Lunging, it levels the stake like a
+ * spear, draws back and drives forward behind it. Berserk, both arms thrash.
  */
 @Environment(EnvType.CLIENT)
 public class MobRendererBearer extends MobRendererBiped<MobBearer> {
 	private static final float REST_R = (float) Math.toRadians(-48.0), REST_L = (float) Math.toRadians(-30.0);
 	private static final BearerGait GAIT = new BearerGait();
 	private static final double[] REIN = new double[6];
+	private static final java.util.Map<Integer, long[]> LUNGE = new java.util.WeakHashMap<>();
 	private static final java.util.Map<Integer, long[]> SINCE = new java.util.WeakHashMap<>();
 
 	public MobRendererBearer() {
@@ -81,9 +83,25 @@ public class MobRendererBearer extends MobRendererBiped<MobBearer> {
 			float since = (now - st[2]) / 1.0E9F;
 			if (st[2] != 0 && since < 0.35F) raise = since < 0.12F ? 1.0F - since / 0.12F * 1.4F : -0.4F * (1.0F - (since - 0.12F) / 0.23F);   // ...and down, past rest, and back
 		}
+		// the spear lunge: the stake swings down level, pointing at you, the arm draws back; then drives forward
+		long[] ls = LUNGE.computeIfAbsent(mob.id, k -> new long[]{0, 0});
+		int phase = mob.lungeAiming() ? 1 : mob.lungeThrusting() ? 2 : mob.lungeRecovering() ? 3 : 0;
+		if (phase != ls[0]) { ls[0] = phase; ls[1] = now; }
+		float ld = (now - ls[1]) / 1.0E9F, level = 0.0F, back = 0.0F, drive = 0.0F;
+		if (phase == 1) { level = Math.min(1.0F, ld / 0.35F); back = Math.min(1.0F, ld / 0.7F); }
+		else if (phase == 2) { level = 1.0F; back = Math.max(0.0F, 1.0F - ld / 0.08F); drive = Math.min(1.0F, ld / 0.1F); }
+		else if (phase == 3) { level = Math.max(0.0F, 1.0F - ld / 0.75F); drive = Math.max(0.0F, 1.0F - ld / 0.55F); }
+		level = level * level * (3.0F - 2.0F * level);                                         // eased
+		float armLunge = 0.5F * back - 0.65F * drive;
+		float armDelta = g.armR - 1.9F * raise + armLunge;
 		if (ra != null) {
-			ra.rotX = REST_R + g.armR - 1.9F * raise + MathHelper.sin(t * 0.05F) * 0.04F;
+			ra.rotX = REST_R + armDelta + MathHelper.sin(t * 0.05F) * 0.04F;
 			ra.rotY = 0; ra.rotZ = 0;
+		}
+		if (stake != null && level > 0.0F) {
+			// as a spear: tipped over to the horizontal (a little lower as it drives, toward your chest), whatever the arm does
+			float spear = (float) Math.toRadians(88.0 + 8.0 * drive) - (g.torsoPitch + armDelta);
+			stake.rotX = g.stake + (spear - g.stake) * level;
 		}
 		if (la != null) {
 			la.rotX = REST_L + g.armL;

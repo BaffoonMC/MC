@@ -18,8 +18,8 @@ public final class BearerGait {
 	public static final double LEAN = Math.toRadians(24.0);           // the torso's built-in forward lean
 	private static final double LEG = 20.0;                            // hip pivot to sole
 	private static final double PIVOT_Y = 28.0, SEAT_Y = 55.0 - PIVOT_Y, SEAT_Z = 4.5;   // the seat point, before the lean
-	private static final double RS = 0.9375, RIDER_HIPS = 5.5 * RS;   // the rider's scale; he sits on his robe's hem (6px under his hips), just clear of the seat
-	private static final double RIDER_ARM = Math.toRadians(55.0), RIDER_ARM_IN = Math.toRadians(20.0);   // his arms forward, fists drawn in
+	private static final double RS = 0.9375, RIDER_HIPS = (12.0 - 2.7 / 0.9375) * RS;   // his hips sit 2.7px above the seat
+	private static final double RIDER_ARM = Math.toRadians(55.0), RIDER_ARM_IN = Math.toRadians(0.0);   // his arms forward, fists drawn in
 	private static final double COLLAR_Y = 45.5, COLLAR_Z = -13.2;     // where the reins are made fast, before the lean
 	public static final double REST_SEAT_Y, REST_SEAT_Z, HAND_X, HAND_Y, HAND_Z;   // HAND_X: the left fist; the right is -HAND_X
 	static {

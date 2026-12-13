@@ -28,7 +28,7 @@ import org.joml.primitives.AABBd;
 public class MobBearer extends MobMonster {
 	/** Where the rider's feet go so his hips sit on the saddle: up from the Bearer's feet, and forward of its
 	 *  middle (blocks; computed in tools/bearer_art.py as RIDER_FEET, the acolyte being drawn at 0.9375). */
-	public static final double SEAT_UP = 49.34 / 16.0, SEAT_FWD = 6.871 / 16.0;   // rider feet above ours, standing still (BearerGait has the moving seat)
+	public static final double SEAT_UP = 45.946 / 16.0, SEAT_FWD = 6.871 / 16.0;   // rider feet above ours, standing still (BearerGait has the moving seat)
 	private double sxPrev, syPrev, szPrev, sxNow, syNow, szNow;
 	private boolean seatKnown;
 	private final BearerGait gait = new BearerGait();
@@ -36,6 +36,11 @@ public class MobBearer extends MobMonster {
 
 	private boolean riderMade, hasRider, berserk;
 	private int riderMissing, slam, charge;
+	// the spear lunge: it levels the stake at you, draws back, then drives itself forward behind it
+	private static final int LUNGE_WIND = 16, LUNGE_THRUST = 8, LUNGE_RECOVER = 18;
+	private int lunge, lungeCd = 120;
+	private double lungeDx, lungeDz;
+	private boolean lungeHit;
 
 	public MobBearer(World world) {
 		super(world);
@@ -63,6 +68,9 @@ public class MobBearer extends MobMonster {
 	public boolean windingUp() { return (this.getSkinVariant() & 1) != 0; }
 	public boolean charging() { return (this.getSkinVariant() & 4) != 0; }
 	public boolean berserkLook() { return (this.getSkinVariant() & 2) != 0; }
+	public boolean lungeAiming() { return (this.getSkinVariant() & 8) != 0; }
+	public boolean lungeThrusting() { return (this.getSkinVariant() & 16) != 0; }
+	public boolean lungeRecovering() { return (this.getSkinVariant() & 32) != 0; }
 
 	// ---- the rider ----
 
@@ -125,7 +133,7 @@ public class MobBearer extends MobMonster {
 
 	/** The rider's whip: run it down. */
 	public void charge(Entity target) {
-		if (berserk || this.passenger == null) return;
+		if (berserk || this.passenger == null || lunge > 0) return;
 		this.setTarget(target);
 		charge = 50;
 		this.world.playSoundAtEntity(null, this, "random.bowhit", 1.4F, 0.5F);
@@ -156,8 +164,81 @@ public class MobBearer extends MobMonster {
 			knock(t, 1.4, 0.5);
 			charge = 0;
 		}
-		int v = (slam > 0 ? 1 : 0) | (berserk ? 2 : 0) | (charge > 0 ? 4 : 0);
+		if (lungeCd > 0) lungeCd--;
+		if (lunge == 0 && lungeCd <= 0 && slam == 0 && charge == 0 && t != null && t.isAlive() && this.onGround) {
+			float d = this.distanceTo(t);
+			if (d > 4.5F && d < 9.5F && Math.abs(t.y - this.y) < 2.5 && this.canEntityBeSeen(t) && this.random.nextInt(30) == 0) {
+				lunge = 1;
+				lungeHit = false;
+				this.world.playSoundAtEntity(null, this, "btavillagers:heartbeat", 1.8F, 0.45F);
+				this.world.playSoundAtEntity(null, this, "random.bow", 1.2F, 0.3F);
+			}
+		}
+		if (lunge > 0) tickLunge(t);
+		int lw = lunge > 0 && lunge <= LUNGE_WIND ? 8 : 0;
+		int lt = lunge > LUNGE_WIND && lunge <= LUNGE_WIND + LUNGE_THRUST ? 16 : 0;
+		int lr = lunge > LUNGE_WIND + LUNGE_THRUST ? 32 : 0;
+		int v = (slam > 0 ? 1 : 0) | (berserk ? 2 : 0) | (charge > 0 ? 4 : 0) | lw | lt | lr;
 		if (this.getSkinVariant() != v) this.setSkinVariant(v);
+	}
+
+	/**
+	 * The lunge. Aiming, it turns to face you and plants itself, stake levelled (the renderer draws it); then it
+	 * throws itself forward a few blocks behind the stake, and whatever the stake's length passes through is run
+	 * through - once; then it stands a moment, overbalanced and open.
+	 */
+	private void tickLunge(Entity t) {
+		lunge++;
+		if (lunge <= LUNGE_WIND) {
+			if (t != null) {
+				float want = (float) Math.toDegrees(Math.atan2(t.z - this.z, t.x - this.x)) - 90.0F;
+				float d = want - this.yRot;
+				while (d < -180.0F) d += 360.0F;
+				while (d >= 180.0F) d -= 360.0F;
+				this.yRot += Math.max(-14.0F, Math.min(14.0F, d));
+				this.yBodyRot = this.yRot;
+			}
+			this.xd *= 0.2; this.zd *= 0.2;
+			double a = Math.toRadians(this.yRot);
+			lungeDx = -Math.sin(a); lungeDz = Math.cos(a);
+		} else if (lunge <= LUNGE_WIND + LUNGE_THRUST) {
+			if (lunge == LUNGE_WIND + 1) this.world.playSoundAtEntity(null, this, "random.bow", 1.6F, 0.55F);
+			if (lunge <= LUNGE_WIND + 4) { this.xd = lungeDx * 0.85; this.zd = lungeDz * 0.85; }   // about four blocks
+			this.yBodyRot = this.yRot;
+			if (!lungeHit) spear();
+		} else if (lunge <= LUNGE_WIND + LUNGE_THRUST + LUNGE_RECOVER) {
+			this.xd *= 0.4; this.zd *= 0.4;
+		} else {
+			lunge = 0;
+			lungeCd = 160 + this.random.nextInt(140);
+		}
+	}
+
+	/** Runs the length of the levelled stake - from just past its fist to the head on the end - for anything in its way. */
+	private void spear() {
+		double x0 = this.x + lungeDx * 1.4, z0 = this.z + lungeDz * 1.4, x1 = this.x + lungeDx * 5.4, z1 = this.z + lungeDz * 5.4;
+		AABBd box = new AABBd(Math.min(x0, x1) - 1.2, this.y, Math.min(z0, z1) - 1.2, Math.max(x0, x1) + 1.2, this.y + 3.0, Math.max(z0, z1) + 1.2);
+		for (Entity e : this.world.getEntitiesWithinAABBExcludingEntity(this, box)) {
+			if (!(e instanceof Mob) || !e.isAlive() || e == this.passenger || e instanceof MobCorpse) continue;
+			if (!berserk && (e instanceof MobCultist || e instanceof MobFilth)) continue;
+			// distance from the stake's line, in the flat
+			double vx = x1 - x0, vz = z1 - z0, wx = e.x - x0, wz = e.z - z0;
+			double u = Math.max(0.0, Math.min(1.0, (wx * vx + wz * vz) / (vx * vx + vz * vz)));
+			double px = x0 + vx * u - e.x, pz = z0 + vz * u - e.z;
+			if (Math.sqrt(px * px + pz * pz) > 0.7 + e.bbWidth * 0.5) continue;
+			e.hurt(this, 12, DamageType.COMBAT);
+			e.xd += lungeDx * 1.3; e.zd += lungeDz * 1.3; e.yd += 0.4;
+			for (int i = 0; i < 12; i++)
+				this.world.spawnParticle("reddust", e.x + (this.random.nextDouble() - 0.5), e.y + 1.0 + this.random.nextDouble() * 0.6, e.z + (this.random.nextDouble() - 0.5), 0, 0, 0, 0, false);
+			this.world.playSoundAtEntity(null, this, "btavillagers:body_thud", 1.5F, 0.8F);
+			lungeHit = true;
+			return;
+		}
+	}
+
+	@Override
+	protected boolean isMovementCeased() {
+		return lunge > 0 || super.isMovementCeased();            // it moves itself while it lunges
 	}
 
 	private void knock(Entity e, double force, double up) {
@@ -167,7 +248,7 @@ public class MobBearer extends MobMonster {
 
 	@Override
 	protected void attackEntity(Entity target, float distance) {
-		if (slam == 0 && this.attackTime <= 0 && distance < 4.2F && Math.abs(target.y - this.y) < 3.0) {
+		if (slam == 0 && lunge == 0 && this.attackTime <= 0 && distance < 4.2F && Math.abs(target.y - this.y) < 3.0) {
 			slam = 1;
 			this.attackTime = 40;
 		}

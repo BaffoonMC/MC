@@ -8,13 +8,13 @@ import org.useless.dragonfly.models.entity.StaticEntityModel;
 
 /**
  * The Bearer's rider is drawn as any acolyte - same model, same robe - but seated for the saddle: upright,
- * legs hanging astride either side of a narrow seat, both fists out in front holding the reins (which
+ * legs reaching forward along the seat, both fists out in front holding the reins (which
  * are part of the Bearer's own model and end in his hands). Off the Bearer he is an ordinary acolyte again.
  */
 @Environment(EnvType.CLIENT)
 public class MobRendererBearerRider extends MobRendererCultist {
-	private static final float ARM = (float) Math.toRadians(-55.0), LEG = (float) Math.toRadians(-15.0), SPREAD = (float) Math.toRadians(47.0);
-	private static final float ARM_IN = (float) Math.toRadians(20.0);   // fists drawn in together, reins running between his knees
+	private static final float ARM = (float) Math.toRadians(-55.0), LEG = (float) Math.toRadians(-84.0), SPREAD = (float) Math.toRadians(4.0);
+	private static final float ARM_IN = (float) Math.toRadians(0.0);    // fists straight out over the reins
 
 	private static void show(StaticEntityModel model, String bone, boolean visible) {
 		BoneTransform t = model.getTransform(bone);
@@ -32,10 +32,10 @@ public class MobRendererBearerRider extends MobRendererCultist {
 		BoneTransform rl = model.getTransform("rightLeg"), ll = model.getTransform("leftLeg");
 		if (ra != null) { ra.rotX = ARM; ra.rotY = -ARM_IN; ra.rotZ = 0; }
 		if (la != null) { la.rotX = ARM; la.rotY = ARM_IN; la.rotZ = 0; }
-		// astride: legs hanging down either side of the narrow seat, a little forward, splayed out over the
-		// Bearer's shoulders. Dragonfly's +rotZ swings the right leg out to his right.
-		if (rl != null) { rl.rotX = LEG; rl.rotY = 0; rl.rotZ = SPREAD; }
-		if (ll != null) { ll.rotX = LEG; ll.rotY = 0; ll.rotZ = -SPREAD; }
+		// legs reaching forward along the seat, drooping a little, boots side by side; turned out about the
+		// vertical (+rotY swings the right foot to his right), as the game's own riding pose does
+		if (rl != null) { rl.rotX = LEG; rl.rotY = SPREAD; rl.rotZ = 0; }
+		if (ll != null) { ll.rotX = LEG; ll.rotY = -SPREAD; ll.rotZ = 0; }
 		return model;
 	}
 }
