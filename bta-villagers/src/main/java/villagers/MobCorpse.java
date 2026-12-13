@@ -135,6 +135,7 @@ public class MobCorpse extends Mob {
 			f.color = color; f.woolly = false;
 			te = f;
 		}
+		else if (kind == 0) te = new TileEntityBody(sort(), look);        // its face goes with it
 		p.setHeldObject(new CarriedBlock(p, Flaying.carcassBlockOf(kind), rot() << 2, te));
 		this.world.playSoundAtEntity(null, this, "mob.slimeattack", 0.6F, 0.8F);
 		this.remove();

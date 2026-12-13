@@ -73,8 +73,10 @@ public class BlockLogicCarcass extends BlockLogicFallingBlock {
 			TileEntity te = w.getTileEntity(pos);
 			int color = te instanceof TileEntityFleece ? ((TileEntityFleece) te).color : 0;
 			boolean woolly = te instanceof TileEntityFleece && ((TileEntityFleece) te).woolly;
+			int sort = te instanceof TileEntityBody ? ((TileEntityBody) te).sort : 0;      // the same body it was
+			int look = te instanceof TileEntityBody ? ((TileEntityBody) te).look : 0;
 			w.setBlockWithNotify(pos.x(), pos.y(), pos.z(), 0);
-			MobCorpse.lay(w, kind < 0 ? 0 : kind, pos.x() + 0.5, pos.y(), pos.z() + 0.5, mob.yRot, rotOf(data), color, woolly, 0, 0);
+			MobCorpse.lay(w, kind < 0 ? 0 : kind, pos.x() + 0.5, pos.y(), pos.z() + 0.5, mob.yRot, rotOf(data), color, woolly, sort, look);
 			return;
 		}
 		int facing = Flaying.groundFacing(Flaying.kindOf(this.block), mob.yRot);

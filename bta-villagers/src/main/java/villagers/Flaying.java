@@ -85,6 +85,8 @@ public final class Flaying {
 		}
 		carcass = new BlockBuilder(M).setHardness(0.6F).setResistance(1.0F).setTicking(true)
 			.build("villager_carcass", "flay_carcass_r0", blockId, BlockLogicCarcass::new);
+		carcass.withEntity(TileEntityBody::new);                       // who the body was, carried with it (see TileEntityBody)
+		TileEntityDispatcher.addMapping(TileEntityBody.class, new NamespaceID(Villagers.MOD_ID, "body"));
 		meatHook = new BlockBuilder(M).setHardness(2.5F).setResistance(8.0F)
 			.build("meat_hook", "meat_hook", blockId + 1, BlockLogicMeatHook::new);
 		meatHook.withEntity(TileEntityMeatHook::new);
