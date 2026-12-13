@@ -25,7 +25,7 @@ public class VillagersClient implements ClientModInitializer {
 			d.assignRenderer(MobFilth.class, new MobRendererFilth());
 			d.assignRenderer(MobCorpse.class, new RendererCorpse());
 			d.assignRenderer(MobBearer.class, new MobRendererBearer());
-			d.assignRenderer(MobBearerRider.class, new MobRendererBloodPriest());
+			d.assignRenderer(MobBearerRider.class, new MobRendererBearerRider());
 		});
 		ClientEvents.BLOCK_MODEL_RELOAD.listen(Key.of(Villagers.MOD_ID), d -> {
 			if (Villagers.fermenter != null) d.addDispatch(new BlockModelFermenter(Villagers.fermenter, Villagers.MOD_ID + ":block/fermenter/"));

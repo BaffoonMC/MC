@@ -3,26 +3,34 @@ package villagers;
 import com.mojang.nbt.tags.CompoundTag;
 import net.minecraft.core.entity.Entity;
 import net.minecraft.core.entity.player.Player;
+import net.minecraft.core.util.helper.DamageType;
 import net.minecraft.core.world.World;
 
 /**
- * The cultist who rides the Bearer: a Blood Priest in the saddle - ordinary-sized, his own mob with his own
- * hitbox. From up there he throws blood, casts his hook (so the line drags you in to the Bearer's feet), calls
- * up Filth, and whips the Bearer into a charge. Kill him and it runs wild; kill it and he is thrown, dazed
- * for a moment, and carries on on foot.
+ * The acolyte who rides the Bearer: an ordinary cultist in the ordinary robe, ordinary size, sitting upright in
+ * the saddle with both hands on the reins. He is his own mob with his own hitbox. He steers - every few seconds,
+ * when the quarry is out of reach, he lashes the Bearer into a charge. Kill him and the Bearer runs wild; kill
+ * the Bearer and he is thrown, dazed for a moment, then comes at you with his fists.
  */
-public class MobBearerRider extends MobBloodPriest {
+public class MobBearerRider extends MobCultist {
 	private int stun, whipCd = 100;
 	private boolean mounted = true;
 
 	public MobBearerRider(World world) {
 		super(world);
+		this.setRank(ACOLYTE);
+		this.setPersistent();
 	}
 
 	public boolean wantsMount() { return mounted; }
+	public boolean riding() { return this.vehicle instanceof MobBearer; }
 	private MobBearer mount() { return this.vehicle instanceof MobBearer ? (MobBearer) this.vehicle : null; }
 
-	@Override protected boolean canDespawn() { return false; }
+	@Override public void setRank(int rank) { super.setRank(ACOLYTE); }
+	@Override public boolean isChanting() { return this.vehicle == null && super.isChanting(); }
+	@Override public boolean isPushable() { return this.vehicle == null && super.isPushable(); }
+	@Override public void push(Entity other) { if (this.vehicle == null && other != this.vehicle) super.push(other); }
+	@Override public void push(double x, double y, double z) { if (this.vehicle == null) super.push(x, y, z); }
 
 	/** Thrown from a dying Bearer. */
 	public void thrown(MobBearer from) {
@@ -50,10 +58,9 @@ public class MobBearerRider extends MobBloodPriest {
 			}
 			MobBearer b = mount();
 			if (b != null) {
-				// the two hunt as one
 				if (b.getTarget() != null && b.getTarget() != this) this.setTarget(b.getTarget());
-				else if (this.getTarget() != null) b.setTarget(this.getTarget());
 				Entity t = this.getTarget();
+				if (t != null) this.lookAt(t, 30.0F, 30.0F);
 				if (--whipCd <= 0 && t != null && t.isAlive()) {
 					float d = b.distanceTo(t);
 					if (d > 6.0F && d < 20.0F && b.canEntityBeSeen(t)) {
@@ -64,6 +71,25 @@ public class MobBearerRider extends MobBloodPriest {
 			}
 		}
 		super.tick();
+		MobBearer b = mount();
+		if (b != null) b.seat(this);                                   // pinned to the saddle, frame-exact
+	}
+
+	/** In the saddle he only steers; on foot (after being thrown) he goes for the nearest player. */
+	@Override
+	protected Entity findPlayerToAttack() {
+		if (this.vehicle != null || stun > 0) return null;
+		Player p = this.world.getClosestPlayerToEntity(this, 16.0);
+		return p != null && p.getGamemode().hasHostileMobs() && this.canEntityBeSeen(p) ? p : null;
+	}
+
+	@Override
+	protected void attackEntity(Entity target, float distance) {
+		if (this.vehicle != null) return;
+		if (this.attackTime <= 0 && distance < 1.8F && Math.abs(target.y - this.y) < 1.5) {
+			this.attackTime = 20;
+			target.hurt(this, 3, DamageType.COMBAT);
+		}
 	}
 
 	@Override

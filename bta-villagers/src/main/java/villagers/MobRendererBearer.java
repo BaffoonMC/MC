@@ -31,9 +31,17 @@ public class MobRendererBearer extends MobRendererBiped<MobBearer> {
 		this.renderDispatcher.textureManager.loadTexture("/assets/btavillagers/textures/entity/bearer/0.png").bind();
 	}
 
+	private static void show(StaticEntityModel model, String bone, boolean visible) {
+		BoneTransform t = model.getTransform(bone);
+		if (t != null) t.visible = visible;
+	}
+
 	@Override
 	protected StaticEntityModel setupAnimations(MobBearer mob, StaticEntityModel model, float partialTick, int layer) {
 		model = super.setupAnimations(mob, model, partialTick, layer);
+		boolean reins = mob.passenger instanceof MobBearerRider;           // the reins end in the rider's hands
+		show(model, "reinL", reins);
+		show(model, "reinR", reins);
 		BoneTransform rl = model.getTransform("rightLeg"), ll = model.getTransform("leftLeg");
 		BoneTransform ra = model.getTransform("rightArm"), la = model.getTransform("leftArm");
 		float limb = this.getLimbSwing(mob, partialTick), amt = this.getLimbYaw(mob, partialTick);

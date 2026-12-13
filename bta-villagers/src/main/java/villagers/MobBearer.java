@@ -26,8 +26,11 @@ import org.joml.primitives.AABBd;
  * State for the renderer rides in the skin variant: bit 0 winding up a slam, bit 1 berserk, bit 2 charging.
  */
 public class MobBearer extends MobMonster {
-	/** Where the saddle is: up from the feet, and forward of the middle (blocks; see tools/bearer_art.py). */
-	public static final double SEAT_UP = 54.5 / 16.0 - 0.75, SEAT_FWD = 6.87 / 16.0;
+	/** Where the rider's feet go so his hips sit on the saddle: up from the Bearer's feet, and forward of its
+	 *  middle (blocks; computed in tools/bearer_art.py as RIDER_FEET, the acolyte being drawn at 0.9375). */
+	public static final double SEAT_UP = 43.246 / 16.0, SEAT_FWD = 6.871 / 16.0;
+	private double sxPrev, syPrev, szPrev, sxNow, syNow, szNow;
+	private boolean seatKnown;
 	private static final int SLAM_WIND = 14;
 
 	private boolean riderMade, hasRider, berserk;
@@ -72,17 +75,36 @@ public class MobBearer extends MobMonster {
 		hasRider = true;
 	}
 
-	@Override
-	public void positionRider() {
-		Entity p = this.passenger;
-		if (p == null) return;
+	/** Works out where the saddle is now, keeping where it was last tick, so the rider can be drawn moving
+	 *  exactly as the Bearer moves - no lag, no slide, whichever of the two the game happens to tick first. */
+	private void updateSeat() {
 		double a = Math.toRadians(this.yBodyRot);
-		p.setPos(this.x - Math.sin(a) * SEAT_FWD, this.y + SEAT_UP, this.z + Math.cos(a) * SEAT_FWD);
+		double nx = this.x - Math.sin(a) * SEAT_FWD, ny = this.y + SEAT_UP, nz = this.z + Math.cos(a) * SEAT_FWD;
+		if (!seatKnown) { sxNow = nx; syNow = ny; szNow = nz; seatKnown = true; }
+		sxPrev = sxNow; syPrev = syNow; szPrev = szNow;
+		sxNow = nx; syNow = ny; szNow = nz;
+	}
+
+	/** Puts a rider in the saddle: this tick's seat as his position, last tick's as where he was coming from. */
+	public void seat(Entity p) {
+		if (!seatKnown) updateSeat();
+		p.xo = sxPrev; p.yo = syPrev; p.zo = szPrev;
+		p.setPos(sxNow, syNow, szNow);
+		p.xd = p.yd = p.zd = 0;
+		p.fallDistance = 0;
 		if (p instanceof Mob) {
 			((Mob) p).yBodyRot = this.yBodyRot;                           // he sits facing where it walks
 			((Mob) p).yBodyRotO = this.yBodyRotO;
 		}
 	}
+
+	@Override
+	public void positionRider() {
+		if (this.passenger != null) seat(this.passenger);
+	}
+
+	@Override public boolean isPushable() { return true; }
+	@Override public void push(Entity other) { if (other != this.passenger) super.push(other); }
 
 	@Override public double getRideHeight() { return SEAT_UP; }
 
@@ -109,6 +131,8 @@ public class MobBearer extends MobMonster {
 	@Override
 	public void tick() {
 		super.tick();
+		updateSeat();
+		if (this.passenger != null) seat(this.passenger);
 		if (this.world.isClientSide) return;
 		if (!riderMade) { riderMade = true; makeRider(); }
 		else if (hasRider && this.passenger == null && this.isAlive()) {

@@ -181,4 +181,4 @@ entity.btavillagers.corpse.name=Body
 entity.btavillagers.bearer.name=Bearer
 entity.btavillagers.bearer_rider.name=Bearer's Rider
 item.btavillagers.egg_bearer.name=Bearer Egg
-item.btavillagers.egg_bearer.desc=A giant the cult sewed together, ridden by a Blood Priest. Shoot the rider and it runs wild.
+item.btavillagers.egg_bearer.desc=A giant the cult sewed together, ridden by an acolyte. Shoot the rider and it runs wild.

@@ -37,6 +37,17 @@ SEAT = torso((0, 55, 4.5))                    # top of the saddle
 STAKE_LO = HAND[1]                            # stake length below the fist (to the ground) ...
 STAKE_HI = STAKE_TOP - HAND[1]                # ... and above it
 
+# the rider: an ordinary acolyte (the cultist model, drawn at 0.9375) sitting upright with his hips on the saddle,
+# both arms forward holding the reins (keep in step with MobBearer.SEAT_* and MobRendererBearerRider)
+RIDER_SCALE = 0.9375
+RIDER_ARM = 55.0                                          # degrees forward
+RIDER_FEET = SEAT - np.array([0, 12 * RIDER_SCALE, 0])   # where the rider's feet (his entity position) go
+def rider_hand(side):
+    a = math.radians(RIDER_ARM)
+    h = np.array([6 * side, 22 - 11 * math.cos(a), -11 * math.sin(a)])
+    return RIDER_FEET + h * RIDER_SCALE
+def collar(side): return torso((5 * side, 45.5, -13.2))
+
 # ---------- textures ----------
 def proc(cols, n=32, seed=0, rule=None):
     r = random.Random(seed); im = np.zeros((n, n, 4), np.uint8)
@@ -105,6 +116,13 @@ cube('stake', (-21.5, 17 - lo, -1.5), (3, lo + hi, 3), 'stake')
 top = 17 + hi
 cube('trophy', (-24, top - 7, -4), (8, 10, 8), 'trophy')
 cube('trophy', (-21, top - 8, -6), (2, 4, 2), 'trophynose')
+REINS = []
+for side, nm in ((-1, 'reinR'), (1, 'reinL')):
+    H = rider_hand(side); Cc = collar(side); Cc[0] = H[0]
+    D = Cc - H; L = float(np.linalg.norm(D)); D = D / L
+    phi = math.atan2(D[1], -D[2])                          # pitch that turns -z onto the rein's line
+    REINS.append((nm, H, L, -math.degrees(phi)))
+    cube(nm, (H[0] - 0.4, H[1] - 0.4, H[2] - L), (0.8, 0.8, L), 'iron')
 BONES = [
     {'name': 'waist', 'pivot': [0, 20, 0]},
     {'name': 'rightLeg', 'parent': 'waist', 'pivot': [-7, 20, 0]},
@@ -117,9 +135,9 @@ BONES = [
     {'name': 'stake', 'parent': 'rightArm', 'pivot': [-20, 17, 0], 'rotation': [-(TORSO_LEAN + ARM_R), 0, 0]},
     {'name': 'trophy', 'parent': 'stake', 'pivot': [-20, top - 3, 0], 'rotation': [10, 0, 6]},
     {'name': 'leftArm', 'parent': 'torso', 'pivot': [18, 48, 0]},
-]
+] + [{'name': nm, 'parent': 'waist', 'pivot': [float(H[0]), float(H[1]), float(H[2])], 'rotation': [rx, 0, 0]} for nm, H, L, rx in REINS]
 # ---------- pack the cubes onto one sheet and paint them ----------
-TW, TH = 256, 256
+TW, TH = 256, 512
 sheet = np.zeros((TH, TW, 4), np.uint8)
 def tiled(tex, w, h):
     th, tw = tex.shape[:2]; return np.tile(tex, (h // th + 2, w // tw + 2, 1))[:h, :w]
@@ -158,4 +176,4 @@ if __name__ == '__main__':
     json.dump(geo, open(os.path.join(RES, 'models/entity/bearer.geo.json'), 'w'), indent=1)
     Image.fromarray(sheet).save(os.path.join(RES, 'textures/entity/bearer/0.png'))
     Image.fromarray(ct.egg((172, 120, 108), (70, 44, 28), 9)).save(os.path.join(RES, 'textures/item/egg_bearer.png'))
-    print('hand at', HAND.round(2), 'seat at', SEAT.round(2), 'stake', round(lo, 2), round(hi, 2))
+    print('hand at', HAND.round(2), 'seat at', SEAT.round(2), 'rider feet', RIDER_FEET.round(3), 'stake', round(lo, 2), round(hi, 2), 'reins', [(n, round(L, 2), round(r, 1)) for n, _, L, r in REINS])
