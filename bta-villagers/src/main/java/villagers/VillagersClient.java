@@ -24,6 +24,8 @@ public class VillagersClient implements ClientModInitializer {
 			d.assignRenderer(MobBloodPriest.class, new MobRendererBloodPriest());
 			d.assignRenderer(MobFilth.class, new MobRendererFilth());
 			d.assignRenderer(MobCorpse.class, new RendererCorpse());
+			d.assignRenderer(MobBearer.class, new MobRendererBearer());
+			d.assignRenderer(MobBearerRider.class, new MobRendererBloodPriest());
 		});
 		ClientEvents.BLOCK_MODEL_RELOAD.listen(Key.of(Villagers.MOD_ID), d -> {
 			if (Villagers.fermenter != null) d.addDispatch(new BlockModelFermenter(Villagers.fermenter, Villagers.MOD_ID + ":block/fermenter/"));
@@ -56,7 +58,7 @@ public class VillagersClient implements ClientModInitializer {
 			for (Item egg : Villagers.eggs) if (egg != null) d.addDispatch(new ItemModelStandard(egg));
 			if (Villagers.heart != null) d.addDispatch(new ItemModelStandard(Villagers.heart));
 			if (Villagers.rottenMeat != null) d.addDispatch(new ItemModelStandard(Villagers.rottenMeat));
-			for (Item it : new Item[]{Flaying.knife, Flaying.carcassItem, Flaying.fleshRaw, Flaying.fleshCooked, Flaying.stew, Flaying.cowCarcassItem, Flaying.beefRaw, Flaying.beefCooked, Flaying.pigCarcassItem, Flaying.sheepCarcassItem, Flaying.muttonRaw, Flaying.muttonCooked, Flaying.defendorEgg, Flaying.villagerSkin, Flaying.fleshPaste, Flaying.cultEggs[0], Flaying.cultEggs[1], Flaying.cultEggs[2], Flaying.sphereEgg, Flaying.sphereShard, Flaying.transporter, Flaying.bloodPriestEgg, Flaying.filthEgg})
+			for (Item it : new Item[]{Flaying.knife, Flaying.carcassItem, Flaying.fleshRaw, Flaying.fleshCooked, Flaying.stew, Flaying.cowCarcassItem, Flaying.beefRaw, Flaying.beefCooked, Flaying.pigCarcassItem, Flaying.sheepCarcassItem, Flaying.muttonRaw, Flaying.muttonCooked, Flaying.defendorEgg, Flaying.villagerSkin, Flaying.fleshPaste, Flaying.cultEggs[0], Flaying.cultEggs[1], Flaying.cultEggs[2], Flaying.sphereEgg, Flaying.sphereShard, Flaying.transporter, Flaying.bloodPriestEgg, Flaying.filthEgg, Flaying.bearerEgg})
 				if (it != null) d.addDispatch(new ItemModelStandard(it));
 			for (int i = 0; i < 6; i++) {
 				for (Item it : new Item[]{Flaying.organ[i], Flaying.organCooked[i], Flaying.organRotten[i],

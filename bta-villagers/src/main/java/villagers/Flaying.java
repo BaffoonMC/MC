@@ -56,7 +56,7 @@ public final class Flaying {
 	public static Block<BlockLogicFoamSkin> skinFlesh, skinBone, skinNight;
 	public static Block<net.minecraft.core.block.BlockLogic> foamStar;
 	public static Block<net.minecraft.core.block.BlockLogic> foamBone;
-	public static Item transporter, bloodPriestEgg, filthEgg;
+	public static Item transporter, bloodPriestEgg, filthEgg, bearerEgg;
 	public static net.minecraft.core.world.biome.Biome foamBiome;
 	public static net.minecraft.core.world.type.WorldType foamType;
 	public static net.minecraft.core.world.Dimension foamDim;
@@ -214,6 +214,7 @@ public final class Flaying {
 			transporter = new ItemTransporter(M + ".sphere_transporter", M + ":item/sphere_transporter", freeItemId(id + 96));
 			bloodPriestEgg = new ItemMobEgg(M + ".egg_blood_priest", M + ":item/egg_blood_priest", freeItemId(transporter.id + 1), MobBloodPriest::new);
 			filthEgg = new ItemMobEgg(M + ".egg_filth", M + ":item/egg_filth", freeItemId(bloodPriestEgg.id + 1), MobFilth::new);
+			bearerEgg = new ItemMobEgg(M + ".egg_bearer", M + ":item/egg_bearer", freeItemId(filthEgg.id + 1), MobBearer::new);
 			System.out.println("[btavillagers] foam blocks " + foamFlesh.id() + "/" + foamBone.id() + "/" + foamLumen.id() + ", transporter item " + transporter.id);
 			foamBiome = net.minecraft.core.world.biome.Biomes.register(M + ":foam", new BiomeFoam(M + ".foam"));
 			foamType = net.minecraft.core.world.type.WorldTypes.register(M + ":foam", new WorldTypeFoam("worldType." + M + ".foam"));
@@ -311,7 +312,7 @@ public final class Flaying {
 		java.util.List<net.minecraft.core.item.IItemConvertible> line = new java.util.ArrayList<>();
 		java.util.Collections.addAll(line, knife, carcassItem, cowCarcassItem, pigCarcassItem, sheepCarcassItem, meatHook, carcass, cowCarcass, pigCarcass,
 			sheepCarcass, cauldron, villagerSkin, fleshBlock, fleshEye, stitchedSkin, stitchedFace, blender, fleshPaste, cultEggs[0], cultEggs[1], cultEggs[2],
-			sphereEgg, sphereShard, transporter, bloodPriestEgg, filthEgg, foamFlesh, foamBone, foamLumen, foamEye, foamStar, stew, fleshRaw, fleshCooked, beefRaw, beefCooked, muttonRaw, muttonCooked);
+			sphereEgg, sphereShard, transporter, bloodPriestEgg, filthEgg, bearerEgg, foamFlesh, foamBone, foamLumen, foamEye, foamStar, stew, fleshRaw, fleshCooked, beefRaw, beefCooked, muttonRaw, muttonCooked);
 		java.util.Collections.addAll(line, organ);
 		java.util.Collections.addAll(line, organCooked);
 		java.util.Collections.addAll(line, organRotten);

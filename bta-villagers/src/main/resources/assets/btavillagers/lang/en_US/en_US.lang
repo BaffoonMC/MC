@@ -178,3 +178,7 @@ item.btavillagers.egg_blood_priest.desc=A cultist who left the ring. Throws bloo
 item.btavillagers.egg_filth.name=Filth Egg
 item.btavillagers.egg_filth.desc=A loose, fist-sized piece of the Sphere. Fast, weak, bites.
 entity.btavillagers.corpse.name=Body
+entity.btavillagers.bearer.name=Bearer
+entity.btavillagers.bearer_rider.name=Bearer's Rider
+item.btavillagers.egg_bearer.name=Bearer Egg
+item.btavillagers.egg_bearer.desc=A giant the cult sewed together, ridden by a Blood Priest. Shoot the rider and it runs wild.

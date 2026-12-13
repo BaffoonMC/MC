@@ -1,0 +1,224 @@
+package villagers;
+
+import com.mojang.nbt.tags.CompoundTag;
+import net.minecraft.core.entity.Entity;
+import net.minecraft.core.entity.Mob;
+import net.minecraft.core.entity.monster.MobMonster;
+import net.minecraft.core.entity.player.Player;
+import net.minecraft.core.item.ItemStack;
+import net.minecraft.core.item.Items;
+import net.minecraft.core.util.helper.DamageType;
+import net.minecraft.core.util.helper.MathHelper;
+import net.minecraft.core.world.World;
+import org.joml.primitives.AABBd;
+
+/**
+ * The Bearer: a hunched giant the cult sewed together out of what it took from the villages, wearing two
+ * men's faces and carrying a third on a stake. A cultist rides it in a saddle on its back - a separate,
+ * ordinary-sized mob ({@link MobBearerRider}), so each has its own hitbox and each can die first:
+ *  - shoot the rider down and the Bearer has no one to steer it: it goes berserk, faster, striking at
+ *    anything near it, cultists included;
+ *  - drop the Bearer and the rider is thrown, stunned for a moment, then fights on foot.
+ *
+ * It slams with the stake (a wind-up you can see, then a blow that hits everything in front of it), and
+ * charges when its rider whips it.
+ *
+ * State for the renderer rides in the skin variant: bit 0 winding up a slam, bit 1 berserk, bit 2 charging.
+ */
+public class MobBearer extends MobMonster {
+	/** Where the saddle is: up from the feet, and forward of the middle (blocks; see tools/bearer_art.py). */
+	public static final double SEAT_UP = 54.5 / 16.0 - 0.75, SEAT_FWD = 6.87 / 16.0;
+	private static final int SLAM_WIND = 14;
+
+	private boolean riderMade, hasRider, berserk;
+	private int riderMissing, slam, charge;
+
+	public MobBearer(World world) {
+		super(world);
+		this.setSize(2.0F, 2.9F);
+		this.footSize = 1.0F;                                             // it steps over a block like it isn't there
+		this.moveSpeed = 0.55F;
+		this.attackStrength = 9;
+		this.setHealthRaw(this.getMaxHealth());
+	}
+
+	@Override public int getMaxHealth() { return 140; }
+	@Override protected boolean canDespawn() { return false; }
+	@Override public int getMaxSpawnedInChunk() { return 1; }
+	@Override public String getLivingSound() { return null; }
+	@Override protected String getHurtSound() { return "mob.slimeattack"; }
+	@Override protected String getDeathSound() { return "btavillagers:body_thud"; }
+
+	/** Rarer than the other cultists: three in four places it could appear, it doesn't. */
+	@Override
+	public boolean canSpawnHere() {
+		return this.random.nextInt(4) == 0 && super.canSpawnHere();
+	}
+
+	public boolean isBerserk() { return berserk; }
+	public boolean windingUp() { return (this.getSkinVariant() & 1) != 0; }
+	public boolean charging() { return (this.getSkinVariant() & 4) != 0; }
+	public boolean berserkLook() { return (this.getSkinVariant() & 2) != 0; }
+
+	// ---- the rider ----
+
+	private void makeRider() {
+		MobBearerRider r = new MobBearerRider(this.world);
+		r.setPos(this.x, this.y + SEAT_UP, this.z);
+		r.yRot = this.yRot;
+		r.spawnInit();
+		this.world.entityJoinedWorld(r);
+		r.startRiding(this);
+		hasRider = true;
+	}
+
+	@Override
+	public void positionRider() {
+		Entity p = this.passenger;
+		if (p == null) return;
+		double a = Math.toRadians(this.yBodyRot);
+		p.setPos(this.x - Math.sin(a) * SEAT_FWD, this.y + SEAT_UP, this.z + Math.cos(a) * SEAT_FWD);
+		if (p instanceof Mob) {
+			((Mob) p).yBodyRot = this.yBodyRot;                           // he sits facing where it walks
+			((Mob) p).yBodyRotO = this.yBodyRotO;
+		}
+	}
+
+	@Override public double getRideHeight() { return SEAT_UP; }
+
+	/** Its rider is dead: nothing holds the chain now. */
+	public void riderDied() {
+		if (!hasRider) return;
+		hasRider = false;
+		berserk = true;
+		this.world.playSoundAtEntity(null, this, "btavillagers:heartbeat", 2.0F, 0.5F);
+		for (int i = 0; i < 20; i++)
+			this.world.spawnParticle("reddust", this.x + (this.random.nextDouble() - 0.5) * 2, this.y + 2 + this.random.nextDouble(), this.z + (this.random.nextDouble() - 0.5) * 2, 0, 0, 0, 0, false);
+	}
+
+	/** The rider's whip: run it down. */
+	public void charge(Entity target) {
+		if (berserk || this.passenger == null) return;
+		this.setTarget(target);
+		charge = 50;
+		this.world.playSoundAtEntity(null, this, "random.bowhit", 1.4F, 0.5F);
+	}
+
+	// ---- life ----
+
+	@Override
+	public void tick() {
+		super.tick();
+		if (this.world.isClientSide) return;
+		if (!riderMade) { riderMade = true; makeRider(); }
+		else if (hasRider && this.passenger == null && this.isAlive()) {
+			// after a reload the rider is back in the world but no longer in the saddle: put him back
+			AABBd box = new AABBd(this.x - 8, this.y - 4, this.z - 8, this.x + 8, this.y + 6, this.z + 8);
+			for (MobBearerRider r : this.world.getEntitiesWithinAABB(MobBearerRider.class, box))
+				if (r.isAlive() && r.vehicle == null && r.wantsMount()) { r.startRiding(this); break; }
+			if (this.passenger == null && ++riderMissing > 100) { riderMissing = 0; makeRider(); }
+		}
+		if (charge > 0) charge--;
+		this.moveSpeed = berserk ? 0.85F : charge > 0 ? 1.3F : 0.55F;
+		if (slam > 0 && ++slam >= SLAM_WIND) doSlam();
+		Entity t = this.getTarget();
+		if (charge > 0 && t != null && t.isAlive() && this.distanceTo(t) < 2.6F) {        // run into it at full tilt
+			t.hurt(this, 10, DamageType.COMBAT);
+			knock(t, 1.4, 0.5);
+			charge = 0;
+		}
+		int v = (slam > 0 ? 1 : 0) | (berserk ? 2 : 0) | (charge > 0 ? 4 : 0);
+		if (this.getSkinVariant() != v) this.setSkinVariant(v);
+	}
+
+	private void knock(Entity e, double force, double up) {
+		double dx = e.x - this.x, dz = e.z - this.z, d = Math.max(0.1, Math.sqrt(dx * dx + dz * dz));
+		e.xd += dx / d * force; e.zd += dz / d * force; e.yd += up;
+	}
+
+	@Override
+	protected void attackEntity(Entity target, float distance) {
+		if (slam == 0 && this.attackTime <= 0 && distance < 4.2F && Math.abs(target.y - this.y) < 3.0) {
+			slam = 1;
+			this.attackTime = 40;
+		}
+	}
+
+	/** The stake comes down on whatever is in front of it. */
+	private void doSlam() {
+		slam = 0;
+		double a = Math.toRadians(this.yBodyRot);
+		double px = this.x - Math.sin(a) * 2.2, pz = this.z + Math.cos(a) * 2.2;
+		AABBd box = new AABBd(px - 2.0, this.y - 1, pz - 2.0, px + 2.0, this.y + 3, pz + 2.0);
+		for (Entity e : this.world.getEntitiesWithinAABBExcludingEntity(this, box)) {
+			if (!(e instanceof Mob) || !e.isAlive() || e == this.passenger) continue;
+			if (!berserk && (e instanceof MobCultist || e instanceof MobFilth)) continue;
+			e.hurt(this, e == this.getTarget() ? this.attackStrength : 5, DamageType.COMBAT);
+			knock(e, 0.7, 0.45);
+		}
+		for (int i = 0; i < 24; i++)
+			this.world.spawnParticle(i % 3 == 0 ? "reddust" : "smoke", px + (this.random.nextDouble() - 0.5) * 2.4, this.y + 0.1, pz + (this.random.nextDouble() - 0.5) * 2.4, 0, 0.05, 0, 0, false);
+		this.world.playSoundAtEntity(null, this, "btavillagers:body_thud", 1.6F, 0.55F);
+	}
+
+	/** Steered, it hunts players; berserk, it hunts whatever is nearest. */
+	@Override
+	protected Entity findPlayerToAttack() {
+		if (!berserk) {
+			Player p = this.world.getClosestPlayerToEntity(this, 20.0);
+			return p != null && p.getGamemode().hasHostileMobs() && this.canEntityBeSeen(p) ? p : null;
+		}
+		AABBd box = new AABBd(this.x - 16, this.y - 6, this.z - 16, this.x + 16, this.y + 6, this.z + 16);
+		Entity best = null;
+		double bd = Double.MAX_VALUE;
+		for (Mob m : this.world.getEntitiesWithinAABB(Mob.class, box)) {
+			if (m == this || m instanceof MobCorpse || !m.isAlive() || !this.canEntityBeSeen(m)) continue;
+			if (m instanceof Player && !((Player) m).getGamemode().hasHostileMobs()) continue;
+			double d = this.distanceTo(m);
+			if (d < bd) { bd = d; best = m; }
+		}
+		return best;
+	}
+
+	@Override
+	public boolean hurt(Entity attacker, int damage, DamageType type) {
+		if (!berserk && (attacker instanceof MobCultist || attacker instanceof MobFilth)) return false;
+		if (attacker != null && attacker == this.passenger) return false;
+		return super.hurt(attacker, damage, type);
+	}
+
+	@Override
+	public void onDeath(Entity attacker) {
+		Entity p = this.passenger;
+		super.onDeath(attacker);
+		if (!this.world.isClientSide && p instanceof MobBearerRider) {
+			this.ejectRider();
+			((MobBearerRider) p).thrown(this);
+		}
+	}
+
+	@Override
+	protected void dropDeathItems() {
+		int x = MathHelper.floor(this.x), y = MathHelper.floor(this.y), z = MathHelper.floor(this.z);
+		this.world.dropItem(x, y, z, new ItemStack(Items.LEATHER, 3 + this.random.nextInt(3)));
+		this.world.dropItem(x, y, z, new ItemStack(Items.BONE, 2 + this.random.nextInt(3)));
+		if (Flaying.fleshRaw != null) this.world.dropItem(x, y, z, new ItemStack(Flaying.fleshRaw, 4 + this.random.nextInt(4)));
+		if (Flaying.sphereShard != null && this.random.nextInt(2) == 0) this.world.dropItem(x, y, z, new ItemStack(Flaying.sphereShard, 1));
+	}
+
+	@Override
+	public void addAdditionalSaveData(CompoundTag tag) {
+		super.addAdditionalSaveData(tag);
+		tag.putBoolean("RiderMade", riderMade);
+		tag.putBoolean("HasRider", hasRider);
+		tag.putBoolean("Berserk", berserk);
+	}
+
+	@Override
+	public void readAdditionalSaveData(CompoundTag tag) {
+		super.readAdditionalSaveData(tag);
+		riderMade = tag.getBoolean("RiderMade");
+		hasRider = tag.getBoolean("HasRider");
+		berserk = tag.getBoolean("Berserk");
+	}
+}

@@ -18,6 +18,10 @@ public class VillageInit implements ModInitializer {
 			new net.minecraft.core.util.collection.NamespaceID(Villagers.MOD_ID, "filth"), MobFilth::new, "entity.btavillagers.filth.name");
 		net.minecraft.core.entity.EntityDispatcher.getInstance().addMapping(MobCorpse.class,
 			new net.minecraft.core.util.collection.NamespaceID(Villagers.MOD_ID, "corpse"), MobCorpse::new, "entity.btavillagers.corpse.name");
+		net.minecraft.core.entity.EntityDispatcher.getInstance().addMapping(MobBearer.class,
+			new net.minecraft.core.util.collection.NamespaceID(Villagers.MOD_ID, "bearer"), MobBearer::new, "entity.btavillagers.bearer.name");
+		net.minecraft.core.entity.EntityDispatcher.getInstance().addMapping(MobBearerRider.class,
+			new net.minecraft.core.util.collection.NamespaceID(Villagers.MOD_ID, "bearer_rider"), MobBearerRider::new, "entity.btavillagers.bearer_rider.name");
 		cultSpawns();
 		Villagers.LOG.info("Villagers: " + VillagePieces.all().size() + " village pieces ready.");
 	}
@@ -35,6 +39,7 @@ public class VillageInit implements ModInitializer {
 				if (list == null || list.isEmpty()) continue;           // no monsters here (mushroom isles and the like)
 				list.add(new net.minecraft.core.entity.SpawnListEntry(MobCultist.class, 3));
 				list.add(new net.minecraft.core.entity.SpawnListEntry(MobBloodPriest.class, 1));   // rare, and always alone
+				list.add(new net.minecraft.core.entity.SpawnListEntry(MobBearer.class, 1));        // rarer still (see canSpawnHere), never without its rider
 				added++;
 			} catch (Throwable t) {
 				Villagers.LOG.warn("Villagers: couldn't add cultists to " + f.getName() + ": " + t);

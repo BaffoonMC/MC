@@ -1,0 +1,161 @@
+"""The Bearer: model (geo json), skin, and spawn-egg icon.
+
+Built from the mod's own textures only: its body is the stitched-skin block texture, greyed like a corpse;
+its face is two of the mod's villager skins sewn together; the head on its stake is a third, with the dead
+eyes. Leather, iron and wood are painted here.
+
+Scale: model pixels, 16 to a block, the same as the villagers - so a normal-sized cultist rides it and
+it stands about three and a half blocks at the shoulder.
+
+    python3 tools/bearer_art.py
+"""
+import os, sys, json, math, random
+import numpy as np
+from PIL import Image
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+import cultist_textures as ct
+RES = os.path.join(HERE, '..', 'src/main/resources/assets/btavillagers')
+def load(p): return np.array(Image.open(os.path.join(RES, p)).convert('RGBA'))
+
+# ---------- the rest pose (also used by the Java side: keep these numbers in step with MobBearer) ----------
+TORSO_LEAN = 24.0          # degrees, top forward
+ARM_R = -48.0              # right arm, relative to the torso: forward, gripping the stake (set by the renderer each frame)
+ARM_L = -30.0              # left arm: hanging a little forward, knuckles near the dirt
+STAKE_TOP = 84.0           # the stake stands this tall, in pixels, from the ground
+
+def Rx(deg):
+    a = math.radians(deg); c, s = math.cos(a), math.sin(a)
+    return np.array([[1, 0, 0], [0, c, -s], [0, s, c]])
+def bone(rx, piv):           # geo convention: rotation rx about pivot = Rx(-rx)
+    M = Rx(-rx); piv = np.array(piv, float)
+    return lambda P: (np.asarray(P, float) - piv) @ M.T + piv
+torso = bone(TORSO_LEAN, (0, 28, 0))
+arm_r = lambda P: torso(bone(ARM_R, (-18, 48, 0))(P))
+HAND = arm_r((-20, 17, 0))                    # where the fist ends up
+SEAT = torso((0, 55, 4.5))                    # top of the saddle
+STAKE_LO = HAND[1]                            # stake length below the fist (to the ground) ...
+STAKE_HI = STAKE_TOP - HAND[1]                # ... and above it
+
+# ---------- textures ----------
+def proc(cols, n=32, seed=0, rule=None):
+    r = random.Random(seed); im = np.zeros((n, n, 4), np.uint8)
+    for y in range(n):
+        for x in range(n):
+            c = r.choice(cols); c = (rule(x, y, c) if rule else None) or c
+            im[y, x] = tuple(c) + (255,)
+    return im
+SKIN = load('textures/block/flesh_stitched_skin.png'); SKIN[..., :3] = (SKIN[..., :3] * np.array([0.86, 0.8, 0.78])).clip(0, 255)
+LEATHER = proc([(70, 44, 28), (62, 38, 24), (78, 50, 32)], seed=2, rule=lambda x, y, c: (48, 30, 18) if y % 8 == 0 else None)
+IRON = proc([(110, 112, 118), (96, 98, 104), (124, 126, 132)], seed=3)
+WOOD = proc([(150, 112, 68), (138, 102, 60), (160, 122, 76)], seed=5, rule=lambda x, y, c: (98, 70, 40) if y % 4 == 3 else None)
+STAKEW = proc([(116, 88, 54), (104, 78, 48), (126, 96, 60), (96, 72, 44)], seed=6, rule=lambda x, y, c: (84, 62, 38) if (x + y // 3) % 5 == 0 else None)
+
+WHITE = (240, 240, 236); GREEN = (46, 120, 60); THREAD = (40, 22, 18)
+def villager(i): return load('textures/entity/villager/%d.png' % i).copy()
+def eyes(T):
+    return [(y, x, 'white' if tuple(T[y, x, :3]) == WHITE else 'iris') for y in range(8, 18) for x in range(8, 16)
+            if tuple(T[y, x, :3]) in (WHITE, GREEN)]
+def dead(T, style):
+    T = T.copy(); ey = eyes(T)
+    for y, x, k in ey:
+        T[y, x, :3] = {'glazed': ((200, 196, 178), (128, 138, 146)), 'blown': ((196, 150, 140), (10, 10, 12)),
+                       'hollow': ((26, 12, 14), (16, 6, 8))}[style][0 if k == 'white' else 1]
+    if style == 'hollow':
+        for y, x, k in ey:
+            if k == 'iris':
+                for dy in (1, 2, 3):
+                    if y + dy < 18: T[y + dy, x, :3] = (120, 14, 18) if dy < 3 else (92, 10, 14)
+    return T
+def corpse(T):
+    T = T.copy(); T[0:18, 0:32, :3] = (T[0:18, 0:32, :3] * np.array([0.84, 0.82, 0.8])).clip(0, 255); return T
+def seam(T, pts):
+    for i, (x, y) in enumerate(pts):
+        T[y, x, :3] = THREAD
+        if i % 2 == 0 and x + 1 < 64: T[y, x + 1, :3] = (96, 58, 46)
+def patchwork():
+    """the Bearer's face: the left half one man, the right half another, sewn down the middle"""
+    a = corpse(dead(villager(0), 'glazed')); b = corpse(dead(villager(3), 'blown'))
+    a[0:18, 12:16] = b[0:18, 12:16]; a[8:18, 16:24] = b[8:18, 16:24]
+    a[14:17, 9:12, :3] = (a[14:17, 9:12, :3] * np.array([1.12, 0.98, 0.9])).clip(0, 255)
+    seam(a, [(12, y) for y in range(0, 18)])
+    seam(a, [(9, 14), (10, 14), (11, 14), (11, 15), (11, 16), (10, 17), (9, 17)])
+    return a
+FACE = patchwork(); TROPHY = dead(villager(2), 'hollow')
+
+# ---------- the model ----------
+CUBES = []   # (bone, origin, size, paint, inflate)
+def cube(b, o, s, paint, inflate=0.0): CUBES.append((b, [float(v) for v in o], [float(v) for v in s], paint, inflate))
+cube('rightLeg', (-11, 0, -4), (8, 20, 8), 'skin'); cube('rightLeg', (-12, 0, -6), (10, 4, 11), 'leather')
+cube('leftLeg', (3, 0, -4), (8, 20, 8), 'skin');    cube('leftLeg', (2, 0, -6), (10, 4, 11), 'leather')
+cube('hips', (-13, 18, -7), (26, 12, 14), 'skin');  cube('hips', (-13.5, 22, -7.5), (27, 3, 15), 'leather')
+cube('torso', (-16, 28, -9), (32, 24, 18), 'skin')
+cube('torso', (-16.5, 36, -9.5), (33, 2.5, 19), 'leather'); cube('torso', (-16.5, 46, -9.5), (33, 2.5, 19), 'leather')
+cube('torso', (-4, 30, -9.5), (3, 22, 19), 'leather'); cube('torso', (1, 30, -9.5), (3, 22, 19), 'leather')
+cube('torso', (-7, 42, -13), (14, 4, 8), 'iron')                                   # the collar
+cube('saddle', (-9, 52, -1), (18, 3, 11), 'wood'); cube('saddle', (-9, 55, 8), (18, 13, 3), 'wood')
+cube('saddle', (-9.5, 58, 7.5), (19, 2, 4), 'leather')
+# head: a villager's head and nose, swollen a third larger (inflate keeps the face pixels whole)
+cube('head', (-4, 42.75, -16), (8, 10, 8), 'face', inflate=1.35)
+cube('head', (-1, 40.35, -19.75), (2, 4, 2), 'facenose', inflate=0.35)
+cube('rightArm', (-24, 20, -4), (8, 30, 8), 'skin'); cube('rightArm', (-25, 13, -5), (10, 8, 10), 'skin')
+cube('leftArm', (16, 14, -4), (8, 36, 8), 'skin');  cube('leftArm', (15, 5, -5), (10, 10, 10), 'skin')
+lo, hi = STAKE_LO, STAKE_HI
+cube('stake', (-21.5, 17 - lo, -1.5), (3, lo + hi, 3), 'stake')
+top = 17 + hi
+cube('trophy', (-24, top - 7, -4), (8, 10, 8), 'trophy')
+cube('trophy', (-21, top - 8, -6), (2, 4, 2), 'trophynose')
+BONES = [
+    {'name': 'waist', 'pivot': [0, 20, 0]},
+    {'name': 'rightLeg', 'parent': 'waist', 'pivot': [-7, 20, 0]},
+    {'name': 'leftLeg', 'parent': 'waist', 'pivot': [7, 20, 0]},
+    {'name': 'hips', 'parent': 'waist', 'pivot': [0, 24, 0]},
+    {'name': 'torso', 'parent': 'waist', 'pivot': [0, 28, 0], 'rotation': [TORSO_LEAN, 0, 0]},
+    {'name': 'saddle', 'parent': 'torso', 'pivot': [0, 52, 0]},
+    {'name': 'head', 'parent': 'torso', 'pivot': [0, 44, -10]},
+    {'name': 'rightArm', 'parent': 'torso', 'pivot': [-18, 48, 0]},
+    {'name': 'stake', 'parent': 'rightArm', 'pivot': [-20, 17, 0], 'rotation': [-(TORSO_LEAN + ARM_R), 0, 0]},
+    {'name': 'trophy', 'parent': 'stake', 'pivot': [-20, top - 3, 0], 'rotation': [10, 0, 6]},
+    {'name': 'leftArm', 'parent': 'torso', 'pivot': [18, 48, 0]},
+]
+# ---------- pack the cubes onto one sheet and paint them ----------
+TW, TH = 256, 256
+sheet = np.zeros((TH, TW, 4), np.uint8)
+def tiled(tex, w, h):
+    th, tw = tex.shape[:2]; return np.tile(tex, (h // th + 2, w // tw + 2, 1))[:h, :w]
+x = y = row = 0
+for i, (b, o, s, paint, inf) in enumerate(CUBES):
+    w, h, d = (int(math.ceil(v)) for v in s)
+    rw, rh = 2 * (w + d), d + h
+    if paint in ('face', 'trophy'): rw, rh = 32, 18
+    if paint in ('facenose', 'trophynose'): rw, rh = 8, 6
+    if x + rw > TW: x, y, row = 0, y + row, 0
+    u, v = x, y
+    if paint == 'skin': sheet[v:v + rh, u:u + rw] = tiled(SKIN, rw, rh)
+    elif paint == 'leather': sheet[v:v + rh, u:u + rw] = tiled(LEATHER, rw, rh)
+    elif paint == 'iron': sheet[v:v + rh, u:u + rw] = tiled(IRON, rw, rh)
+    elif paint == 'wood': sheet[v:v + rh, u:u + rw] = tiled(WOOD, rw, rh)
+    elif paint == 'stake':
+        sheet[v:v + rh, u:u + rw] = tiled(STAKEW, rw, rh)
+        r = random.Random(9)
+        for yy in range(v + d, v + d + 12):                                    # blood down from the tip
+            for xx in range(u, u + rw):
+                if r.random() < 0.9 - 0.6 * (yy - v - d) / 12: sheet[yy, xx, :3] = r.choice([(130, 10, 16), (104, 6, 12), (150, 20, 24)])
+    elif paint == 'face': sheet[v:v + 18, u:u + 32] = FACE[0:18, 0:32]
+    elif paint == 'trophy': sheet[v:v + 18, u:u + 32] = TROPHY[0:18, 0:32]
+    elif paint == 'facenose': sheet[v:v + 6, u:u + 8] = FACE[0:6, 24:32]
+    elif paint == 'trophynose': sheet[v:v + 6, u:u + 8] = TROPHY[0:6, 24:32]
+    CUBES[i] = (b, o, s, (u, v), inf)
+    x += rw; row = max(row, rh)
+assert y + row <= TH, 'sheet too small'
+for bn in BONES:
+    cs = [{'origin': o, 'size': s, 'uv': list(uv), **({'inflate': inf} if inf else {})} for (b, o, s, uv, inf) in CUBES if b == bn['name']]
+    if cs: bn['cubes'] = cs
+geo = {'format_version': '1.10.0', 'geometry.btavillagers.bearer': {'texturewidth': TW, 'textureheight': TH,
+       'visible_bounds_width': 5, 'visible_bounds_height': 7, 'visible_bounds_offset': [0, 3, 0], 'bones': BONES}}
+if __name__ == '__main__':
+    os.makedirs(os.path.join(RES, 'textures/entity/bearer'), exist_ok=True)
+    json.dump(geo, open(os.path.join(RES, 'models/entity/bearer.geo.json'), 'w'), indent=1)
+    Image.fromarray(sheet).save(os.path.join(RES, 'textures/entity/bearer/0.png'))
+    Image.fromarray(ct.egg((172, 120, 108), (70, 44, 28), 9)).save(os.path.join(RES, 'textures/item/egg_bearer.png'))
+    print('hand at', HAND.round(2), 'seat at', SEAT.round(2), 'stake', round(lo, 2), round(hi, 2))
