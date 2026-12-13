@@ -31,6 +31,7 @@ public class MobBearer extends MobMonster {
 	public static final double SEAT_UP = 43.246 / 16.0, SEAT_FWD = 6.871 / 16.0;
 	private double sxPrev, syPrev, szPrev, sxNow, syNow, szNow;
 	private boolean seatKnown;
+	private final BearerGait gait = new BearerGait();
 	private static final int SLAM_WIND = 14;
 
 	private boolean riderMade, hasRider, berserk;
@@ -79,7 +80,10 @@ public class MobBearer extends MobMonster {
 	 *  exactly as the Bearer moves - no lag, no slide, whichever of the two the game happens to tick first. */
 	private void updateSeat() {
 		double a = Math.toRadians(this.yBodyRot);
-		double nx = this.x - Math.sin(a) * SEAT_FWD, ny = this.y + SEAT_UP, nz = this.z + Math.cos(a) * SEAT_FWD;
+		// the saddle rides the heaving back: the same gait the renderer draws the body with
+		BearerGait g = gait.set(this.walkAnimPos, this.walkAnimSpeed, this.tickCount);
+		double up = g.riderUp(), fwd = g.riderForward();
+		double nx = this.x - Math.sin(a) * fwd, ny = this.y + up, nz = this.z + Math.cos(a) * fwd;
 		if (!seatKnown) { sxNow = nx; syNow = ny; szNow = nz; seatKnown = true; }
 		sxPrev = sxNow; syPrev = syNow; szPrev = szNow;
 		sxNow = nx; syNow = ny; szNow = nz;

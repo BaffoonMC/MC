@@ -8,12 +8,13 @@ import org.useless.dragonfly.models.entity.BoneTransform;
 import org.useless.dragonfly.models.entity.StaticEntityModel;
 
 /**
- * The Bearer's walk is slow and heavy; its right arm holds the stake planted before it, its left hangs.
+ * The Bearer's walk is slow, heavy and hunched (see BearerGait); its right arm holds the stake before it, its left hangs.
  * Winding up, the stake comes up over its head; then it comes down hard. Berserk, both arms thrash.
  */
 @Environment(EnvType.CLIENT)
 public class MobRendererBearer extends MobRendererBiped<MobBearer> {
 	private static final float REST_R = (float) Math.toRadians(-48.0), REST_L = (float) Math.toRadians(-30.0);
+	private static final BearerGait GAIT = new BearerGait();
 	private static final java.util.Map<Integer, long[]> SINCE = new java.util.WeakHashMap<>();
 
 	public MobRendererBearer() {
@@ -46,9 +47,20 @@ public class MobRendererBearer extends MobRendererBiped<MobBearer> {
 		BoneTransform ra = model.getTransform("rightArm"), la = model.getTransform("leftArm");
 		float limb = this.getLimbSwing(mob, partialTick), amt = this.getLimbYaw(mob, partialTick);
 		float t = mob.tickCount + partialTick;
-		float step = MathHelper.cos(limb * 0.45F) * 0.5F * amt;
-		if (rl != null) { rl.rotX = step; rl.rotY = 0; rl.rotZ = 0; }
-		if (ll != null) { ll.rotX = -step; ll.rotY = 0; ll.rotZ = 0; }
+		BearerGait g = GAIT.set(limb, amt, t);                            // MobBearer seats the rider from the same numbers
+		BoneTransform w = model.getTransform("waist"), hips = model.getTransform("hips"), torso = model.getTransform("torso");
+		BoneTransform head = model.getTransform("head"), stake = model.getTransform("stake");
+		if (w != null) { w.posY = g.waistY; w.rotX = 0; w.rotY = 0; w.rotZ = 0; }
+		if (rl != null) { rl.rotX = g.legR; rl.rotY = 0; rl.rotZ = 0; }
+		if (ll != null) { ll.rotX = g.legL; ll.rotY = 0; ll.rotZ = 0; }
+		if (hips != null) { hips.posY = g.torsoY * 0.5; hips.rotX = 0; hips.rotY = g.hipYaw; hips.rotZ = g.hipRoll; }
+		if (torso != null) { torso.posY = g.torsoY; torso.rotX = g.torsoPitch; torso.rotY = g.torsoYaw; torso.rotZ = g.torsoRoll; }
+		if (head != null) { head.rotX += g.headPitch; head.rotY += g.headYaw; head.rotZ = g.headRoll; }   // on top of where it looks
+		if (stake != null) { stake.rotX = g.stake; stake.rotY = 0; stake.rotZ = 0; }
+		for (String r : new String[]{"reinL", "reinR"}) {
+			BoneTransform rt = model.getTransform(r);
+			if (rt != null) { rt.posY = g.reinsY(); rt.posZ = g.reinsZ(); }
+		}
 		// how long the slam has been winding up, and how long since it came down
 		long[] st = SINCE.computeIfAbsent(mob.id, k -> new long[]{0, 0, 0});
 		boolean wind = mob.windingUp();
@@ -63,12 +75,12 @@ public class MobRendererBearer extends MobRendererBiped<MobBearer> {
 			if (st[2] != 0 && since < 0.35F) raise = since < 0.12F ? 1.0F - since / 0.12F * 1.4F : -0.4F * (1.0F - (since - 0.12F) / 0.23F);   // ...and down, past rest, and back
 		}
 		if (ra != null) {
-			ra.rotX = REST_R - 1.9F * raise + MathHelper.sin(t * 0.05F) * 0.04F;
+			ra.rotX = REST_R + g.armR - 1.9F * raise + MathHelper.sin(t * 0.05F) * 0.04F;
 			ra.rotY = 0; ra.rotZ = 0;
 		}
 		if (la != null) {
-			la.rotX = REST_L + MathHelper.cos(limb * 0.45F) * 0.25F * amt;
-			la.rotY = 0; la.rotZ = 0;
+			la.rotX = REST_L + g.armL;
+			la.rotY = 0; la.rotZ = g.armLRoll;
 		}
 		if (mob.berserkLook()) {                                                               // no one holding the chain
 			if (ra != null) ra.rotZ = MathHelper.sin(t * 0.45F) * 0.35F;
