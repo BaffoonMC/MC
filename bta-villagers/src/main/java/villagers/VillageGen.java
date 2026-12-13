@@ -60,6 +60,10 @@ public final class VillageGen {
 		return VillagePlan.nearest(world.getRandomSeed(), x, z, 6, biomes(world));
 	}
 
+	public static VillagePlan nearestAbandoned(World world, int x, int z) {
+		return VillagePlan.nearest(world.getRandomSeed(), x, z, 10, biomes(world), true);
+	}
+
 	/** Builds this chunk's part of a village, if it has one. */
 	public static void decorate(Chunk chunk) {
 		World world = chunk.world;
@@ -131,6 +135,39 @@ public final class VillageGen {
 			Block<?> b = field.equals("AIR") ? null : block(field);
 			if (b == null && !field.equals("AIR")) return;
 			world.setBlockTypeData(new TilePos(x, y, z), b == null ? Blocks.AIR : b, meta);
+		}
+
+		@Override public boolean air(int x, int y, int z) { return material(x, y, z) == Materials.AIR; }
+
+		@Override public void impale(double x, double y, double z, float yaw, int face, boolean mouth) {
+			MobImpaled.plant(world, x, y, z, yaw, face, mouth);
+		}
+
+		@Override public void corpse(double x, double y, double z, float yaw, int face, int rot) {
+			MobCorpse.lay(world, 0, x, y, z, yaw, rot, 0, false, 0, face);
+		}
+
+		@Override public void cultist(double x, double y, double z) {
+			MobCultist c = new MobCultist(world);
+			c.setPos(x, y, z);
+			c.spawnInit();
+			c.setRank(MobCultist.ACOLYTE);
+			c.setPersistent();
+			world.entityJoinedWorld(c);
+		}
+
+		@Override public void bearer(double x, double y, double z) {
+			MobBearer b = new MobBearer(world);                    // it brings its own rider on its first tick
+			b.setPos(x, y, z);
+			b.spawnInit();
+			world.entityJoinedWorld(b);
+		}
+
+		@Override public void blood(int x, int z, int stain) {
+			if (Flaying.bloodSplat == null) return;
+			int g = ground(x, z);
+			if (g == WATER || material(x, g + 1, z) != Materials.AIR || !world.isBlockNormalCube(new TilePos(x, g, z))) return;
+			world.setBlockTypeData(new TilePos(x, g + 1, z), Flaying.bloodSplat, (stain & 3) | 4);   // old, dried: it stays
 		}
 
 		@Override public void spawn(double x, double y, double z, int profession) {

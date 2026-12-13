@@ -18,6 +18,8 @@ public class VillageInit implements ModInitializer {
 			new net.minecraft.core.util.collection.NamespaceID(Villagers.MOD_ID, "filth"), MobFilth::new, "entity.btavillagers.filth.name");
 		net.minecraft.core.entity.EntityDispatcher.getInstance().addMapping(MobCorpse.class,
 			new net.minecraft.core.util.collection.NamespaceID(Villagers.MOD_ID, "corpse"), MobCorpse::new, "entity.btavillagers.corpse.name");
+		net.minecraft.core.entity.EntityDispatcher.getInstance().addMapping(MobImpaled.class,
+			new net.minecraft.core.util.collection.NamespaceID(Villagers.MOD_ID, "impaled"), MobImpaled::new, "entity.btavillagers.impaled.name");
 		net.minecraft.core.entity.EntityDispatcher.getInstance().addMapping(MobBearer.class,
 			new net.minecraft.core.util.collection.NamespaceID(Villagers.MOD_ID, "bearer"), MobBearer::new, "entity.btavillagers.bearer.name");
 		net.minecraft.core.entity.EntityDispatcher.getInstance().addMapping(MobBearerRider.class,

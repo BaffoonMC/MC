@@ -5,7 +5,9 @@
     "/assets/btavillagers/models/entity/cultist.geo.json",
     "/assets/btavillagers/models/entity/flayer.geo.json",
     "/assets/btavillagers/models/entity/sphere.geo.json",
-    "/assets/btavillagers/models/entity/bearer.geo.json"
+    "/assets/btavillagers/models/entity/bearer.geo.json",
+    "/assets/btavillagers/models/entity/impaled_back.geo.json",
+    "/assets/btavillagers/models/entity/impaled_mouth.geo.json"
   ],
   "renderers": {
     "btavillagers:villager": {

@@ -15,7 +15,8 @@ import org.joml.primitives.AABBdc;
 import java.util.Random;
 
 /** Blood on the floor where a body fell: a flat stain you walk through, that soaks away over a few minutes.
- *  Anything placed overwrites it and water washes it off (block tags); breaking it gives nothing. Meta: which stain. */
+ *  Anything placed overwrites it and water washes it off (block tags); breaking it gives nothing. Meta: which stain
+ *  (bits 0-1); bit 2 marks old, dried blood, which never soaks away. */
 public class BlockLogicBloodSplat extends BlockLogic {
 	public BlockLogicBloodSplat(Block<?> block) {
 		super(block, Materials.DECORATION);
@@ -38,6 +39,7 @@ public class BlockLogicBloodSplat extends BlockLogic {
 
 	@Override
 	public void updateTick(World w, TilePosc pos, Random rand, boolean randomTick) {
+		if ((w.getBlockData(pos) & 4) != 0) return;     // dried in long ago (abandoned villages): it stays
 		if (randomTick && !w.isClientSide && rand.nextInt(4) == 0) w.setBlockWithNotify(pos.x(), pos.y(), pos.z(), 0);
 	}
 

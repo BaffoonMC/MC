@@ -12,7 +12,7 @@ import java.util.Random;
  * The world is cut into regions of 64 x 64 chunks (1024 blocks); each region holds at most one village, in a
  * spot picked from the seed, if the biome there suits one. A village is a well or meeting point in its centre
  * chunk and up to eight plots in the chunks around it: 1-6 houses and workplaces facing the centre, a farm or
- * two, and sometimes an animal pen or garden.
+ * two, and sometimes an animal pen or garden. About a third of villages are found abandoned (see VillageBuilder).
  */
 public final class VillagePlan {
 	public static final int REGION = 64;                 // chunks
@@ -34,9 +34,14 @@ public final class VillagePlan {
 	public final long seed;
 	public final VillagePieces.Piece centre;
 	public final List<Plot> plots;
+	/** Emptied by the cult: the same village, left to ruin, its people dead in the street or on stakes. */
+	public final boolean abandoned;
+	public static final int ABANDONED_PERCENT = 35;
 
 	private VillagePlan(int chunkX, int chunkZ, long seed, VillagePieces.Piece centre, List<Plot> plots) {
 		this.chunkX = chunkX; this.chunkZ = chunkZ; this.seed = seed; this.centre = centre; this.plots = plots;
+		// its own draw, so deciding this moves nothing else about the village
+		this.abandoned = new Random(seed ^ 0xA8A9D0EDC0FFEEL).nextInt(100) < ABANDONED_PERCENT;
 	}
 
 	public int centerX() { return chunkX * 16 + 8; }
@@ -86,6 +91,11 @@ public final class VillagePlan {
 
 	/** The nearest village to a block position, searching outward region by region (up to maxRegions away). */
 	public static VillagePlan nearest(long worldSeed, int blockX, int blockZ, int maxRegions, BiomeCheck biomes) {
+		return nearest(worldSeed, blockX, blockZ, maxRegions, biomes, false);
+	}
+
+	/** As above; with abandonedOnly, only villages the cult has emptied. */
+	public static VillagePlan nearest(long worldSeed, int blockX, int blockZ, int maxRegions, BiomeCheck biomes, boolean abandonedOnly) {
 		int rx0 = regionOf(blockX >> 4), rz0 = regionOf(blockZ >> 4);
 		VillagePlan best = null;
 		long bestD = Long.MAX_VALUE;
@@ -96,7 +106,7 @@ public final class VillagePlan {
 				for (int dz = -ring; dz <= ring; dz++) {
 					if (Math.max(Math.abs(dx), Math.abs(dz)) != ring) continue;
 					VillagePlan p = of(worldSeed, rx0 + dx, rz0 + dz, biomes);
-					if (p == null) continue;
+					if (p == null || abandonedOnly && !p.abandoned) continue;
 					long ddx = p.centerX() - blockX, ddz = p.centerZ() - blockZ, d = ddx * ddx + ddz * ddz;
 					if (d < bestD) { bestD = d; best = p; }
 				}
