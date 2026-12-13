@@ -35,6 +35,12 @@ public final class ClientHooks {
 		if (mc.currentScreen instanceof ScreenButchery) ((ScreenButchery) mc.currentScreen).refresh(x, y, z, stage, rot, organs);
 	}
 
+	public static void openNote(int which) {
+		Minecraft mc = Minecraft.getMinecraft();
+		if (mc == null || mc.thePlayer == null) return;
+		mc.displayScreen(new ScreenSpheristNote(which));
+	}
+
 	public static void setInhuman(boolean inhuman) {
 		Minecraft mc = Minecraft.getMinecraft();
 		if (mc != null && mc.thePlayer instanceof InhumanHolder) ((InhumanHolder) mc.thePlayer).vil$setInhuman(inhuman);

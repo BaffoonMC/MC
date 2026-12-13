@@ -186,3 +186,5 @@ entity.btavillagers.apostle.name=Apostle
 item.btavillagers.egg_apostle.name=Apostle Egg
 item.btavillagers.egg_apostle.desc=A cult elder behind a dead villager roped to a plank. Get round his shield, or beat the body off it.
 entity.btavillagers.impaled.name=Impaled Villager
+item.btavillagers.spherist_note.name=Note from the Spherists
+item.btavillagers.spherist_note.desc=A scrap of parchment the cult left behind. Use it to read it.

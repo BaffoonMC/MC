@@ -107,6 +107,16 @@ public class MobCultist extends MobVillager implements Enemy, IItemHolding {
 
 	public void setPersistent() { persistent = true; }
 
+	/** Now and then one carries a note from the cult. */
+	@Override
+	protected void dropDeathItems() {
+		super.dropDeathItems();
+		if (this.random.nextInt(8) == 0) {
+			net.minecraft.core.item.ItemStack note = ItemSpheristNote.random(this.random);
+			if (note != null) this.world.dropItem(net.minecraft.core.util.helper.MathHelper.floor(this.x), net.minecraft.core.util.helper.MathHelper.floor(this.y), net.minecraft.core.util.helper.MathHelper.floor(this.z), note);
+		}
+	}
+
 	@Override public int getMaxHealth() { return rank() == PRIEST ? 30 : rank() == FLAYER ? 22 : 16; }
 	@Override protected boolean canDespawn() { return !persistent; }
 

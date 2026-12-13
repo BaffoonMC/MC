@@ -139,6 +139,14 @@ public final class VillageGen {
 
 		@Override public boolean air(int x, int y, int z) { return material(x, y, z) == Materials.AIR; }
 
+		@Override public void note(int x, int y, int z) {
+			net.minecraft.core.block.entity.TileEntity t = world.getTileEntity(x, y, z);
+			if (!(t instanceof net.minecraft.core.block.entity.TileEntityChest)) return;
+			net.minecraft.core.item.ItemStack note = ItemSpheristNote.random(world.rand);
+			net.minecraft.core.block.entity.TileEntityChest c = (net.minecraft.core.block.entity.TileEntityChest) t;
+			if (note != null) c.setItem(world.rand.nextInt(c.getContainerSize()), note);
+		}
+
 		@Override public void impale(double x, double y, double z, float yaw, int face, boolean mouth) {
 			MobImpaled.plant(world, x, y, z, yaw, face, mouth);
 		}

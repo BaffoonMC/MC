@@ -360,6 +360,8 @@ public class MobApostle extends MobMonster {
 		this.world.dropItem(x, y, z, new ItemStack(Items.BONE, 2 + this.random.nextInt(3)));
 		this.world.dropItem(x, y, z, new ItemStack(Items.STICK, 2 + this.random.nextInt(2)));
 		if (Flaying.sphereShard != null && this.random.nextInt(2) == 0) this.world.dropItem(x, y, z, new ItemStack(Flaying.sphereShard, 1));
+		ItemStack note = ItemSpheristNote.random(this.random);              // he always has one on him
+		if (note != null) this.world.dropItem(x, y, z, note);
 	}
 
 	@Override

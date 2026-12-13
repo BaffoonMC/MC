@@ -85,6 +85,10 @@ public class MobImpaled extends net.minecraft.core.entity.Mob {
 		double[] f = Corpses.fallen(0, yaw);
 		MobCorpse.lay(this.world, 0, this.x + f[0], this.y, this.z + f[1], yaw, 1, 0, false, 4, face() | (throughMouth() ? 8 : 0));   // same skin, same blood
 		this.setSkinVariant(this.getSkinVariant() | 16);
+		if (this.random.nextInt(3) == 0) {                              // a note was pinned to it
+			ItemStack note = ItemSpheristNote.random(this.random);
+			if (note != null) this.world.dropItem(x, y, z, note);
+		}
 		return false;
 	}
 

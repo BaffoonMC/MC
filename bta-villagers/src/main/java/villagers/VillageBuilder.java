@@ -32,6 +32,8 @@ public final class VillageBuilder {
 		default void bearer(double x, double y, double z) {}
 		/** A dried blood stain on the ground at x, z (on top of whatever is there). */
 		default void blood(int x, int z, int stain) {}
+		/** A note from the cult, left in the chest at x, y, z. */
+		default void note(int x, int y, int z) {}
 	}
 
 	/**
@@ -56,6 +58,7 @@ public final class VillageBuilder {
 			else if ((f.startsWith("FLOWER") || f.equals("TALLGRASS")) && r.nextInt(2) == 0) f = "AIR";
 			else if ((f.startsWith("PLANKS") || f.startsWith("LOG") || f.startsWith("COBBLE") || f.startsWith("STAIRS_PLANKS")) && r.nextInt(100) < 3) f = "AIR";   // holes
 			s.place(x, y, z, f, meta);
+			if (f.startsWith("CHEST")) s.note(x, y, z);                                    // they left a note
 		}
 		@Override public void impale(double x, double y, double z, float yaw, int face, boolean mouth) { s.impale(x, y, z, yaw, face, mouth); }
 		@Override public void corpse(double x, double y, double z, float yaw, int face, int rot) { s.corpse(x, y, z, yaw, face, rot); }
