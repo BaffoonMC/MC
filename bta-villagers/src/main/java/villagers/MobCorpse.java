@@ -28,7 +28,9 @@ import net.minecraft.core.world.World;
  */
 public class MobCorpse extends Mob {
 	/** Not in the byte (no room): exact in singleplayer and in the save, default on a remote client. */
-	private int color, look;
+	private int color;
+	/** Its own synced byte: the face, rank or staked skin it wore - so every client draws the body as the mob it was. */
+	private static final int DATA_LOOK = 16;
 	private int blows;
 
 	public MobCorpse(World world) {
@@ -43,8 +45,15 @@ public class MobCorpse extends Mob {
 	public boolean woolly() { return (this.getSkinVariant() & 16) != 0; }
 	public int sort() { return (this.getSkinVariant() >> 5) & 7; }
 	public int fleeceColor() { return color; }
-	/** The skin the living mob wore (a villager's face, a cultist's rank). */
-	public int look() { return look; }
+	/** The skin the living mob wore (a villager's face and trade, a cultist's rank). */
+	public int look() { return this.entityData.getByte(DATA_LOOK) & 0xFF; }
+	private void setLook(int look) { this.entityData.set(DATA_LOOK, (byte) look); }
+
+	@Override
+	protected void defineSynchedData() {
+		super.defineSynchedData();
+		this.entityData.define(DATA_LOOK, (byte) 0, Byte.class);
+	}
 
 	private void set(int kind, int rot, boolean woolly, int sort) {
 		this.setSkinVariant((kind & 3) | ((rot & 3) << 2) | (woolly ? 16 : 0) | ((sort & 7) << 5));
@@ -57,7 +66,7 @@ public class MobCorpse extends Mob {
 		MobCorpse c = new MobCorpse(w);
 		c.set(kind, rot, woolly, sort);
 		c.color = color & 15;
-		c.look = look;
+		c.setLook(look);
 		c.setPos(x, y, z);
 		c.yRot = c.yRotO = c.yBodyRot = c.yBodyRotO = yaw;
 		w.entityJoinedWorld(c);
@@ -135,7 +144,7 @@ public class MobCorpse extends Mob {
 			f.color = color; f.woolly = false;
 			te = f;
 		}
-		else if (kind == 0) te = new TileEntityBody(sort(), look);        // its face goes with it
+		else if (kind == 0) te = new TileEntityBody(sort(), look());        // its face goes with it
 		p.setHeldObject(new CarriedBlock(p, Flaying.carcassBlockOf(kind), rot() << 2, te));
 		this.world.playSoundAtEntity(null, this, "mob.slimeattack", 0.6F, 0.8F);
 		this.remove();
@@ -164,7 +173,7 @@ public class MobCorpse extends Mob {
 		super.addAdditionalSaveData(tag);
 		tag.putInt("CorpseState", this.getSkinVariant());
 		tag.putInt("CorpseColor", color);
-		tag.putInt("CorpseLook", look);
+		tag.putInt("CorpseLook", look());
 	}
 
 	@Override
@@ -173,6 +182,6 @@ public class MobCorpse extends Mob {
 		int s = tag.getInteger("CorpseState");
 		set(s & 3, (s >> 2) & 3, (s & 16) != 0, (s >> 5) & 7);
 		color = tag.getInteger("CorpseColor");
-		look = tag.getInteger("CorpseLook");
+		setLook(tag.getInteger("CorpseLook"));
 	}
 }
