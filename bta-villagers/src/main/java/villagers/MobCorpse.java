@@ -145,7 +145,9 @@ public class MobCorpse extends Mob {
 			te = f;
 		}
 		else if (kind == 0) te = new TileEntityBody(sort(), look());        // its face goes with it
-		p.setHeldObject(new CarriedBlock(p, Flaying.carcassBlockOf(kind), rot() << 2, te));
+		CarriedBlock carried = new CarriedBlock(p, Flaying.carcassBlockOf(kind), rot() << 2, te);
+		if (te != null) te.carriedBlock = carried;                      // as the game's own pick-up does: placing it back reads this
+		p.setHeldObject(carried);
 		this.world.playSoundAtEntity(null, this, "mob.slimeattack", 0.6F, 0.8F);
 		this.remove();
 		return true;
