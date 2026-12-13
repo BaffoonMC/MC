@@ -93,6 +93,31 @@ def two_voices(dur, f0, syl, detune=1.06, tremor=6.0, breath_=0.25, sub=0.5, rou
         t = T(dur); v *= 1 + rough * 0.5 * np.tanh(3 * np.sin(2 * np.pi * 27 * t))
         v = np.tanh(v * (1 + rough * 2))
     return lp(v, 4200)                                                # no digital fizz above a throat's reach
+def beast(dur, f0, syl, rough=0.4, detune=1.04, sub=1.2, growl=0.5, att=0.15, rel=0.45, skew=0.03):
+    """the throat it has now: a chest-deep growl, mostly below 1 kHz, throbbing about ten times a second,
+    with the noise of air dragged over a ruined larynx riding on every pulse - still two of them, just apart"""
+    lo = [(t, F1 * 0.62, F2 * 0.7, F3 * 0.62, g) for (t, F1, F2, F3, g) in syl]
+    a = formant_voice(dur, f0, lo, tremor=10.0, breath=0.08, sub=sub)
+    lo2 = [(t, F1 * 0.94, F2 * 1.06, F3, g * 0.75) for (t, F1, F2, F3, g) in lo]
+    b = formant_voice(dur, [f * detune for f in f0], lo2, tremor=8.6, breath=0.08, sub=sub * 0.7)
+    v = a + np.concatenate([silence(skew), b])[:len(a)]
+    t = T(dur); n = len(t)
+    fm = np.interp(t, np.linspace(0, dur, len(f0)), f0)
+    ph = 2 * np.pi * np.cumsum(fm) / SR
+    gn = bp(N(dur), 120, 2000) * (0.5 + 0.5 * np.sin(ph)) ** 2 * growl      # turbulence pulsing with each glottal beat
+    chest = sum(np.sin(ph * h + 0.4 * h) / h ** 0.7 for h in range(1, 5))  # the chest: the fundamental and its first few
+    rum = np.sin(ph * 0.5) * 0.3                                             # the floor under it
+    shape = np.minimum(1, t / att) * np.exp(-np.maximum(0, t - att) / max(rel, 1e-3) * 0.9)
+    shape *= 1 + 0.35 * np.sin(2 * np.pi * 10.2 * t + 1.0)                 # the throb
+    v = (v / (np.max(np.abs(v)) + 1e-9) * 1.5 + chest / (np.max(np.abs(chest)) + 1e-9) * 1.1
+         + gn / (np.max(np.abs(gn)) + 1e-9) * 1.3 * (0.6 + growl) + rum) * shape
+    if rough: v = np.tanh(v * (1.2 + rough * 2.0))
+    v = v + bp(v, 260, 1100) * 1.6                                           # the throat's middle, where a growl reads as a voice
+    return lp(v, 2300)
+OPEN = lambda t, g=1.0: (t, 760, 1200, 2500, g)
+ROUND = lambda t, g=1.0: (t, 560, 880, 2400, g)
+SHUT = lambda t, g=1.0: (t, 380, 760, 2200, g)
+
 def write(name, v, peak=0.9, reel=True):
     v = fade(v); v = v / (np.max(np.abs(v)) + 1e-9) * peak
     wav = '/tmp/%s.wav' % name
@@ -108,19 +133,17 @@ UH = lambda t, g=1.0: (t, 560, 1000, 2450, g)
 MM = lambda t, g=1.0: (t, 300, 900, 2200, g)
 
 # ---------------- always going ----------------
-for i in range(3):                                                    # idle: laboured breathing, now and then the groan
-    inh = breath(rng.uniform(0.8, 1.0), True, f_whistle=rng.uniform(1900, 2400))
-    exh = breath(rng.uniform(0.9, 1.2), False, f_whistle=rng.uniform(1700, 2100), wet=0.8)
-    v = np.concatenate([inh * 0.7, silence(0.12), exh])
-    if i == 2:
-        g = two_voices(1.6, [62, 66, 58, 50], [MM(0, 0.4), OH(0.35, 1.0), UH(1.0, 0.7)], detune=1.07, rough=0.3)
-        v = np.concatenate([v, silence(0.2), reverb(g) * 0.9])
-    v += thump(len(v) / SR, 30, 22, 0.5) * 0.08                       # the chest under it, barely there
+for i in range(3):                                                    # idle: a snort through the stitches, then a grunt
+    inh = breath(rng.uniform(0.35, 0.5), True, f_whistle=rng.uniform(1700, 2100), wet=0.6) * 0.45
+    g = beast(rng.uniform(0.7, 1.0), [62 + 6 * i, 70 + 4 * i, 58], [SHUT(0, 0.6), ROUND(0.25, 1.0), SHUT(0.6, 0.5)], rough=0.35, att=0.12, rel=0.4)
+    v = np.concatenate([inh, silence(0.05), g])
+    if i == 1: v = np.concatenate([v, silence(0.18), breath(0.3, False, whistle=False, wet=1.2) * 0.5])   # a huff after
+    if i == 2: v = np.concatenate([v, silence(0.25), beast(0.6, [56, 60, 50], [SHUT(0, 0.5), ROUND(0.3, 0.8)], rough=0.3, att=0.1, rel=0.3) * 0.7])
     write('idle%d' % (i + 1), v)
 
 for i in range(3):                                                    # footstep: weight, slosh, saddle, chain
     d = 0.7; v = silence(d)
-    place(v, thump(0.6, 50 - 4 * i, 22, 8) * 1.2, 0)
+    place(v, thump(0.65, 42 - 3 * i, 18, 7) * 1.4, 0)
     place(v, slap(0.08, 200, 1500, 60) * 0.5, 0)
     place(v, slosh(0.45, 0.6), 0.02)
     place(v, creak(0.16, (40, 70), (330, 650, 1100)) * 0.35, 0.05)
@@ -136,7 +159,7 @@ write('stitch', v)
 for i in range(3):
     d = 0.75; v = silence(d)
     place(v, thump(0.4, 70, 30, 12) * 0.9, 0); place(v, slap(0.1) * 0.8, 0)
-    g = two_voices(0.55, [78 + 6 * i, 70, 58], [UH(0, 1.0), OH(0.3, 0.6)], detune=1.08, rough=0.4, skew=0.03)
+    g = beast(0.6, [84 + 6 * i, 74, 60], [OPEN(0, 1.0), ROUND(0.3, 0.6)], rough=0.7, att=0.04, rel=0.3, growl=0.7)
     place(v, g * 0.9, 0.03)
     if i == 2: place(v, tear(0.25) * 0.5, 0.06)                       # a big one tears a seam
     write('hurt%d' % (i + 1), v)
@@ -149,9 +172,9 @@ for _ in range(18):
 write('lowhp', v + gurgle)
 
 d = 3.4; v = silence(d)                                               # death: the two voices come apart, the thread goes
-a = formant_voice(2.2, [70, 64, 52, 40, 32], [OH(0, 1.0), UH(0.8, 0.9), MM(1.6, 0.5)], tremor=6, breath=0.3, sub=0.7)
-b = formant_voice(2.2, [74, 72, 66, 58, 50], [(0, 440, 900, 2400, 0.8), (0.8, 600, 1100, 2450, 0.7), (1.6, 320, 900, 2200, 0.4)], tremor=9, breath=0.3, sub=0.4)
-place(v, reverb(a + b) * 0.8, 0)
+g = beast(2.3, [78, 72, 60, 46, 34], [ROUND(0, 0.8), OPEN(0.5, 1.0), ROUND(1.2, 0.8), SHUT(1.9, 0.4)], rough=0.6, detune=1.03, att=0.2, rel=1.6, sub=1.4)
+g2 = beast(2.3, [80, 78, 70, 62, 54], [ROUND(0, 0.5), OPEN(0.5, 0.8), OPEN(1.2, 0.6), SHUT(1.9, 0.3)], rough=0.5, detune=1.0, att=0.25, rel=1.4)
+place(v, reverb(g + np.concatenate([silence(0.0), g2 * np.linspace(0, 1, len(g2))])) * 0.85, 0)     # the second voice pulls away, rising
 for k, at in enumerate((1.7, 1.86, 1.95, 2.1, 2.16, 2.3)): place(v, pop(rng.uniform(1300, 2200)) * 0.6, at)
 place(v, tear(0.3) * 0.4, 1.75)
 place(v, thump(1.0, 46, 20, 4) * 1.6, 2.35); place(v, slap(0.14, 200, 1800, 30) * 0.7, 2.35); place(v, slosh(0.6, 1.0), 2.37)
@@ -160,7 +183,7 @@ write('death', np.tanh(v * 1.3))
 
 # ---------------- attacks ----------------
 v = silence(0.8)                                                      # slam: the stake goes up (strain)...
-g = two_voices(0.7, [58, 64, 74, 82], [MM(0, 0.4), UH(0.25, 0.9), AH(0.55, 1.0)], detune=1.06, rough=0.5)
+g = beast(0.75, [58, 64, 76, 86], [SHUT(0, 0.4), ROUND(0.25, 0.9), OPEN(0.55, 1.0)], rough=0.6, att=0.4, rel=0.5)
 place(v, g * 0.8, 0); place(v, creak(0.5, (20, 50), (420, 900, 1600)) * 0.4, 0.1)
 write('slam_raise', v)
 d = 1.4; v = silence(d)                                               # ...and comes down
@@ -176,10 +199,10 @@ write('slam', np.tanh(v * 1.4))
 d = 1.0; v = silence(d)                                               # lunge, aiming: wood straining, one deep breath in
 place(v, creak(0.95, (18, 70), (650, 1300, 2200), q=30) * 0.7, 0)
 place(v, breath(0.85, True, whistle=True, wet=0.3, f_whistle=1800) * 0.8, 0.05)
-place(v, two_voices(0.9, [40, 44, 48], [MM(0, 0.3), MM(0.5, 0.5)], detune=1.05, rough=0.2) * 0.35, 0.1)
+place(v, beast(0.9, [44, 48, 54], [SHUT(0, 0.4), SHUT(0.5, 0.7)], rough=0.3, att=0.6, rel=0.4, growl=0.8) * 0.6, 0.1)
 write('lunge_aim', v)
 d = 0.75; v = silence(d)                                              # lunge, the thrust: the breath out as a roar, and the stake through the air
-g = two_voices(0.6, [96, 104, 88, 70], [AH(0, 1.0), AH(0.3, 0.9), UH(0.5, 0.5)], detune=1.07, rough=0.9, skew=0.02)
+g = beast(0.65, [92, 100, 86, 66], [OPEN(0, 1.0), OPEN(0.3, 0.9), ROUND(0.5, 0.5)], rough=1.0, att=0.03, rel=0.35, growl=0.9)
 place(v, g, 0)
 w = N(0.4); tt = T(0.4); fc = 300 + 1600 * np.sin(np.pi * tt / 0.4)
 ws = np.zeros(len(w))
@@ -192,20 +215,20 @@ sq = lp(N(0.3), 900) * np.exp(-T(0.3) * 10); place(v, sq * 0.6, 0.03)
 place(v, slosh(0.4, 0.8), 0.05)
 write('lunge_hit', np.tanh(v * 1.5))
 
-v = reverb(two_voices(1.3, [70, 88, 96, 84, 66], [OH(0, 0.6), AH(0.3, 1.0), AH(0.8, 0.9), UH(1.1, 0.5)], detune=1.08, rough=0.6))
+v = reverb(beast(1.4, [66, 84, 94, 82, 62], [ROUND(0, 0.6), OPEN(0.3, 1.0), OPEN(0.8, 0.9), ROUND(1.1, 0.5)], rough=0.8, att=0.25, rel=0.9))
 write('bellow', v)                                                    # whipped into a charge
 
 # ---------------- the rider dies ----------------
 d = 2.8; v = silence(d)
 for k in range(9): place(v, ping(rng.uniform(700, 1300), 0.12) * (0.5 - k * 0.04), 0.03 + k * 0.07 * (1 + k * 0.1))
 place(v, thump(0.3, 140, 90, 18) * 0.3, 0.0)
-a = formant_voice(2.1, [80, 96, 102, 92, 70], [OH(0, 0.5), AH(0.4, 1.0), AH(1.2, 0.9), UH(1.8, 0.4)], tremor=7, breath=0.3, sub=0.6)
-b = formant_voice(2.1, [82, 104, 114, 106, 84], [(0, 440, 900, 2400, 0.4), (0.4, 640, 1200, 2450, 0.9), (1.2, 620, 1150, 2450, 0.8), (1.8, 500, 950, 2400, 0.4)], tremor=10, breath=0.3, sub=0.4)
-place(v, reverb(np.tanh((a + b) * 1.4), ((0.12, 0.45), (0.3, 0.3), (0.55, 0.18))), 0.55)
+g = beast(2.1, [76, 92, 98, 88, 66], [ROUND(0, 0.5), OPEN(0.4, 1.0), OPEN(1.2, 0.9), SHUT(1.8, 0.4)], rough=0.8, detune=1.0, att=0.3, rel=1.3)
+g2 = beast(2.1, [78, 100, 110, 102, 80], [ROUND(0, 0.4), OPEN(0.4, 0.9), OPEN(1.2, 0.8), SHUT(1.8, 0.3)], rough=0.7, detune=1.0, att=0.3, rel=1.2)
+place(v, reverb(g + g2, ((0.12, 0.45), (0.3, 0.3), (0.55, 0.18))), 0.55)                # two throats, out of tune with each other
 write('rider_lost', v)
 
 v = silence(1.6)                                                      # berserk idle: snarling, huffing
-place(v, two_voices(1.0, [52, 56, 50, 54], [MM(0, 0.5), UH(0.4, 0.8), MM(0.8, 0.5)], detune=1.09, rough=1.0, breath_=0.5) * 0.8, 0)
+place(v, beast(1.0, [54, 60, 52, 58], [SHUT(0, 0.6), ROUND(0.4, 0.9), SHUT(0.8, 0.6)], rough=1.1, att=0.08, rel=0.7, growl=1.0) * 0.9, 0)
 for at in (1.0, 1.2, 1.38): place(v, breath(0.16, False, whistle=False, wet=1.0) * 0.9, at)
 write('berserk', v)
 
