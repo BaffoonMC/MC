@@ -32,7 +32,7 @@ public class MobRendererBearer extends MobRendererBiped<MobBearer> {
 
 	@Override
 	public void loadEntityTexture(MobBearer mob) {
-		this.renderDispatcher.textureManager.loadTexture("/assets/btavillagers/textures/entity/bearer/" + mob.headVariant() + ".png").bind();
+		this.renderDispatcher.textureManager.loadTexture("/assets/btavillagers/textures/entity/bearer/" + mob.headVariant() + "_" + mob.trophy() + ".png").bind();
 	}
 
 	private static void show(StaticEntityModel model, String bone, boolean visible) {
@@ -45,6 +45,7 @@ public class MobRendererBearer extends MobRendererBiped<MobBearer> {
 		model = super.setupAnimations(mob, model, partialTick, layer);
 		boolean reins = mob.passenger instanceof MobBearerRider;           // the reins end in the rider's hands
 		show(model, "reinL", reins);
+		show(model, "trophy2", mob.trophy() == 4);                       // the second head, for the Bearer that carries two
 		show(model, "reinR", reins);
 		BoneTransform rl = model.getTransform("rightLeg"), ll = model.getTransform("leftLeg");
 		BoneTransform ra = model.getTransform("rightArm"), la = model.getTransform("leftArm");

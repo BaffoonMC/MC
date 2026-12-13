@@ -37,6 +37,8 @@ public class MobBearer extends MobMonster {
 	private boolean riderMade, hasRider, berserk;
 	/** Which head it was made with (0 patchwork of two men, 1 stitched villager, 2 nailed sack, 3 executioner's hood). */
 	private int head;
+	/** What it carries on its stake (0 hollow-eyed head, 1 carcass head, 2 bagged head, 3 rotting head, 4 two heads), in its own synced byte. */
+	private static final int DATA_TROPHY = 16;
 	private int riderMissing, slam, charge;
 	// the spear lunge: it levels the stake at you, draws back, then drives itself forward behind it
 	private static final int LUNGE_WIND = 16, LUNGE_THRUST = 8, LUNGE_RECOVER = 18;
@@ -52,6 +54,7 @@ public class MobBearer extends MobMonster {
 		this.muteStepSounds = true;                                       // its own steps, on its own footfalls (see tick)
 		this.moveSpeed = 0.55F;
 		this.head = this.random.nextInt(4);                              // each one sewn together differently
+		this.entityData.set(DATA_TROPHY, (byte) this.random.nextInt(5)); // and each with its own trophy
 		this.attackStrength = 9;
 		this.setHealthRaw(this.getMaxHealth());
 	}
@@ -82,6 +85,13 @@ public class MobBearer extends MobMonster {
 	public boolean lungeThrusting() { return (this.getSkinVariant() & 16) != 0; }
 	public boolean lungeRecovering() { return (this.getSkinVariant() & 32) != 0; }
 	public int headVariant() { return (this.getSkinVariant() >> 6) & 3; }
+	public int trophy() { return Math.min(4, this.entityData.getByte(DATA_TROPHY) & 0xFF); }
+
+	@Override
+	protected void defineSynchedData() {
+		super.defineSynchedData();
+		this.entityData.define(DATA_TROPHY, (byte) 0, Byte.class);
+	}
 
 	// ---- the rider ----
 
@@ -360,6 +370,7 @@ public class MobBearer extends MobMonster {
 		tag.putBoolean("HasRider", hasRider);
 		tag.putBoolean("Berserk", berserk);
 		tag.putInt("Head", head);
+		tag.putInt("Trophy", trophy());
 	}
 
 	@Override
@@ -369,5 +380,6 @@ public class MobBearer extends MobMonster {
 		hasRider = tag.getBoolean("HasRider");
 		berserk = tag.getBoolean("Berserk");
 		if (tag.containsKey("Head")) head = tag.getInteger("Head") & 3;   // older Bearers keep the head they are given now
+		if (tag.containsKey("Trophy")) this.entityData.set(DATA_TROPHY, (byte) Math.min(4, tag.getInteger("Trophy")));
 	}
 }

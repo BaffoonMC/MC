@@ -144,6 +144,48 @@ def executioner():
     return T
 HEADS = [FACE, stitched(), nailed_sack(), executioner()]     # 0 patchwork of two men, 1 stitched, 2 nailed sack, 3 executioner
 
+# ---------- what it carries on its stake (one is picked for each Bearer too) ----------
+def neck(T):
+    """the cut underneath, where the stake went in"""
+    for x in range(16, 24):
+        for y in range(0, 8): T[y, x, :3] = BLOODC[(x + y) % 3] if (x * 3 + y) % 4 else (60, 8, 10)
+    for x in range(0, 32):
+        if (x * 5) % 3 == 0: T[17, x, :3] = BLOODC[x % 3]
+    return T
+CARCASS = [load('textures/block/flay_carcass_r%d.png' % i) for i in (0, 2)]
+def carcass_head(rot):
+    T = villager(2)
+    T[0:18, 0:32] = CARCASS[rot][0:18, 0:32]; T[0:6, 24:32] = CARCASS[rot][0:6, 24:32]
+    if rot:
+        for (x, y) in ((10, 11), (13, 12), (12, 15), (9, 16), (11, 9)): T[y, x, :3] = (236, 230, 200)   # maggots
+    return neck(T)
+def bagged():
+    T = villager(2)
+    for y in range(18):
+        for x in range(32): T[y, x] = WEAVE[y % 32, x % 32]
+    for x in range(32): T[16, x, :3] = (150, 130, 90) if x % 2 else (120, 100, 66)    # the rope round its neck
+    r = random.Random(3)
+    for _ in range(40): T[r.randrange(9, 18), r.randrange(0, 32), :3] = r.choice(BLOODC)   # soaking up from below
+    for y in range(6):
+        for x in range(24, 32): T[y, x] = WEAVE[y, x - 24]
+    return T
+def plain_crown(T): T[0:8, 8:16] = T[8:16, 24:32]; return T
+def gouged():
+    T = plain_crown(corpse(villager(3)))
+    for x0 in (9, 13):
+        T[11:13, x0:x0 + 2, :3] = (26, 8, 10)
+        for k in range(1, 6): T[12 + k, x0 + (k % 2), :3] = BLOODC[k % 3]
+    return neck(T)
+def sewn_shut():
+    T = plain_crown(corpse(villager(1)))
+    for x0 in (9, 13):
+        T[12, x0:x0 + 2, :3] = (150, 104, 82)
+        T[11, x0, :3] = THREAD; T[13, x0 + 1, :3] = THREAD; T[11, x0 + 1, :3] = THREAD; T[13, x0, :3] = THREAD
+    seam(T, hline(16, 9, 15))
+    return neck(T)
+TROPHIES = [TROPHY, carcass_head(0), bagged(), carcass_head(1), gouged()]   # 0 hollow-eyed, 1 carcass, 2 bagged, 3 rotting, 4 two heads (top)
+TROPHY2 = sewn_shut()                                                         # ...and the one skewered under it
+
 # ---------- the model ----------
 CUBES = []   # (bone, origin, size, paint, inflate)
 def cube(b, o, s, paint, inflate=0.0): CUBES.append((b, [float(v) for v in o], [float(v) for v in s], paint, inflate))
@@ -178,6 +220,8 @@ cube('stake', (-21.5, 17 - lo, -1.5), (3, lo + hi, 3), 'stake')
 top = 17 + hi
 cube('trophy', (-24, top - 7, -4), (8, 10, 8), 'trophy')
 cube('trophy', (-21, top - 8, -6), (2, 4, 2), 'trophynose')
+cube('trophy2', (-24, top - 21, -4), (8, 10, 8), 'trophy2')                # a second head, run onto the stake below the first
+cube('trophy2', (-21, top - 22, -6), (2, 4, 2), 'trophy2nose')
 REINS = []
 for side, nm in ((-1, 'reinR'), (1, 'reinL')):
     H = rider_hand(side); Cc = collar(side); Cc[0] = H[0]
@@ -196,6 +240,7 @@ BONES = [
     {'name': 'rightArm', 'parent': 'torso', 'pivot': [-18, 48, 0]},
     {'name': 'stake', 'parent': 'rightArm', 'pivot': [-20, 17, 0], 'rotation': [-(TORSO_LEAN + ARM_R), 0, 0]},
     {'name': 'trophy', 'parent': 'stake', 'pivot': [-20, top - 3, 0], 'rotation': [10, 0, 6]},
+    {'name': 'trophy2', 'parent': 'stake', 'pivot': [-20, top - 17, 0], 'rotation': [-8, 0, 10]},
     {'name': 'leftArm', 'parent': 'torso', 'pivot': [18, 48, 0]},
 ] + [{'name': nm, 'parent': 'waist', 'pivot': [float(H[0]), float(H[1]), float(H[2])], 'rotation': [rx, 0, 0]} for nm, H, L, rx in REINS]
 # ---------- pack the cubes onto one sheet and paint them ----------
@@ -207,8 +252,8 @@ x = y = row = 0
 for i, (b, o, s, paint, inf) in enumerate(CUBES):
     w, h, d = (int(math.ceil(v)) for v in s)
     rw, rh = 2 * (w + d), d + h
-    if paint in ('face', 'trophy'): rw, rh = 32, 18
-    if paint in ('facenose', 'trophynose'): rw, rh = 8, 6
+    if paint in ('face', 'trophy', 'trophy2'): rw, rh = 32, 18
+    if paint in ('facenose', 'trophynose', 'trophy2nose'): rw, rh = 8, 6
     if x + rw > TW: x, y, row = 0, y + row, 0
     u, v = x, y
     if paint == 'skin': sheet[v:v + rh, u:u + rw] = tiled(SKIN, rw, rh)
@@ -222,9 +267,11 @@ for i, (b, o, s, paint, inf) in enumerate(CUBES):
             for xx in range(u, u + rw):
                 if r.random() < 0.9 - 0.6 * (yy - v - d) / 12: sheet[yy, xx, :3] = r.choice([(130, 10, 16), (104, 6, 12), (150, 20, 24)])
     elif paint == 'face': sheet[v:v + 18, u:u + 32] = FACE[0:18, 0:32]; FACE_UV = (u, v)
-    elif paint == 'trophy': sheet[v:v + 18, u:u + 32] = TROPHY[0:18, 0:32]
+    elif paint == 'trophy': sheet[v:v + 18, u:u + 32] = TROPHY[0:18, 0:32]; TROPHY_UV = (u, v)
     elif paint == 'facenose': sheet[v:v + 6, u:u + 8] = FACE[0:6, 24:32]; NOSE_UV = (u, v)
-    elif paint == 'trophynose': sheet[v:v + 6, u:u + 8] = TROPHY[0:6, 24:32]
+    elif paint == 'trophynose': sheet[v:v + 6, u:u + 8] = TROPHY[0:6, 24:32]; TNOSE_UV = (u, v)
+    elif paint == 'trophy2': sheet[v:v + 18, u:u + 32] = TROPHY2[0:18, 0:32]
+    elif paint == 'trophy2nose': sheet[v:v + 6, u:u + 8] = TROPHY2[0:6, 24:32]
     CUBES[i] = (b, o, s, (u, v), inf)
     x += rw; row = max(row, rh)
 assert y + row <= TH, 'sheet too small'
@@ -236,10 +283,14 @@ geo = {'format_version': '1.10.0', 'geometry.btavillagers.bearer': {'texturewidt
 if __name__ == '__main__':
     os.makedirs(os.path.join(RES, 'textures/entity/bearer'), exist_ok=True)
     json.dump(geo, open(os.path.join(RES, 'models/entity/bearer.geo.json'), 'w'), indent=1)
-    for i, H in enumerate(HEADS):                                # the same body, each head
-        sh = sheet.copy()
-        (fu, fv), (nu, nv) = FACE_UV, NOSE_UV
-        sh[fv:fv + 18, fu:fu + 32] = H[0:18, 0:32]; sh[nv:nv + 6, nu:nu + 8] = H[0:6, 24:32]
-        Image.fromarray(sh).save(os.path.join(RES, 'textures/entity/bearer/%d.png' % i))
+    import glob
+    for f in glob.glob(os.path.join(RES, 'textures/entity/bearer/*.png')): os.remove(f)
+    for i, H in enumerate(HEADS):                                # the same body: each head, with each thing on its stake
+        for j, Tr in enumerate(TROPHIES):
+            sh = sheet.copy()
+            (fu, fv), (nu, nv), (tu, tv), (su, sv) = FACE_UV, NOSE_UV, TROPHY_UV, TNOSE_UV
+            sh[fv:fv + 18, fu:fu + 32] = H[0:18, 0:32]; sh[nv:nv + 6, nu:nu + 8] = H[0:6, 24:32]
+            sh[tv:tv + 18, tu:tu + 32] = Tr[0:18, 0:32]; sh[sv:sv + 6, su:su + 8] = Tr[0:6, 24:32]
+            Image.fromarray(sh).save(os.path.join(RES, 'textures/entity/bearer/%d_%d.png' % (i, j)))
     Image.fromarray(ct.egg((172, 120, 108), (70, 44, 28), 9)).save(os.path.join(RES, 'textures/item/egg_bearer.png'))
     print('hand at', HAND.round(2), 'seat at', SEAT.round(2), 'rider feet', RIDER_FEET.round(3), 'stake', round(lo, 2), round(hi, 2), 'reins', [(n, round(L, 2), round(r, 1)) for n, _, L, r in REINS])
