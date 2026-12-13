@@ -35,6 +35,19 @@ EVENTS = {   # the Bearer's sound events -> which pieces
 }
 RIDER_LOST = 23            # the longest roar, laid over the synthesised chain falling slack
 
+def check_ogg(path):
+    """refuse anything the game can't play: exactly one logical Ogg stream, and it must be Vorbis"""
+    data = open(path, 'rb').read(); serials = set(); i = 0; first = None
+    while True:
+        i = data.find(b'OggS', i)
+        if i < 0: break
+        serial = int.from_bytes(data[i + 14:i + 18], 'little'); serials.add(serial)
+        if first is None:
+            nseg = data[i + 26]; first = data[i + 27 + nseg:i + 27 + nseg + 7]
+        i += 4
+    if len(serials) != 1 or first != b'\x01vorbis':
+        raise SystemExit('%s: %d streams, first packet %r - the game cannot play this' % (path, len(serials), first))
+
 def main(src, assets):
     out = os.path.join(assets, 'sounds', 'entity', 'bearer', 'spliced')
     os.makedirs(out, exist_ok=True)
@@ -42,14 +55,17 @@ def main(src, assets):
         nxt = PIECES[i + 1][0] if i + 1 < len(PIECES) else b + 1.0
         a0 = max(0.0, a - 0.04); b0 = min(nxt - 0.02, b + 0.18)          # keep the breath in and the tail out
         d = b0 - a0
-        subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-ss', '%.3f' % a0, '-t', '%.3f' % d, '-i', src, '-ac', '1', '-ar', '44100',
+        # -map 0:a:0 / -vn: audio only - an mp3's cover art would otherwise ride along as a video stream, and the
+        # game's Ogg decoder only understands a file holding a single Vorbis stream (it crashes on anything else)
+        subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-ss', '%.3f' % a0, '-t', '%.3f' % d, '-i', src, '-map', '0:a:0', '-vn', '-ac', '1', '-ar', '44100',
                         '-af', 'afade=t=in:d=0.02,afade=t=out:st=%.3f:d=0.12' % max(0.0, d - 0.12),
                         '-c:a', 'libvorbis', '-q:a', '5', os.path.join(out, 'p%02d.ogg' % i)], check=True)
     # the rider-lost howl: the chain going slack, then the roar
     chain = os.path.join(assets, 'sounds', 'entity', 'bearer', 'rider_lost.ogg')
     subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-i', chain, '-i', os.path.join(out, 'p%02d.ogg' % RIDER_LOST),
                     '-filter_complex', '[0:a]atrim=0:0.6,afade=t=out:st=0.45:d=0.15,aresample=44100[c];[1:a]adelay=350[r];[c][r]amix=inputs=2:duration=longest:normalize=0',
-                    '-ac', '1', '-c:a', 'libvorbis', '-q:a', '5', os.path.join(out, 'rider_lost.ogg')], check=True)
+                    '-vn', '-ac', '1', '-c:a', 'libvorbis', '-q:a', '5', os.path.join(out, 'rider_lost.ogg')], check=True)
+    for f in os.listdir(out): check_ogg(os.path.join(out, f))
     sj = os.path.join(assets, 'sounds', 'sounds.json')
     d = json.load(open(sj))
     for ev, idx in EVENTS.items():
