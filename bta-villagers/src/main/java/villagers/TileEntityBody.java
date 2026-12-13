@@ -10,19 +10,35 @@ import net.minecraft.core.block.entity.TileEntity;
  */
 public class TileEntityBody extends TileEntity {
 	public int sort, look;
+	/** Whether this came from an actual body (a carcass placed from the inventory knows no one: it keeps the plain carcass look). */
+	public boolean known;
 
 	public TileEntityBody() {}
-	public TileEntityBody(int sort, int look) { this.sort = sort; this.look = look; }
+	public TileEntityBody(int sort, int look) { this.sort = sort; this.look = look; this.known = true; }
+
+	/** The skin it is drawn in (models/block/flay/carcass_body_<key>_*), or null for the plain carcass. */
+	public String skinKey() {
+		if (!known) return null;
+		switch (sort) {
+			case 0: return "v" + Math.floorMod(look, 5);
+			case 1: return "c" + Math.min(2, Math.max(0, look));
+			case 2: return "bp";
+			case 4: return "d" + Math.min(4, look & 7) + ((look & 8) != 0 ? "m" : "b");
+			default: return null;
+		}
+	}
 
 	@Override
 	public void readAdditionalData(CompoundTag tag) {
 		sort = tag.getInteger("BodySort");
 		look = tag.getInteger("BodyLook");
+		known = tag.getBoolean("BodyKnown");
 	}
 
 	@Override
 	public void writeAdditionalData(CompoundTag tag) {
 		tag.putInt("BodySort", sort);
 		tag.putInt("BodyLook", look);
+		tag.putBoolean("BodyKnown", known);
 	}
 }

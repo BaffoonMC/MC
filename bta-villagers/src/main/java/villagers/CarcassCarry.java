@@ -31,6 +31,8 @@ public final class CarcassCarry {
 	/** A carcass shown as carried, so the drawing code can tell it apart from a real carried block. */
 	public static final class Carried extends CarriedBlock {
 		Carried(Entity holder, Block<?> block, int data) { super(holder, block, data, null); }
+		/** With the body's record, so it is drawn in its own skin (BlockModelCarcass reads it). */
+		Carried(Entity holder, Block<?> block, int data, net.minecraft.core.block.entity.TileEntity te) { super(holder, block, data, te); }
 	}
 
 	/** Set by whichever renderer asked last: the first-person hand, or a player in the world. */
@@ -44,7 +46,7 @@ public final class CarcassCarry {
 		ICarriable shown = real;
 		if (real instanceof CarriedBlock && Flaying.kindOf(((CarriedBlock) real).block()) >= 0) {
 			CarriedBlock c = (CarriedBlock) real;                  // carried for real: shown laid across, whichever way it lay
-			shown = new Carried(mob, c.block(), ACROSS | (c.metadata() & ~3));
+			shown = new Carried(mob, c.block(), ACROSS | (c.metadata() & ~3), c.entity() instanceof TileEntityBody ? c.entity() : null);
 		} else if (real == null && mob instanceof Player) {
 			ItemStack s = ((Player) mob).getHeldItem();
 			if (s != null && s.getItem() instanceof ItemCarcass) {
