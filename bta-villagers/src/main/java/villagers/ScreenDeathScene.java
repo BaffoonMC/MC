@@ -70,8 +70,8 @@ public class ScreenDeathScene extends Screen {
 		if (panel < 0) {
 			playing = true;
 			hushWorld();
-			play("btavillagers:village_sting", 1.0F, 0.8F, null);
-			play("btavillagers:death_drone", 1.0F, 1.0F, DRONE);
+			play("btavillagers:village_sting", 0.85F, 0.8F, null);
+			play("btavillagers:death_drone", 0.75F, 1.0F, DRONE);
 			sceneStart = System.nanoTime();
 			next();
 		}
@@ -127,12 +127,19 @@ public class ScreenDeathScene extends Screen {
 		} catch (Throwable ignored) {}
 	}
 
-	/** The scene's own sounds go out with the world's sounds (so they sit level with the game), let through by ownSound. */
+	/**
+	 * The scene's own sounds, let through the hush by ownSound. They are played right where you are, as world sounds:
+	 * the engine plays sounds that have no place at a quarter of their volume, so these would be lost under the game.
+	 */
 	private void play(String sound, float vol, float pitch, String id) {
 		ownSound = true;
 		try {
-			if (id != null) mc.sndManager.playSoundWithID(sound, SoundCategory.WORLD_SOUNDS, vol, pitch, id);
-			else mc.sndManager.playSound(sound, SoundCategory.WORLD_SOUNDS, vol, pitch);
+			Player p = mc.thePlayer;
+			if (p == null) {
+				if (id != null) mc.sndManager.playSoundWithID(sound, SoundCategory.WORLD_SOUNDS, vol, pitch, id);
+				else mc.sndManager.playSound(sound, SoundCategory.WORLD_SOUNDS, vol, pitch);
+			} else if (id != null) mc.sndManager.playSoundWithIdAtPos(sound, SoundCategory.WORLD_SOUNDS, (float) p.x, (float) p.y, (float) p.z, vol, pitch, id);
+			else mc.sndManager.playSoundAt(sound, SoundCategory.WORLD_SOUNDS, (float) p.x, (float) p.y, (float) p.z, vol, pitch);
 		} finally { ownSound = false; }
 	}
 
@@ -198,7 +205,7 @@ public class ScreenDeathScene extends Screen {
 		}
 		while (typed >= quillAt + 5) {
 			quillAt += 5;
-			play("btavillagers:death_quill", 0.45F, 0.9F + (float) Math.random() * 0.2F, null);
+			play("btavillagers:death_quill", 0.3F, 0.9F + (float) Math.random() * 0.2F, null);
 		}
 		int k = 0;
 		for (Object[] c : CUES) {
@@ -230,6 +237,10 @@ public class ScreenDeathScene extends Screen {
 		drawTexturedModalRect(0, 0, 0, 0, PW, PH, 1.0 / 1024.0, 1.0 / 512.0);
 		drawYou(DeathScenes.SCENES[scene] + "_" + (panel + 1));
 		GLRenderer.popFrame();
+		drawRect(0, 0, width, py, 0xFF000000);                               // whatever of you falls outside the frame stays out of sight
+		drawRect(0, py + ph, width, height, 0xFF000000);
+		drawRect(0, py, px, py + ph, 0xFF000000);
+		drawRect(px + pw, py, width, py + ph, 0xFF000000);
 		// fading up out of black, and away again - or, at the end, dimming where it is
 		float vis = ending ? 1.0F - 0.72F * ease(clamp01(te / 2.2F)) : Math.min(clamp01(t / FADE_IN), panel == panels() - 1 ? 1.0F : clamp01((dur - t) / FADE_OUT));
 		if (ending && panel < panels() - 1) vis = Math.min(vis, clamp01(1.0F - te / 0.6F) * 0.6F + 0.28F);
@@ -257,7 +268,7 @@ public class ScreenDeathScene extends Screen {
 
 	/** Over the dimmed last picture: "You were taken.", a line under it, then the buttons. */
 	private void endScreen(float te, int py, int ph) {
-		volumeOf(DRONE, Math.max(0.25F, 1.0F - te / 4.0F));
+		volumeOf(DRONE, 0.75F * Math.max(0.3F, 1.0F - te / 4.0F));
 		float ta = clamp01((te - 0.9F) / 1.4F);
 		if (ta > 0.02F) {
 			GLRenderer.pushFrame();
