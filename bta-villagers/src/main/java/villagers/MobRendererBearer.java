@@ -10,7 +10,7 @@ import org.useless.dragonfly.models.entity.StaticEntityModel;
 /**
  * The Bearer's walk is slow, heavy and hunched (see BearerGait); its right arm holds the stake before it, its left hangs.
  * Winding up, the stake comes up over its head; then it comes down hard. Lunging, it levels the stake like a
- * spear, draws back and drives forward behind it. Berserk, both arms thrash.
+ * spear, draws back and drives forward behind it. Riderless (berserk) it moves the same, only faster.
  */
 @Environment(EnvType.CLIENT)
 public class MobRendererBearer extends MobRendererBiped<MobBearer> {
@@ -106,10 +106,6 @@ public class MobRendererBearer extends MobRendererBiped<MobBearer> {
 		if (la != null) {
 			la.rotX = REST_L + g.armL;
 			la.rotY = 0; la.rotZ = g.armLRoll;
-		}
-		if (mob.berserkLook()) {                                                               // no one holding the chain
-			if (ra != null) ra.rotZ = MathHelper.sin(t * 0.45F) * 0.35F;
-			if (la != null) { la.rotX = REST_L - 0.8F + MathHelper.sin(t * 0.5F + 1.3F) * 0.6F; la.rotZ = -0.3F; }
 		}
 		if (mob.charging() && la != null) la.rotX = REST_L + 0.6F;                           // leaning into the run
 		return model;
