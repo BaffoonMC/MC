@@ -100,6 +100,7 @@ public class MobBearer extends MobMonster {
 			((Mob) p).yBodyRot = this.yBodyRot;                           // he sits facing where it walks
 			((Mob) p).yBodyRotO = this.yBodyRotO;
 		}
+		if (p instanceof MobBearerRider) ((MobBearerRider) p).followBody(this.yBodyRot);
 	}
 
 	@Override

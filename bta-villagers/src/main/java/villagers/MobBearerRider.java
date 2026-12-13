@@ -23,6 +23,9 @@ public class MobBearerRider extends MobCultist {
 	}
 
 	public boolean wantsMount() { return mounted; }
+	private float headYaw, headPitch;
+	private boolean lookKnown;
+
 	public boolean riding() { return this.vehicle instanceof MobBearer; }
 	private MobBearer mount() { return this.vehicle instanceof MobBearer ? (MobBearer) this.vehicle : null; }
 
@@ -60,7 +63,6 @@ public class MobBearerRider extends MobCultist {
 			if (b != null) {
 				if (b.getTarget() != null && b.getTarget() != this) this.setTarget(b.getTarget());
 				Entity t = this.getTarget();
-				if (t != null) this.lookAt(t, 30.0F, 30.0F);
 				if (--whipCd <= 0 && t != null && t.isAlive()) {
 					float d = b.distanceTo(t);
 					if (d > 6.0F && d < 20.0F && b.canEntityBeSeen(t)) {
@@ -72,7 +74,45 @@ public class MobBearerRider extends MobCultist {
 		}
 		super.tick();
 		MobBearer b = mount();
-		if (b != null) b.seat(this);                                   // pinned to the saddle, frame-exact
+		if (b != null) {
+			b.seat(this);                                              // pinned to the saddle, frame-exact
+			look(b);
+		}
+	}
+
+	/**
+	 * In the saddle his head is his own only within reason: it turns smoothly toward whatever the Bearer is
+	 * after, never more than a shoulder's turn from where they are heading, and otherwise faces the road. This
+	 * overrides every snap and idle glance the ordinary mob logic gave his head this tick, which fought the body
+	 * being pinned to the Bearer's and made the head twitch.
+	 */
+	private void look(MobBearer b) {
+		float body = b.yBodyRot, wantYaw = 0.0F, wantPitch = 0.0F;
+		Entity t = this.getTarget();
+		if (t != null) {
+			double dx = t.x - this.x, dz = t.z - this.z, dy = t.y + t.bbHeight * 0.85 - (this.y + 1.45);
+			wantYaw = wrap((float) Math.toDegrees(Math.atan2(dz, dx)) - 90.0F - body);
+			wantPitch = (float) -Math.toDegrees(Math.atan2(dy, Math.sqrt(dx * dx + dz * dz)));
+		}
+		wantYaw = Math.max(-55.0F, Math.min(55.0F, wantYaw));
+		wantPitch = Math.max(-30.0F, Math.min(35.0F, wantPitch));
+		headYaw += Math.max(-6.0F, Math.min(6.0F, wantYaw - headYaw));
+		headPitch += Math.max(-4.0F, Math.min(4.0F, wantPitch - headPitch));
+		this.yRot = body + headYaw;
+		this.xRot = headPitch;
+		if (!lookKnown) { this.yRotO = this.yRot; this.xRotO = this.xRot; lookKnown = true; }
+	}
+
+	/** Keeps his head where it was turned, relative to a body that has just been turned under him. */
+	public void followBody(float body) {
+		if (lookKnown) this.yRot = body + headYaw;
+	}
+
+	private static float wrap(float a) {
+		a %= 360.0F;
+		if (a >= 180.0F) a -= 360.0F;
+		if (a < -180.0F) a += 360.0F;
+		return a;
 	}
 
 	/** In the saddle he only steers; on foot (after being thrown) he goes for the nearest player. */

@@ -18,8 +18,16 @@ public final class BearerGait {
 	public static final double LEAN = Math.toRadians(24.0);           // the torso's built-in forward lean
 	private static final double LEG = 20.0;                            // hip pivot to sole
 	private static final double PIVOT_Y = 28.0, SEAT_Y = 55.0 - PIVOT_Y, SEAT_Z = 4.5;   // the seat point, before the lean
-	public static final double REST_SEAT_Y = 54.5, REST_SEAT_Z = -6.871;             // ...and after it, standing still
-	private static final double RIDER_HIPS = 12.0 * 0.9375;           // the rider's feet are this far below the seat
+	private static final double RS = 0.9375, RIDER_HIPS = 12.0 * RS;  // the rider's scale; his feet are this far below the seat
+	private static final double RIDER_ARM = Math.toRadians(55.0);     // his arms, forward, holding the reins
+	private static final double COLLAR_Y = 45.5, COLLAR_Z = -13.2;     // where the reins are made fast, before the lean
+	public static final double REST_SEAT_Y, REST_SEAT_Z, HAND_Y, HAND_Z;
+	static {
+		double[] seat = torsoPoint(0.0, 55.0, SEAT_Z, 0, 0, 0, 0);
+		REST_SEAT_Y = seat[1]; REST_SEAT_Z = seat[2];
+		HAND_Y = REST_SEAT_Y - RIDER_HIPS + (22.0 - 11.0 * Math.cos(RIDER_ARM)) * RS;
+		HAND_Z = REST_SEAT_Z - 11.0 * Math.sin(RIDER_ARM) * RS;
+	}
 
 	public float legR, legL, waistY;
 	public float hipRoll, hipYaw;
@@ -68,7 +76,44 @@ public final class BearerGait {
 	/** ...and in front of its centre, in blocks. */
 	public double riderForward() { return -seatZ / 16.0; }
 
-	/** The reins hang from the waist; their hand end must follow the rider: this is how far he has moved. */
-	public float reinsY() { return (float) (seatY - REST_SEAT_Y - waistY); }
-	public float reinsZ() { return (float) (seatZ - REST_SEAT_Z); }
+	/**
+	 * A point on the torso (in its own, unleaned coordinates) as it is now, in the waist's space - the same
+	 * matrix Dragonfly builds: about the pivot, X (the lean plus pitch) first, then Y, then Z, then the shift.
+	 */
+	static double[] torsoPoint(double x, double y, double z, double pitch, double yaw, double roll, double shiftY) {
+		y -= PIVOT_Y;
+		double a = -(LEAN + pitch), ca = Math.cos(a), sa = Math.sin(a);
+		double y1 = ca * y - sa * z, z1 = sa * y + ca * z;
+		double cb = Math.cos(yaw), sb = Math.sin(yaw);
+		double x2 = cb * x + sb * z1, z2 = -sb * x + cb * z1;
+		double g = -roll, cg = Math.cos(g), sg = Math.sin(g);
+		double x3 = cg * x2 - sg * y1, y3 = sg * x2 + cg * y1;
+		return new double[]{x3, y3 + PIVOT_Y + shiftY, z2};
+	}
+
+	/**
+	 * One rein, run taut from the rider's fist (wherever the saddle has carried him) to the collar (wherever the
+	 * heaving back has carried it). side -1 is reinR, +1 reinL. out: rotX, rotY, scaleZ, posX, posY, posZ, to set
+	 * on the rein's bone. Its cube lies along -z from its pivot (the fist at rest); the scale stretches it, and the
+	 * shift both moves it with the fist and undoes Dragonfly scaling about the origin rather than the pivot.
+	 */
+	public void rein(int side, double[] out) {
+		double hx = 6.0 * side * RS;
+		double[] c0 = torsoPoint(hx, COLLAR_Y, COLLAR_Z, 0, 0, 0, 0);
+		double dy0 = c0[1] - HAND_Y, dz0 = c0[2] - HAND_Z;
+		double len0 = Math.sqrt(dy0 * dy0 + dz0 * dz0), phi0 = Math.atan2(dy0, -dz0);
+		double my = seatY - REST_SEAT_Y - waistY, mz = seatZ - REST_SEAT_Z;          // how far his fist has moved
+		double hy = HAND_Y + my, hz = HAND_Z + mz;
+		double[] c = torsoPoint(hx, COLLAR_Y, COLLAR_Z, torsoPitch, torsoYaw, torsoRoll, torsoY);
+		double dx = c[0] - hx, dy = c[1] - hy, dz = c[2] - hz;
+		double len = Math.sqrt(dx * dx + dy * dy + dz * dz);
+		dx /= len; dy /= len; dz /= len;
+		double k = len / len0;
+		out[0] = phi0 - Math.atan2(dy, Math.sqrt(dx * dx + dz * dz));
+		out[1] = Math.atan2(-dx, -dz);
+		out[2] = k;
+		out[3] = (k - 1.0) * HAND_Z * dx;
+		out[4] = my + (k - 1.0) * HAND_Z * dy;
+		out[5] = mz + (k - 1.0) * HAND_Z * dz;
+	}
 }

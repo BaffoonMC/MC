@@ -15,6 +15,7 @@ import org.useless.dragonfly.models.entity.StaticEntityModel;
 public class MobRendererBearer extends MobRendererBiped<MobBearer> {
 	private static final float REST_R = (float) Math.toRadians(-48.0), REST_L = (float) Math.toRadians(-30.0);
 	private static final BearerGait GAIT = new BearerGait();
+	private static final double[] REIN = new double[6];
 	private static final java.util.Map<Integer, long[]> SINCE = new java.util.WeakHashMap<>();
 
 	public MobRendererBearer() {
@@ -57,9 +58,13 @@ public class MobRendererBearer extends MobRendererBiped<MobBearer> {
 		if (torso != null) { torso.posY = g.torsoY; torso.rotX = g.torsoPitch; torso.rotY = g.torsoYaw; torso.rotZ = g.torsoRoll; }
 		if (head != null) { head.rotX += g.headPitch; head.rotY += g.headYaw; head.rotZ = g.headRoll; }   // on top of where it looks
 		if (stake != null) { stake.rotX = g.stake; stake.rotY = 0; stake.rotZ = 0; }
-		for (String r : new String[]{"reinL", "reinR"}) {
-			BoneTransform rt = model.getTransform(r);
-			if (rt != null) { rt.posY = g.reinsY(); rt.posZ = g.reinsZ(); }
+		for (int side = -1; side <= 1; side += 2) {                         // each rein taut from his fist to the collar
+			BoneTransform rt = model.getTransform(side < 0 ? "reinR" : "reinL");
+			if (rt == null) continue;
+			g.rein(side, REIN);
+			rt.rotX = REIN[0]; rt.rotY = REIN[1]; rt.rotZ = 0;
+			rt.scaleZ = REIN[2];
+			rt.posX = REIN[3]; rt.posY = REIN[4]; rt.posZ = REIN[5];
 		}
 		// how long the slam has been winding up, and how long since it came down
 		long[] st = SINCE.computeIfAbsent(mob.id, k -> new long[]{0, 0, 0});
