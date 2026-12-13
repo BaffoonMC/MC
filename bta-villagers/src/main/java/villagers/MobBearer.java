@@ -35,6 +35,8 @@ public class MobBearer extends MobMonster {
 	private static final int SLAM_WIND = 14;
 
 	private boolean riderMade, hasRider, berserk;
+	/** Which head it was made with (0 patchwork of two men, 1 stitched villager, 2 nailed sack, 3 executioner's hood). */
+	private int head;
 	private int riderMissing, slam, charge;
 	// the spear lunge: it levels the stake at you, draws back, then drives itself forward behind it
 	private static final int LUNGE_WIND = 16, LUNGE_THRUST = 8, LUNGE_RECOVER = 18;
@@ -49,6 +51,7 @@ public class MobBearer extends MobMonster {
 		this.footSize = 1.0F;                                             // it steps over a block like it isn't there
 		this.muteStepSounds = true;                                       // its own steps, on its own footfalls (see tick)
 		this.moveSpeed = 0.55F;
+		this.head = this.random.nextInt(4);                              // each one sewn together differently
 		this.attackStrength = 9;
 		this.setHealthRaw(this.getMaxHealth());
 	}
@@ -78,6 +81,7 @@ public class MobBearer extends MobMonster {
 	public boolean lungeAiming() { return (this.getSkinVariant() & 8) != 0; }
 	public boolean lungeThrusting() { return (this.getSkinVariant() & 16) != 0; }
 	public boolean lungeRecovering() { return (this.getSkinVariant() & 32) != 0; }
+	public int headVariant() { return (this.getSkinVariant() >> 6) & 3; }
 
 	// ---- the rider ----
 
@@ -206,7 +210,7 @@ public class MobBearer extends MobMonster {
 		int lw = lunge > 0 && lunge <= LUNGE_WIND ? 8 : 0;
 		int lt = lunge > LUNGE_WIND && lunge <= LUNGE_WIND + LUNGE_THRUST ? 16 : 0;
 		int lr = lunge > LUNGE_WIND + LUNGE_THRUST ? 32 : 0;
-		int v = (slam > 0 ? 1 : 0) | (berserk ? 2 : 0) | (charge > 0 ? 4 : 0) | lw | lt | lr;
+		int v = (slam > 0 ? 1 : 0) | (berserk ? 2 : 0) | (charge > 0 ? 4 : 0) | lw | lt | lr | (head & 3) << 6;
 		if (this.getSkinVariant() != v) this.setSkinVariant(v);
 	}
 
@@ -355,6 +359,7 @@ public class MobBearer extends MobMonster {
 		tag.putBoolean("RiderMade", riderMade);
 		tag.putBoolean("HasRider", hasRider);
 		tag.putBoolean("Berserk", berserk);
+		tag.putInt("Head", head);
 	}
 
 	@Override
@@ -363,5 +368,6 @@ public class MobBearer extends MobMonster {
 		riderMade = tag.getBoolean("RiderMade");
 		hasRider = tag.getBoolean("HasRider");
 		berserk = tag.getBoolean("Berserk");
+		if (tag.containsKey("Head")) head = tag.getInteger("Head") & 3;   // older Bearers keep the head they are given now
 	}
 }

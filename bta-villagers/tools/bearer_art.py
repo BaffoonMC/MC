@@ -103,6 +103,47 @@ def scalp(T):
     return T
 FACE = patchwork(); TROPHY = corpse(scalp(dead(villager(2), 'hollow')))
 
+# ---------- the other heads a Bearer may be made with (one is picked for each Bearer: textures 0-3) ----------
+BLOODC = [(120, 14, 18), (96, 10, 14), (140, 20, 24)]
+def vline(x, y0, y1): return [(x, y) for y in range(y0, y1)]
+def hline(y, x0, x1): return [(x, y) for x in range(x0, x1)]
+def drip(T, x, y, n):
+    for k in range(n):
+        if y + k < 18: T[y + k, x, :3] = BLOODC[(k + x) % 3]
+def stitched():
+    """one man's face, cut and sewn back on crooked"""
+    T = corpse(dead(villager(0), 'glazed'))
+    seam(T, [(14, 9), (14, 10), (13, 11), (13, 12), (12, 13), (12, 14), (11, 15), (11, 16), (10, 17)])
+    for x, y in hline(10, 8, 12): T[y, x, :3] = THREAD
+    seam(T, vline(4, 9, 18)); seam(T, vline(20, 10, 18))
+    return T
+WEAVE = proc([(150, 122, 82), (136, 108, 70), (160, 132, 90), (124, 98, 62)], seed=9, rule=lambda x, y, c: (112, 88, 56) if (x + y) % 3 == 0 else None)
+def nailed_sack():
+    """a sack hood nailed through into the skull, one eye hole cut"""
+    T = villager(2)
+    for y in range(18):
+        for x in range(32): T[y, x] = WEAVE[y % 32, x % 32]
+    for y in range(6):
+        for x in range(24, 32): T[y, x] = WEAVE[y, x - 24]
+    for (x, y) in ((9, 9), (14, 9), (8, 13), (15, 13), (11, 8), (2, 10), (6, 15), (18, 10), (22, 15), (26, 10), (30, 15)):
+        T[y, x, :3] = (80, 82, 90); drip(T, x, y + 1, 3)
+    T[11, 13, :3] = (18, 10, 10); T[11, 14, :3] = (18, 10, 10)
+    seam(T, hline(16, 9, 15))
+    return T
+HOOD = proc([(40, 30, 26), (34, 26, 22), (48, 36, 30)], seed=11)
+def executioner():
+    """a black leather hood, the eye holes laced round"""
+    T = villager(1)
+    for y in range(18):
+        for x in range(32): T[y, x] = HOOD[y % 32, x % 32]
+    for y in range(6):
+        for x in range(24, 32): T[y, x] = HOOD[y, x - 24]
+    for x0 in (9, 13):
+        T[11:13, x0:x0 + 2, :3] = (14, 10, 10)
+        T[10, x0 - 1:x0 + 3, :3] = (150, 140, 120); T[13, x0 - 1:x0 + 3, :3] = (150, 140, 120)
+    return T
+HEADS = [FACE, stitched(), nailed_sack(), executioner()]     # 0 patchwork of two men, 1 stitched, 2 nailed sack, 3 executioner
+
 # ---------- the model ----------
 CUBES = []   # (bone, origin, size, paint, inflate)
 def cube(b, o, s, paint, inflate=0.0): CUBES.append((b, [float(v) for v in o], [float(v) for v in s], paint, inflate))
@@ -180,9 +221,9 @@ for i, (b, o, s, paint, inf) in enumerate(CUBES):
         for yy in range(v + d, v + d + 12):                                    # blood down from the tip
             for xx in range(u, u + rw):
                 if r.random() < 0.9 - 0.6 * (yy - v - d) / 12: sheet[yy, xx, :3] = r.choice([(130, 10, 16), (104, 6, 12), (150, 20, 24)])
-    elif paint == 'face': sheet[v:v + 18, u:u + 32] = FACE[0:18, 0:32]
+    elif paint == 'face': sheet[v:v + 18, u:u + 32] = FACE[0:18, 0:32]; FACE_UV = (u, v)
     elif paint == 'trophy': sheet[v:v + 18, u:u + 32] = TROPHY[0:18, 0:32]
-    elif paint == 'facenose': sheet[v:v + 6, u:u + 8] = FACE[0:6, 24:32]
+    elif paint == 'facenose': sheet[v:v + 6, u:u + 8] = FACE[0:6, 24:32]; NOSE_UV = (u, v)
     elif paint == 'trophynose': sheet[v:v + 6, u:u + 8] = TROPHY[0:6, 24:32]
     CUBES[i] = (b, o, s, (u, v), inf)
     x += rw; row = max(row, rh)
@@ -195,6 +236,10 @@ geo = {'format_version': '1.10.0', 'geometry.btavillagers.bearer': {'texturewidt
 if __name__ == '__main__':
     os.makedirs(os.path.join(RES, 'textures/entity/bearer'), exist_ok=True)
     json.dump(geo, open(os.path.join(RES, 'models/entity/bearer.geo.json'), 'w'), indent=1)
-    Image.fromarray(sheet).save(os.path.join(RES, 'textures/entity/bearer/0.png'))
+    for i, H in enumerate(HEADS):                                # the same body, each head
+        sh = sheet.copy()
+        (fu, fv), (nu, nv) = FACE_UV, NOSE_UV
+        sh[fv:fv + 18, fu:fu + 32] = H[0:18, 0:32]; sh[nv:nv + 6, nu:nu + 8] = H[0:6, 24:32]
+        Image.fromarray(sh).save(os.path.join(RES, 'textures/entity/bearer/%d.png' % i))
     Image.fromarray(ct.egg((172, 120, 108), (70, 44, 28), 9)).save(os.path.join(RES, 'textures/item/egg_bearer.png'))
     print('hand at', HAND.round(2), 'seat at', SEAT.round(2), 'rider feet', RIDER_FEET.round(3), 'stake', round(lo, 2), round(hi, 2), 'reins', [(n, round(L, 2), round(r, 1)) for n, _, L, r in REINS])

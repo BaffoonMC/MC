@@ -32,7 +32,7 @@ public class MobRendererBearer extends MobRendererBiped<MobBearer> {
 
 	@Override
 	public void loadEntityTexture(MobBearer mob) {
-		this.renderDispatcher.textureManager.loadTexture("/assets/btavillagers/textures/entity/bearer/0.png").bind();
+		this.renderDispatcher.textureManager.loadTexture("/assets/btavillagers/textures/entity/bearer/" + mob.headVariant() + ".png").bind();
 	}
 
 	private static void show(StaticEntityModel model, String bone, boolean visible) {
