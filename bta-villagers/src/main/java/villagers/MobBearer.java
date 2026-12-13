@@ -119,6 +119,21 @@ public class MobBearer extends MobMonster {
 	@Override public boolean isPushable() { return true; }
 	@Override public void push(Entity other) { if (other != this.passenger) super.push(other); }
 
+	/** Hits make it stagger, never fly: a fraction of the usual shove, and no hop off the ground. */
+	@Override
+	public void knockBack(Entity attacker, int damage, double dx, double dz) {
+		double d = Math.sqrt(dx * dx + dz * dz);
+		if (d < 1.0E-4) return;
+		this.xd -= dx / d * 0.05;
+		this.zd -= dz / d * 0.05;
+	}
+
+	/** Bodies bumping into it barely move it - it is the one doing the shoving. */
+	@Override
+	public void push(double x, double y, double z) {
+		super.push(x * 0.1, y * 0.1, z * 0.1);
+	}
+
 	@Override public double getRideHeight() { return SEAT_UP; }
 
 	/** Its rider is dead: nothing holds the chain now. */
