@@ -30,8 +30,9 @@ public class MobRendererBearerRider extends MobRendererCultist {
 		show(model, "leftArm", true);
 		BoneTransform ra = model.getTransform("rightArm"), la = model.getTransform("leftArm");
 		BoneTransform rl = model.getTransform("rightLeg"), ll = model.getTransform("leftLeg");
-		if (ra != null) { ra.rotX = ARM; ra.rotY = -ARM_IN; ra.rotZ = 0; }
-		if (la != null) { la.rotX = ARM; la.rotY = ARM_IN; la.rotZ = 0; }
+		MobBearer b = (MobBearer) mob.vehicle;                            // his fists go where the reins are drawn (see MobBearer.riderArm)
+		if (ra != null) { ra.rotX = -Math.toRadians(b.riderArm(-1, partialTick)); ra.rotY = -ARM_IN; ra.rotZ = 0; }
+		if (la != null) { la.rotX = -Math.toRadians(b.riderArm(1, partialTick)); la.rotY = ARM_IN; la.rotZ = 0; }
 		// legs reaching forward along the seat, drooping a little, boots side by side; turned out about the
 		// vertical (+rotY swings the right foot to his right), as the game's own riding pose does
 		if (rl != null) { rl.rotX = LEG; rl.rotY = SPREAD; rl.rotZ = 0; }

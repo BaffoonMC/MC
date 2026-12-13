@@ -101,14 +101,30 @@ public final class BearerGait {
 	 * on the rein's bone. Its cube lies along -z from its pivot (the fist at rest); the scale stretches it, and the
 	 * shift both moves it with the fist and undoes Dragonfly scaling about the origin rather than the pivot.
 	 */
-	public void rein(int side, double[] out) {
-		double hx = side * HAND_X;
-		double[] c0 = torsoPoint(hx, COLLAR_Y, COLLAR_Z, 0, 0, 0, 0);
+	public void rein(int side, double[] out) { rein(side, Math.toDegrees(RIDER_ARM), out); }
+
+	/** ...with his arm on that side held armDeg forward (55 at rest; less as he draws it back, more as he raises it). */
+	public void rein(int side, double armDeg, double[] out) {
+		double a = Math.toRadians(armDeg);
+		double fy = 11.0 * (Math.cos(RIDER_ARM) - Math.cos(a)) * RS, fz = 11.0 * (Math.sin(RIDER_ARM) - Math.sin(a)) * RS;
+		double my = seatY - REST_SEAT_Y - waistY, mz = seatZ - REST_SEAT_Z;          // how far the saddle has carried his fist
+		reinFrom(side, side * HAND_X, HAND_Y + my + fy, HAND_Z + mz + fz, out);
+	}
+
+	/** One rein with no one holding it: hanging from the collar, swinging. */
+	public void slackRein(int side, float ticks, double[] out) {
+		double[] c = torsoPoint(side * HAND_X, COLLAR_Y, COLLAR_Z, torsoPitch, torsoYaw, torsoRoll, torsoY);
+		double sw = Math.sin(ticks * 0.13 + side) * 1.6 + torsoPitch * 6.0;
+		reinFrom(side, c[0] + side * 0.6, c[1] - 14.0, c[2] - 2.0 + sw, out);
+	}
+
+	/** The rein run from (hx, hy, hz) - its end - to its collar. */
+	private void reinFrom(int side, double hx, double hy, double hz, double[] out) {
+		double rx = side * HAND_X;
+		double[] c0 = torsoPoint(rx, COLLAR_Y, COLLAR_Z, 0, 0, 0, 0);
 		double dy0 = c0[1] - HAND_Y, dz0 = c0[2] - HAND_Z;
 		double len0 = Math.sqrt(dy0 * dy0 + dz0 * dz0), phi0 = Math.atan2(dy0, -dz0);
-		double my = seatY - REST_SEAT_Y - waistY, mz = seatZ - REST_SEAT_Z;          // how far his fist has moved
-		double hy = HAND_Y + my, hz = HAND_Z + mz;
-		double[] c = torsoPoint(hx, COLLAR_Y, COLLAR_Z, torsoPitch, torsoYaw, torsoRoll, torsoY);
+		double[] c = torsoPoint(rx, COLLAR_Y, COLLAR_Z, torsoPitch, torsoYaw, torsoRoll, torsoY);
 		double dx = c[0] - hx, dy = c[1] - hy, dz = c[2] - hz;
 		double len = Math.sqrt(dx * dx + dy * dy + dz * dz);
 		dx /= len; dy /= len; dz /= len;
@@ -116,8 +132,8 @@ public final class BearerGait {
 		out[0] = phi0 - Math.atan2(dy, Math.sqrt(dx * dx + dz * dz));
 		out[1] = Math.atan2(-dx, -dz);
 		out[2] = k;
-		out[3] = (k - 1.0) * HAND_Z * dx;
-		out[4] = my + (k - 1.0) * HAND_Z * dy;
-		out[5] = mz + (k - 1.0) * HAND_Z * dz;
+		out[3] = hx - rx + (k - 1.0) * HAND_Z * dx;
+		out[4] = hy - HAND_Y + (k - 1.0) * HAND_Z * dy;
+		out[5] = hz - HAND_Z + (k - 1.0) * HAND_Z * dz;
 	}
 }

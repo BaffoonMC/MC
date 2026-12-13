@@ -39,6 +39,20 @@ public class MobBearer extends MobMonster {
 	private int head;
 	/** What it carries on its stake (0 hollow-eyed head, 1 carcass head, 2 bagged head, 3 rotting head, 4 two heads), in its own synced byte. */
 	private static final int DATA_TROPHY = 16;
+	/** Counts the rider's lashes (synced), so every side sees each one land. */
+	private static final int DATA_WHIP = 17;
+
+	// ---- how it is steered and where its head goes (looks only; worked out on every side from synced state) ----
+	// The Bearer is blind under its hood or sack: the rider does the looking, and steers it by the reins. He draws
+	// the rein on the side he wants to go; its head is yanked round that way and the body comes round after it.
+	// Lashed, its head jerks up. Charging, both heads go down into it; levelling the stake, both lock onto you.
+	// With no one in the saddle the reins hang slack and its head sways and searches.
+	private float lastBody = Float.NaN, turn;
+	private float pullR, pullL, pullRO, pullLO;                         // how far each of his fists is drawn back, 0..1
+	private float headYaw, headPitch, headYawO, headPitchO;             // degrees, from straight ahead
+	private float whip = -1.0F, whipO = -1.0F;                          // ticks since his last lash landed in hand, -1 none
+	private int lastWhip = -1, jerk;
+	private float jerkYaw;
 	private int riderMissing, slam, charge;
 	// the spear lunge: it levels the stake at you, draws back, then drives itself forward behind it
 	private static final int LUNGE_WIND = 16, LUNGE_THRUST = 8, LUNGE_RECOVER = 18;
@@ -87,10 +101,75 @@ public class MobBearer extends MobMonster {
 	public int headVariant() { return (this.getSkinVariant() >> 6) & 3; }
 	public int trophy() { return Math.min(4, this.entityData.getByte(DATA_TROPHY) & 0xFF); }
 
+	/** The rider lashes it with the reins. */
+	public void whipped() { this.entityData.set(DATA_WHIP, (byte) (this.entityData.getByte(DATA_WHIP) + 1)); }
+
+	private static float clamp(float v, float lo, float hi) { return v < lo ? lo : v > hi ? hi : v; }
+	private static float wrapDeg(float a) { a %= 360.0F; if (a >= 180.0F) a -= 360.0F; if (a < -180.0F) a += 360.0F; return a; }
+
+	private void steer() {
+		pullRO = pullR; pullLO = pullL; headYawO = headYaw; headPitchO = headPitch; whipO = whip;
+		float body = this.yBodyRot;
+		float dt = Float.isNaN(lastBody) ? 0.0F : wrapDeg(body - lastBody);
+		lastBody = body;
+		turn += (dt - turn) * 0.3F;                                       // how fast it is coming round (+ to its right)
+		int w = this.entityData.getByte(DATA_WHIP) & 0xFF;
+		if (w != lastWhip) { if (lastWhip >= 0) whip = 0.0F; lastWhip = w; }
+		else if (whip >= 0.0F) whip = whip + 1.0F > 16.0F ? -1.0F : whip + 1.0F;
+		if (whip >= 0.0F && whipO < 0.0F) whipO = whip;
+		float wantYaw, wantPitch, ease;
+		if (this.passenger instanceof MobBearerRider) {
+			// he draws the rein on the side he is turning it to, and a little toward whatever he is watching
+			float s = clamp(clamp(turn / 5.0F, -1.0F, 1.0F) * 0.85F + clamp(((MobBearerRider) this.passenger).lookYaw() / 55.0F, -1.0F, 1.0F) * 0.3F, -1.0F, 1.0F);
+			pullR += (Math.max(0.0F, s) - pullR) * 0.4F;
+			pullL += (Math.max(0.0F, -s) - pullL) * 0.4F;
+			wantYaw = (pullR - pullL) * 40.0F;                              // its head goes where the rein drags it
+			wantPitch = -(pullR + pullL) * 9.0F;                            // ...chin hauled up by it
+			if (charging()) wantPitch += 24.0F;                             // head down into the run
+			if (windingUp()) wantPitch -= 14.0F;
+			ease = 0.3F;
+		} else {
+			pullR *= 0.8F; pullL *= 0.8F;
+			// no one steering: it sways its head side to side, listening, and now and then jerks it round at nothing
+			float t = this.tickCount;
+			if (jerk > 0) jerk--;
+			else if (this.random.nextInt(70) == 0) { jerk = 12 + this.random.nextInt(14); jerkYaw = (this.random.nextFloat() * 2.0F - 1.0F) * 65.0F; }
+			wantYaw = jerk > 0 ? jerkYaw : 48.0F * MathHelper.sin(t * 0.035F) + 16.0F * MathHelper.sin(t * 0.11F + 1.3F);
+			wantPitch = -8.0F + 10.0F * MathHelper.sin(t * 0.05F + 0.4F);
+			ease = jerk > 0 ? 0.45F : 0.1F;
+		}
+		headYaw += (clamp(wantYaw, -65.0F, 65.0F) - headYaw) * ease;
+		headPitch += (clamp(wantPitch, -30.0F, 35.0F) - headPitch) * ease;
+	}
+
+	private static float lerp(float a, float b, float t) { return a + (b - a) * t; }
+	/** Its head, degrees from straight ahead (+ to its right; + pitch down). */
+	public float headYaw(float pt) { return lerp(headYawO, headYaw, pt); }
+	public float headPitch(float pt) { return lerp(headPitchO, headPitch, pt); }
+	/** Ticks since the rider's last lash began, or -1. */
+	public float whip(float pt) { return whip < 0.0F ? -1.0F : whipO < 0.0F ? whip : lerp(whipO, whip, pt); }
+
+	/**
+	 * How far forward the rider's arm on that side (-1 right, +1 left) is held, in degrees (55 at rest, fists
+	 * out over the reins): drawn back as he pulls that rein; the right one goes up over his head and cracks
+	 * the reins down for a lash. Both renderers ask, so his fist and the rein's end stay together.
+	 */
+	public float riderArm(int side, float pt) {
+		float a = 55.0F - 32.0F * (side < 0 ? lerp(pullRO, pullR, pt) : lerp(pullLO, pullL, pt));
+		float w = whip(pt);
+		if (side < 0 && w >= 0.0F) {
+			if (w < 4.0F) { float u = w / 4.0F; u = u * u * (3.0F - 2.0F * u); a += (150.0F - a) * u; }   // up over his head...
+			else if (w < 5.5F) a = 150.0F - (150.0F - 22.0F) * (w - 4.0F) / 1.5F;                          // ...cracked down...
+			else if (w < 14.0F) a = 22.0F + (a - 22.0F) * (w - 5.5F) / 8.5F;                               // ...and back to the reins
+		}
+		return a;
+	}
+
 	@Override
 	protected void defineSynchedData() {
 		super.defineSynchedData();
 		this.entityData.define(DATA_TROPHY, (byte) 0, Byte.class);
+		this.entityData.define(DATA_WHIP, (byte) 0, Byte.class);
 	}
 
 	// ---- the rider ----
@@ -182,6 +261,7 @@ public class MobBearer extends MobMonster {
 		super.tick();
 		updateSeat();
 		if (this.passenger != null) seat(this.passenger);
+		steer();
 		if (this.world.isClientSide) return;
 		if (!riderMade) { riderMade = true; makeRider(); }
 		else if (hasRider && this.passenger == null && this.isAlive()) {

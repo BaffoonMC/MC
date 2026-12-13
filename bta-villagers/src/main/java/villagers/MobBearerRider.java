@@ -28,6 +28,9 @@ public class MobBearerRider extends MobCultist {
 	private float headYaw, headPitch;
 	private boolean lookKnown;
 
+	/** Where he is looking, degrees from the way they are heading (+ to his right). */
+	public float lookYaw() { return headYaw; }
+
 	public boolean riding() { return this.vehicle instanceof MobBearer; }
 	private MobBearer mount() { return this.vehicle instanceof MobBearer ? (MobBearer) this.vehicle : null; }
 
@@ -69,6 +72,7 @@ public class MobBearerRider extends MobCultist {
 					float d = b.distanceTo(t);
 					if (d > 6.0F && d < 20.0F && b.canEntityBeSeen(t)) {
 						b.charge(t);
+						b.whipped();                                           // the reins cracked down on its back
 						this.world.playSoundAtEntity(null, this, "btavillagers:rider_whip", 1.3F, 0.9F + this.random.nextFloat() * 0.2F);
 						this.world.playSoundAtEntity(null, this, "btavillagers:rider_bark", 1.2F, 1.0F);
 						whipCd = 140 + this.random.nextInt(80);
@@ -99,6 +103,7 @@ public class MobBearerRider extends MobCultist {
 			wantPitch = (float) -Math.toDegrees(Math.atan2(dy, Math.sqrt(dx * dx + dz * dz)));
 		}
 		wantYaw = Math.max(-55.0F, Math.min(55.0F, wantYaw));
+		if (b.charging() || b.windingUp()) wantPitch = Math.max(wantPitch, 28.0F);   // head down into it with the Bearer
 		wantPitch = Math.max(-30.0F, Math.min(35.0F, wantPitch));
 		headYaw += Math.max(-6.0F, Math.min(6.0F, wantYaw - headYaw));
 		headPitch += Math.max(-4.0F, Math.min(4.0F, wantPitch - headPitch));

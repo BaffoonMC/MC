@@ -43,10 +43,8 @@ public class MobRendererBearer extends MobRendererBiped<MobBearer> {
 	@Override
 	protected StaticEntityModel setupAnimations(MobBearer mob, StaticEntityModel model, float partialTick, int layer) {
 		model = super.setupAnimations(mob, model, partialTick, layer);
-		boolean reins = mob.passenger instanceof MobBearerRider;           // the reins end in the rider's hands
-		show(model, "reinL", reins);
+		boolean reins = mob.passenger instanceof MobBearerRider;           // the reins end in the rider's hands, or hang slack
 		show(model, "trophy2", mob.trophy() == 4);                       // the second head, for the Bearer that carries two
-		show(model, "reinR", reins);
 		BoneTransform rl = model.getTransform("rightLeg"), ll = model.getTransform("leftLeg");
 		BoneTransform ra = model.getTransform("rightArm"), la = model.getTransform("leftArm");
 		float limb = this.getLimbSwing(mob, partialTick), amt = this.getLimbYaw(mob, partialTick);
@@ -59,14 +57,25 @@ public class MobRendererBearer extends MobRendererBiped<MobBearer> {
 		if (ll != null) { ll.rotX = g.legL; ll.rotY = 0; ll.rotZ = 0; }
 		if (hips != null) { hips.posY = g.torsoY * 0.5; hips.rotX = 0; hips.rotY = g.hipYaw; hips.rotZ = g.hipRoll; }
 		if (torso != null) { torso.posY = g.torsoY; torso.rotX = g.torsoPitch; torso.rotY = g.torsoYaw; torso.rotZ = g.torsoRoll; }
-		if (head != null) { head.rotX += g.headPitch; head.rotY += g.headYaw; head.rotZ = g.headRoll; }   // on top of where it looks
+		// its head: where the reins drag it, or (riderless) searching - but levelling the stake, or riderless and
+		// swinging at something, it looks where the body is going for you
+		boolean lungePhase = mob.lungeAiming() || mob.lungeThrusting() || mob.lungeRecovering();
+		boolean locked = lungePhase || (!reins && (mob.windingUp() || mob.charging()));
+		if (head != null && !locked) { head.rotY = Math.toRadians(mob.headYaw(partialTick)); head.rotX = Math.toRadians(mob.headPitch(partialTick)); }
+		float wp = mob.whip(partialTick), flinch = wp < 4.5F ? 0.0F : wp < 6.0F ? (wp - 4.5F) / 1.5F : Math.max(0.0F, 1.0F - (wp - 6.0F) / 9.0F);
+		if (head != null) {
+			head.rotX += g.headPitch - 0.55F * flinch;                                        // lashed: it jerks its head up
+			head.rotY += g.headYaw;
+			head.rotZ = g.headRoll + 0.18F * flinch * MathHelper.sin(wp * 2.2F);
+		}
 		BoneTransform saddle = model.getTransform("saddle");                 // level and centred under the rider, however the back heaves
 		if (saddle != null) { saddle.rotX = -g.torsoPitch; saddle.rotY = -g.torsoYaw; saddle.rotZ = -g.torsoRoll; saddle.posX = -g.seatX; }
 		if (stake != null) { stake.rotX = g.stake; stake.rotY = 0; stake.rotZ = 0; }
 		for (int side = -1; side <= 1; side += 2) {                         // each rein taut from his fist to the collar
 			BoneTransform rt = model.getTransform(side < 0 ? "reinR" : "reinL");
 			if (rt == null) continue;
-			g.rein(side, REIN);
+			if (reins) g.rein(side, mob.riderArm(side, partialTick), REIN);
+			else g.slackRein(side, t, REIN);
 			rt.rotX = REIN[0]; rt.rotY = REIN[1]; rt.rotZ = 0;
 			rt.scaleZ = REIN[2];
 			rt.posX = REIN[3]; rt.posY = REIN[4]; rt.posZ = REIN[5];
