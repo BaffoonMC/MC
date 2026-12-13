@@ -18,15 +18,18 @@ public final class BearerGait {
 	public static final double LEAN = Math.toRadians(24.0);           // the torso's built-in forward lean
 	private static final double LEG = 20.0;                            // hip pivot to sole
 	private static final double PIVOT_Y = 28.0, SEAT_Y = 55.0 - PIVOT_Y, SEAT_Z = 4.5;   // the seat point, before the lean
-	private static final double RS = 0.9375, RIDER_HIPS = 12.0 * RS;  // the rider's scale; his feet are this far below the seat
-	private static final double RIDER_ARM = Math.toRadians(55.0);     // his arms, forward, holding the reins
+	private static final double RS = 0.9375, RIDER_HIPS = 5.5 * RS;   // the rider's scale; he sits on his robe's hem (6px under his hips), just clear of the seat
+	private static final double RIDER_ARM = Math.toRadians(55.0), RIDER_ARM_IN = Math.toRadians(20.0);   // his arms forward, fists drawn in
 	private static final double COLLAR_Y = 45.5, COLLAR_Z = -13.2;     // where the reins are made fast, before the lean
-	public static final double REST_SEAT_Y, REST_SEAT_Z, HAND_Y, HAND_Z;
+	public static final double REST_SEAT_Y, REST_SEAT_Z, HAND_X, HAND_Y, HAND_Z;   // HAND_X: the left fist; the right is -HAND_X
 	static {
 		double[] seat = torsoPoint(0.0, 55.0, SEAT_Z, 0, 0, 0, 0);
 		REST_SEAT_Y = seat[1]; REST_SEAT_Z = seat[2];
-		HAND_Y = REST_SEAT_Y - RIDER_HIPS + (22.0 - 11.0 * Math.cos(RIDER_ARM)) * RS;
-		HAND_Z = REST_SEAT_Z - 11.0 * Math.sin(RIDER_ARM) * RS;
+		// his fist, as MobRendererBearerRider poses the cultist arm (pivot x 5, y 22): forward, then turned in
+		double y1 = -11.0 * Math.cos(RIDER_ARM), z1 = -11.0 * Math.sin(RIDER_ARM);
+		HAND_X = (5.0 + Math.cos(RIDER_ARM_IN) + Math.sin(RIDER_ARM_IN) * z1) * RS;
+		HAND_Y = REST_SEAT_Y - RIDER_HIPS + (22.0 + y1) * RS;
+		HAND_Z = REST_SEAT_Z + (-Math.sin(RIDER_ARM_IN) + Math.cos(RIDER_ARM_IN) * z1) * RS;
 	}
 
 	public float legR, legL, waistY;
@@ -34,7 +37,7 @@ public final class BearerGait {
 	public float torsoPitch, torsoYaw, torsoRoll, torsoY;
 	public float headPitch, headYaw, headRoll;
 	public float armL, armLRoll, armR, stake;
-	public float seatY, seatZ;                                          // where the seat is now, model space
+	public float seatX, seatY, seatZ;                                   // where the seat is now, model space
 
 	public BearerGait set(float limb, float amt, float ticks) {
 		double a = Math.max(0.0, Math.min(1.0, amt));
@@ -65,9 +68,10 @@ public final class BearerGait {
 		armR = (float) (0.06 * a * Math.cos(p - 0.3) + 0.06 * a * thud);
 		stake = (float) (-0.85 * (torsoPitch + armR));                // the stake stays near upright, wobbling
 
-		double lean = LEAN + torsoPitch;
-		seatY = (float) (PIVOT_Y + SEAT_Y * Math.cos(lean) + SEAT_Z * Math.sin(lean) + waistY + torsoY);
-		seatZ = (float) (-SEAT_Y * Math.sin(lean) + SEAT_Z * Math.cos(lean));
+		double[] seat = torsoPoint(0.0, 55.0, SEAT_Z, torsoPitch, torsoYaw, torsoRoll, torsoY);
+		seatX = (float) seat[0];                                    // the saddle is slid back by this to stay under him
+		seatY = (float) (seat[1] + waistY);
+		seatZ = (float) seat[2];
 		return this;
 	}
 
@@ -98,7 +102,7 @@ public final class BearerGait {
 	 * shift both moves it with the fist and undoes Dragonfly scaling about the origin rather than the pivot.
 	 */
 	public void rein(int side, double[] out) {
-		double hx = 6.0 * side * RS;
+		double hx = side * HAND_X;
 		double[] c0 = torsoPoint(hx, COLLAR_Y, COLLAR_Z, 0, 0, 0, 0);
 		double dy0 = c0[1] - HAND_Y, dz0 = c0[2] - HAND_Z;
 		double len0 = Math.sqrt(dy0 * dy0 + dz0 * dz0), phi0 = Math.atan2(dy0, -dz0);

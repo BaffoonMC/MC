@@ -57,6 +57,8 @@ public class MobRendererBearer extends MobRendererBiped<MobBearer> {
 		if (hips != null) { hips.posY = g.torsoY * 0.5; hips.rotX = 0; hips.rotY = g.hipYaw; hips.rotZ = g.hipRoll; }
 		if (torso != null) { torso.posY = g.torsoY; torso.rotX = g.torsoPitch; torso.rotY = g.torsoYaw; torso.rotZ = g.torsoRoll; }
 		if (head != null) { head.rotX += g.headPitch; head.rotY += g.headYaw; head.rotZ = g.headRoll; }   // on top of where it looks
+		BoneTransform saddle = model.getTransform("saddle");                 // level and centred under the rider, however the back heaves
+		if (saddle != null) { saddle.rotX = -g.torsoPitch; saddle.rotY = -g.torsoYaw; saddle.rotZ = -g.torsoRoll; saddle.posX = -g.seatX; }
 		if (stake != null) { stake.rotX = g.stake; stake.rotY = 0; stake.rotZ = 0; }
 		for (int side = -1; side <= 1; side += 2) {                         // each rein taut from his fist to the collar
 			BoneTransform rt = model.getTransform(side < 0 ? "reinR" : "reinL");

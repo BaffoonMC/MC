@@ -28,7 +28,7 @@ import org.joml.primitives.AABBd;
 public class MobBearer extends MobMonster {
 	/** Where the rider's feet go so his hips sit on the saddle: up from the Bearer's feet, and forward of its
 	 *  middle (blocks; computed in tools/bearer_art.py as RIDER_FEET, the acolyte being drawn at 0.9375). */
-	public static final double SEAT_UP = 43.246 / 16.0, SEAT_FWD = 6.871 / 16.0;
+	public static final double SEAT_UP = 49.34 / 16.0, SEAT_FWD = 6.871 / 16.0;   // rider feet above ours, standing still (BearerGait has the moving seat)
 	private double sxPrev, syPrev, szPrev, sxNow, syNow, szNow;
 	private boolean seatKnown;
 	private final BearerGait gait = new BearerGait();

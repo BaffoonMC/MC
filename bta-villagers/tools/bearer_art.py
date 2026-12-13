@@ -41,11 +41,15 @@ STAKE_HI = STAKE_TOP - HAND[1]                # ... and above it
 # both arms forward holding the reins (keep in step with MobBearer.SEAT_* and MobRendererBearerRider)
 RIDER_SCALE = 0.9375
 RIDER_ARM = 55.0                                          # degrees forward
-RIDER_FEET = SEAT - np.array([0, 12 * RIDER_SCALE, 0])   # where the rider's feet (his entity position) go
+RIDER_SIT = 5.5                                           # his robe hangs 6px below his hips: the hem rests on the seat, half a pixel of air under it for the gait
+RIDER_FEET = SEAT - np.array([0, RIDER_SIT * RIDER_SCALE, 0])   # where the rider's feet (his entity position) go
+RIDER_ARM_IN = 20.0                                       # degrees, fists drawn inward (rotY: right -, left +)
 def rider_hand(side):
-    a = math.radians(RIDER_ARM)
-    h = np.array([6 * side, 22 - 11 * math.cos(a), -11 * math.sin(a)])
-    return RIDER_FEET + h * RIDER_SCALE
+    """his fist: the cultist arm (pivot x 5, y 22) turned forward RIDER_ARM then inward, exactly as Dragonfly does it"""
+    a = math.radians(RIDER_ARM); b = math.radians(side * RIDER_ARM_IN)
+    ly = -11.0; y1 = math.cos(a) * ly; z1 = math.sin(a) * ly; x1 = float(side)
+    x2 = math.cos(b) * x1 + math.sin(b) * z1; z2 = -math.sin(b) * x1 + math.cos(b) * z1
+    return RIDER_FEET + np.array([5 * side + x2, 22 + y1, z2]) * RIDER_SCALE
 def collar(side): return torso((5 * side, 45.5, -13.2))
 
 # ---------- textures ----------
