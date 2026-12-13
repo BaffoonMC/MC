@@ -104,8 +104,18 @@ cube('torso', (-16, 28, -9), (32, 24, 18), 'skin')
 cube('torso', (-16.5, 36, -9.5), (33, 2.5, 19), 'leather'); cube('torso', (-16.5, 46, -9.5), (33, 2.5, 19), 'leather')
 cube('torso', (-4, 30, -9.5), (3, 22, 19), 'leather'); cube('torso', (1, 30, -9.5), (3, 22, 19), 'leather')
 cube('torso', (-7, 42, -13), (14, 4, 8), 'iron')                                   # the collar
-cube('saddle', (-9, 52, -1), (18, 3, 11), 'wood'); cube('saddle', (-9, 55, 8), (18, 13, 3), 'wood')
-cube('saddle', (-9.5, 58, 7.5), (19, 2, 4), 'leather')
+# the saddle stays level while the back beneath it leans: its bone undoes the torso's tilt, so these cubes are
+# simply where they appear in the world, shifted by where the seat point ends up (see SADDLE_SHIFT)
+SEAT_REST = np.array([0, 55, 4.5])
+SADDLE_SHIFT = SEAT - SEAT_REST
+def saddle(o, sz, paint):
+    cube('saddle', tuple(np.array(o, float) - SADDLE_SHIFT), sz, paint)
+SZ = SEAT[2]                                                   # the rider sits centred on this
+saddle((-8, SEAT[1] - 3, SZ - 6), (16, 3, 12), 'wood')          # the seat, its top exactly at the rider's hips
+saddle((-7, SEAT[1] - 9, SZ - 5), (14, 6, 10), 'leather')       # a pad wedging it onto the sloped back
+saddle((-8, SEAT[1], SZ + 4.4), (16, 12, 2), 'wood')            # the backrest, upright, clear of his back and head
+saddle((-8.5, SEAT[1] + 7, SZ + 4.0), (17, 2, 2.8), 'leather')
+saddle((-8.5, SEAT[1] - 2, SZ - 6.4), (17, 1.5, 12.8), 'leather')   # girth strap round the seat
 # head: a villager's head and nose, swollen a third larger (inflate keeps the face pixels whole)
 cube('head', (-4, 42.75, -16), (8, 10, 8), 'face', inflate=1.35)
 cube('head', (-1, 40.35, -19.75), (2, 4, 2), 'facenose', inflate=0.35)
@@ -129,7 +139,7 @@ BONES = [
     {'name': 'leftLeg', 'parent': 'waist', 'pivot': [7, 20, 0]},
     {'name': 'hips', 'parent': 'waist', 'pivot': [0, 24, 0]},
     {'name': 'torso', 'parent': 'waist', 'pivot': [0, 28, 0], 'rotation': [TORSO_LEAN, 0, 0]},
-    {'name': 'saddle', 'parent': 'torso', 'pivot': [0, 52, 0]},
+    {'name': 'saddle', 'parent': 'torso', 'pivot': [0, 55, 4.5], 'rotation': [-TORSO_LEAN, 0, 0]},
     {'name': 'head', 'parent': 'torso', 'pivot': [0, 44, -10]},
     {'name': 'rightArm', 'parent': 'torso', 'pivot': [-18, 48, 0]},
     {'name': 'stake', 'parent': 'rightArm', 'pivot': [-20, 17, 0], 'rotation': [-(TORSO_LEAN + ARM_R), 0, 0]},
