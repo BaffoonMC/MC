@@ -64,5 +64,96 @@
       "entity/body_thud1.ogg",
       "entity/body_thud2.ogg"
     ]
+  },
+  "bearer_idle": {
+    "sounds": [
+      "entity/bearer/idle1.ogg",
+      "entity/bearer/idle2.ogg",
+      "entity/bearer/idle3.ogg"
+    ]
+  },
+  "bearer_step": {
+    "sounds": [
+      "entity/bearer/step1.ogg",
+      "entity/bearer/step2.ogg",
+      "entity/bearer/step3.ogg"
+    ]
+  },
+  "bearer_stitch": {
+    "sounds": [
+      "entity/bearer/stitch.ogg"
+    ]
+  },
+  "bearer_hurt": {
+    "sounds": [
+      "entity/bearer/hurt1.ogg",
+      "entity/bearer/hurt2.ogg",
+      "entity/bearer/hurt3.ogg"
+    ]
+  },
+  "bearer_lowhp": {
+    "sounds": [
+      "entity/bearer/lowhp.ogg"
+    ]
+  },
+  "bearer_death": {
+    "sounds": [
+      "entity/bearer/death.ogg"
+    ]
+  },
+  "bearer_slam_raise": {
+    "sounds": [
+      "entity/bearer/slam_raise.ogg"
+    ]
+  },
+  "bearer_slam": {
+    "sounds": [
+      "entity/bearer/slam.ogg"
+    ]
+  },
+  "bearer_lunge_aim": {
+    "sounds": [
+      "entity/bearer/lunge_aim.ogg"
+    ]
+  },
+  "bearer_lunge_thrust": {
+    "sounds": [
+      "entity/bearer/lunge_thrust.ogg"
+    ]
+  },
+  "bearer_lunge_hit": {
+    "sounds": [
+      "entity/bearer/lunge_hit.ogg"
+    ]
+  },
+  "bearer_bellow": {
+    "sounds": [
+      "entity/bearer/bellow.ogg"
+    ]
+  },
+  "bearer_rider_lost": {
+    "sounds": [
+      "entity/bearer/rider_lost.ogg"
+    ]
+  },
+  "bearer_berserk": {
+    "sounds": [
+      "entity/bearer/berserk.ogg"
+    ]
+  },
+  "rider_whip": {
+    "sounds": [
+      "entity/bearer/whip.ogg"
+    ]
+  },
+  "rider_bark": {
+    "sounds": [
+      "entity/bearer/rider_bark.ogg"
+    ]
+  },
+  "rider_death": {
+    "sounds": [
+      "entity/bearer/rider_death.ogg"
+    ]
   }
 }

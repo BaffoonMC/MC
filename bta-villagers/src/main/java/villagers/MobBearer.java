@@ -41,11 +41,13 @@ public class MobBearer extends MobMonster {
 	private int lunge, lungeCd = 120;
 	private double lungeDx, lungeDz;
 	private boolean lungeHit;
+	private int lastStride = Integer.MIN_VALUE;
 
 	public MobBearer(World world) {
 		super(world);
 		this.setSize(2.0F, 2.9F);
 		this.footSize = 1.0F;                                             // it steps over a block like it isn't there
+		this.muteStepSounds = true;                                       // its own steps, on its own footfalls (see tick)
 		this.moveSpeed = 0.55F;
 		this.attackStrength = 9;
 		this.setHealthRaw(this.getMaxHealth());
@@ -54,9 +56,14 @@ public class MobBearer extends MobMonster {
 	@Override public int getMaxHealth() { return 140; }
 	@Override protected boolean canDespawn() { return false; }
 	@Override public int getMaxSpawnedInChunk() { return 1; }
-	@Override public String getLivingSound() { return null; }
-	@Override protected String getHurtSound() { return "mob.slimeattack"; }
-	@Override protected String getDeathSound() { return "btavillagers:body_thud"; }
+	// its own voice (tools/bearer_sound.py): breathing through the stitches - snarling once berserk, bubbling when nearly dead
+	@Override public String getLivingSound() {
+		return berserk ? "btavillagers:bearer_berserk" : this.getHealth() < 40 ? "btavillagers:bearer_lowhp" : "btavillagers:bearer_idle";
+	}
+	@Override protected String getHurtSound() { return "btavillagers:bearer_hurt"; }
+	@Override protected String getDeathSound() { return "btavillagers:bearer_death"; }
+	@Override protected float getSoundVolume() { return 1.4F; }
+	@Override public int getAmbientSoundInterval() { return 110; }
 
 	/** Rarer than the other cultists: three in four places it could appear, it doesn't. */
 	@Override
@@ -141,7 +148,7 @@ public class MobBearer extends MobMonster {
 		if (!hasRider) return;
 		hasRider = false;
 		berserk = true;
-		this.world.playSoundAtEntity(null, this, "btavillagers:heartbeat", 2.0F, 0.5F);
+		this.world.playSoundAtEntity(null, this, "btavillagers:bearer_rider_lost", 2.0F, 1.0F);
 		for (int i = 0; i < 20; i++)
 			this.world.spawnParticle("reddust", this.x + (this.random.nextDouble() - 0.5) * 2, this.y + 2 + this.random.nextDouble(), this.z + (this.random.nextDouble() - 0.5) * 2, 0, 0, 0, 0, false);
 	}
@@ -151,7 +158,7 @@ public class MobBearer extends MobMonster {
 		if (berserk || this.passenger == null || lunge > 0) return;
 		this.setTarget(target);
 		charge = 50;
-		this.world.playSoundAtEntity(null, this, "random.bowhit", 1.4F, 0.5F);
+		this.world.playSoundAtEntity(null, this, "btavillagers:bearer_bellow", 1.6F, 1.0F);
 	}
 
 	// ---- life ----
@@ -170,6 +177,13 @@ public class MobBearer extends MobMonster {
 				if (r.isAlive() && r.vehicle == null && r.wantsMount()) { r.startRiding(this); break; }
 			if (this.passenger == null && ++riderMissing > 100) { riderMissing = 0; makeRider(); }
 		}
+		// a footstep each time a foot comes down in the walk animation (BearerGait: the legs peak twice a stride)
+		int stride = MathHelper.floor(this.walkAnimPos * 0.45F / (float) Math.PI);
+		if (stride != lastStride) {
+			if (lastStride != Integer.MIN_VALUE && this.walkAnimSpeed > 0.12F && this.onGround)
+				this.world.playSoundAtEntity(null, this, "btavillagers:bearer_step", 0.7F + this.walkAnimSpeed * 0.6F, 0.9F + this.random.nextFloat() * 0.2F);
+			lastStride = stride;
+		}
 		if (charge > 0) charge--;
 		this.moveSpeed = berserk ? 0.85F : charge > 0 ? 1.3F : 0.55F;
 		if (slam > 0 && ++slam >= SLAM_WIND) doSlam();
@@ -185,8 +199,7 @@ public class MobBearer extends MobMonster {
 			if (d > 4.5F && d < 9.5F && Math.abs(t.y - this.y) < 2.5 && this.canEntityBeSeen(t) && this.random.nextInt(30) == 0) {
 				lunge = 1;
 				lungeHit = false;
-				this.world.playSoundAtEntity(null, this, "btavillagers:heartbeat", 1.8F, 0.45F);
-				this.world.playSoundAtEntity(null, this, "random.bow", 1.2F, 0.3F);
+				this.world.playSoundAtEntity(null, this, "btavillagers:bearer_lunge_aim", 1.6F, 1.0F);   // the cue to get out of the way
 			}
 		}
 		if (lunge > 0) tickLunge(t);
@@ -217,7 +230,7 @@ public class MobBearer extends MobMonster {
 			double a = Math.toRadians(this.yRot);
 			lungeDx = -Math.sin(a); lungeDz = Math.cos(a);
 		} else if (lunge <= LUNGE_WIND + LUNGE_THRUST) {
-			if (lunge == LUNGE_WIND + 1) this.world.playSoundAtEntity(null, this, "random.bow", 1.6F, 0.55F);
+			if (lunge == LUNGE_WIND + 1) this.world.playSoundAtEntity(null, this, "btavillagers:bearer_lunge_thrust", 1.8F, 1.0F);
 			if (lunge <= LUNGE_WIND + 4) { this.xd = lungeDx * 0.85; this.zd = lungeDz * 0.85; }   // about four blocks
 			this.yBodyRot = this.yRot;
 			if (!lungeHit) spear();
@@ -245,7 +258,7 @@ public class MobBearer extends MobMonster {
 			e.xd += lungeDx * 1.3; e.zd += lungeDz * 1.3; e.yd += 0.4;
 			for (int i = 0; i < 12; i++)
 				this.world.spawnParticle("reddust", e.x + (this.random.nextDouble() - 0.5), e.y + 1.0 + this.random.nextDouble() * 0.6, e.z + (this.random.nextDouble() - 0.5), 0, 0, 0, 0, false);
-			this.world.playSoundAtEntity(null, this, "btavillagers:body_thud", 1.5F, 0.8F);
+			this.world.playSoundAtEntity(null, this, "btavillagers:bearer_lunge_hit", 1.6F, 1.0F);
 			lungeHit = true;
 			return;
 		}
@@ -266,6 +279,7 @@ public class MobBearer extends MobMonster {
 		if (slam == 0 && lunge == 0 && this.attackTime <= 0 && distance < 4.2F && Math.abs(target.y - this.y) < 3.0) {
 			slam = 1;
 			this.attackTime = 40;
+			this.world.playSoundAtEntity(null, this, "btavillagers:bearer_slam_raise", 1.4F, 1.0F);
 		}
 	}
 
@@ -283,7 +297,7 @@ public class MobBearer extends MobMonster {
 		}
 		for (int i = 0; i < 24; i++)
 			this.world.spawnParticle(i % 3 == 0 ? "reddust" : "smoke", px + (this.random.nextDouble() - 0.5) * 2.4, this.y + 0.1, pz + (this.random.nextDouble() - 0.5) * 2.4, 0, 0.05, 0, 0, false);
-		this.world.playSoundAtEntity(null, this, "btavillagers:body_thud", 1.6F, 0.55F);
+		this.world.playSoundAtEntity(null, this, "btavillagers:bearer_slam", 1.8F, 1.0F);
 	}
 
 	/** Steered, it hunts players; berserk, it hunts whatever is nearest. */
@@ -309,7 +323,9 @@ public class MobBearer extends MobMonster {
 	public boolean hurt(Entity attacker, int damage, DamageType type) {
 		if (!berserk && (attacker instanceof MobCultist || attacker instanceof MobFilth)) return false;
 		if (attacker != null && attacker == this.passenger) return false;
-		return super.hurt(attacker, damage, type);
+		boolean hit = super.hurt(attacker, damage, type);
+		if (hit && damage >= 6 && !this.world.isClientSide) this.world.playSoundAtEntity(null, this, "btavillagers:bearer_stitch", 1.0F, 0.9F + this.random.nextFloat() * 0.2F);
+		return hit;
 	}
 
 	@Override

@@ -23,6 +23,8 @@ public class MobBearerRider extends MobCultist {
 	}
 
 	public boolean wantsMount() { return mounted; }
+	@Override protected String getDeathSound() { return "btavillagers:rider_death"; }
+
 	private float headYaw, headPitch;
 	private boolean lookKnown;
 
@@ -67,6 +69,8 @@ public class MobBearerRider extends MobCultist {
 					float d = b.distanceTo(t);
 					if (d > 6.0F && d < 20.0F && b.canEntityBeSeen(t)) {
 						b.charge(t);
+						this.world.playSoundAtEntity(null, this, "btavillagers:rider_whip", 1.3F, 0.9F + this.random.nextFloat() * 0.2F);
+						this.world.playSoundAtEntity(null, this, "btavillagers:rider_bark", 1.2F, 1.0F);
 						whipCd = 140 + this.random.nextInt(80);
 					} else whipCd = 20;
 				}
