@@ -123,7 +123,7 @@ def write(name, v, peak=0.9, reel=True):
     wav = '/tmp/%s.wav' % name
     with wave.open(wav, 'wb') as f:
         f.setnchannels(1); f.setsampwidth(2); f.setframerate(SR); f.writeframes((v * 32767).astype(np.int16).tobytes())
-    subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-i', wav, '-c:a', 'libvorbis', '-q:a', '4', os.path.join(OUT, name + '.ogg')], check=True)
+    subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-i', wav, '-c:a', 'libvorbis', '-q:a', '4', os.path.join(globals()['OUT'], name + '.ogg')], check=True)
     if reel: REEL.append((name, v))
     print('%-16s %.2fs' % (name, len(v) / SR))
 

@@ -1,14 +1,15 @@
-"""Cut a sound compilation you supply into the Bearer's sound events - for your own build only.
+"""Cut a sound compilation you supply into the mod's sound events - for your own build only.
 
 The compilation this was made for is a third-party recording (not ours to redistribute), so nothing it
 produces is kept in this repository: point it at your file and at an unpacked mod jar, and it writes the
 cut .ogg files and a sounds.json override there. The repo itself keeps the synthesised set
 (tools/bearer_sound.py), which is what a shared build uses.
 
-    python3 tools/splice_user_sounds.py <compilation.mp3> <unpacked-jar>/assets/btavillagers
+    python3 tools/splice_user_sounds.py ravager  <compilation.mp3> <unpacked-jar>/assets/btavillagers   (the Bearer)
+    python3 tools/splice_user_sounds.py pillager <compilation.mp3> <unpacked-jar>/assets/btavillagers   (the cult)
 
-The cut points below are for the 66.8 s, 33-sound compilation it was made with (each piece found by its
-loudness envelope, then padded so no tail is lost and faded so no edge clicks).
+The cut points are for the compilations they were made with (each piece found by its loudness envelope,
+then padded so no tail is lost and faded so no edge clicks).
 """
 import os, sys, json, subprocess
 
@@ -35,6 +36,22 @@ EVENTS = {   # the Bearer's sound events -> which pieces
 }
 RIDER_LOST = 23            # the longest roar, laid over the synthesised chain falling slack
 
+# the cult: a 29.3 s, 14-sound compilation
+PILLAGER = [
+    (0.86, 1.53), (2.69, 3.31), (4.47, 5.27), (6.80, 7.19), (8.56, 9.72), (10.73, 11.57), (12.39, 13.23), (14.24, 15.27),   # 0-7 grumbles (0-3, 6) and laughing shouts (4, 5, 7)
+    (16.10, 18.75),                                                                        # 8 the long call
+    (20.73, 21.40), (22.53, 23.12),                                                        # 9-10 death cries
+    (24.35, 24.90), (25.75, 26.24), (27.57, 28.04),                                        # 11-13 hurt grunts
+]
+PILLAGER_EVENTS = {
+    'cultist_idle': (0, 1, 2, 3, 6),
+    'cultist_hurt': (11, 12, 13),
+    'cultist_death': (9, 10),
+    'rider_death': (9, 10),
+    'rider_bark': (4, 5, 7),
+    'rider_cheer': (8,),
+}
+
 def check_ogg(path):
     """refuse anything the game can't play: exactly one logical Ogg stream, and it must be Vorbis"""
     data = open(path, 'rb').read(); serials = set(); i = 0; first = None
@@ -48,11 +65,10 @@ def check_ogg(path):
     if len(serials) != 1 or first != b'\x01vorbis':
         raise SystemExit('%s: %d streams, first packet %r - the game cannot play this' % (path, len(serials), first))
 
-def main(src, assets):
-    out = os.path.join(assets, 'sounds', 'entity', 'bearer', 'spliced')
+def cut(src, pieces, out):
     os.makedirs(out, exist_ok=True)
-    for i, (a, b) in enumerate(PIECES):
-        nxt = PIECES[i + 1][0] if i + 1 < len(PIECES) else b + 1.0
+    for i, (a, b) in enumerate(pieces):
+        nxt = pieces[i + 1][0] if i + 1 < len(pieces) else b + 1.0
         a0 = max(0.0, a - 0.04); b0 = min(nxt - 0.02, b + 0.18)          # keep the breath in and the tail out
         d = b0 - a0
         # -map 0:a:0 / -vn: audio only - an mp3's cover art would otherwise ride along as a video stream, and the
@@ -60,6 +76,10 @@ def main(src, assets):
         subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-ss', '%.3f' % a0, '-t', '%.3f' % d, '-i', src, '-map', '0:a:0', '-vn', '-ac', '1', '-ar', '44100',
                         '-af', 'afade=t=in:d=0.02,afade=t=out:st=%.3f:d=0.12' % max(0.0, d - 0.12),
                         '-c:a', 'libvorbis', '-q:a', '5', os.path.join(out, 'p%02d.ogg' % i)], check=True)
+
+def ravager(src, assets):
+    out = os.path.join(assets, 'sounds', 'entity', 'bearer', 'spliced')
+    cut(src, PIECES, out)
     # the rider-lost howl: the chain going slack, then the roar
     chain = os.path.join(assets, 'sounds', 'entity', 'bearer', 'rider_lost.ogg')
     subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-i', chain, '-i', os.path.join(out, 'p%02d.ogg' % RIDER_LOST),
@@ -74,5 +94,16 @@ def main(src, assets):
     json.dump(d, open(sj, 'w'), indent=2)
     print('%d pieces cut; %d events pointed at them' % (len(PIECES), len(EVENTS) + 1))
 
+def pillager(src, assets):
+    out = os.path.join(assets, 'sounds', 'entity', 'cultist', 'spliced')
+    cut(src, PILLAGER, out)
+    for f in os.listdir(out): check_ogg(os.path.join(out, f))
+    sj = os.path.join(assets, 'sounds', 'sounds.json')
+    d = json.load(open(sj))
+    for ev, idx in PILLAGER_EVENTS.items():
+        d[ev] = {'sounds': ['entity/cultist/spliced/p%02d.ogg' % i for i in idx]}
+    json.dump(d, open(sj, 'w'), indent=2)
+    print('%d pieces cut; %d events pointed at them' % (len(PILLAGER), len(PILLAGER_EVENTS)))
+
 if __name__ == '__main__':
-    main(sys.argv[1], sys.argv[2])
+    {'ravager': ravager, 'pillager': pillager}[sys.argv[1]](sys.argv[2], sys.argv[3])

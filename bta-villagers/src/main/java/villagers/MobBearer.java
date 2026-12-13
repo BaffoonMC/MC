@@ -259,6 +259,8 @@ public class MobBearer extends MobMonster {
 			for (int i = 0; i < 12; i++)
 				this.world.spawnParticle("reddust", e.x + (this.random.nextDouble() - 0.5), e.y + 1.0 + this.random.nextDouble() * 0.6, e.z + (this.random.nextDouble() - 0.5), 0, 0, 0, 0, false);
 			this.world.playSoundAtEntity(null, this, "btavillagers:bearer_lunge_hit", 1.6F, 1.0F);
+			if (this.passenger instanceof MobBearerRider)                // the man on top whoops at it
+				this.world.playSoundAtEntity(null, (Entity) this.passenger, "btavillagers:rider_cheer", 1.3F, 1.0F);
 			lungeHit = true;
 			return;
 		}

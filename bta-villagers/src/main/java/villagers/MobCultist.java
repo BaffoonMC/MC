@@ -40,6 +40,11 @@ public class MobCultist extends MobVillager implements Enemy, IItemHolding {
 	private MobSphere ritual;
 	private int ritualCheck;
 
+	// the cult's own voice (every rank, the Bearer's rider and the Blood Priest too); quiet mid-chant - the chorus is its voice then
+	@Override public String getLivingSound() { return isChanting() ? null : "btavillagers:cultist_idle"; }
+	@Override protected String getHurtSound() { return "btavillagers:cultist_hurt"; }
+	@Override protected String getDeathSound() { return "btavillagers:cultist_death"; }
+
 	/** Whether this cultist is chanting a Sphere into the world (Flayers guard; they don't chant). */
 	public boolean isChanting() { return rank() != FLAYER && ritual != null; }
 

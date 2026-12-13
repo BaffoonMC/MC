@@ -155,5 +155,27 @@
     "sounds": [
       "entity/bearer/rider_death.ogg"
     ]
+  },
+  "cultist_idle": {
+    "sounds": [
+      "entity/cultist/idle1.ogg",
+      "entity/cultist/idle2.ogg"
+    ]
+  },
+  "cultist_hurt": {
+    "sounds": [
+      "entity/cultist/hurt1.ogg",
+      "entity/cultist/hurt2.ogg"
+    ]
+  },
+  "cultist_death": {
+    "sounds": [
+      "entity/cultist/death.ogg"
+    ]
+  },
+  "rider_cheer": {
+    "sounds": [
+      "entity/bearer/rider_bark.ogg"
+    ]
   }
 }
