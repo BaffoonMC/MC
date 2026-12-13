@@ -228,8 +228,7 @@ public class ScreenDeathScene extends Screen {
 		GLRenderer.modelM4f().translate(px, py, 0.0F).scale(k, k, 1.0F);
 		mc.textureManager.loadTexture("/assets/btavillagers/textures/gui/death/" + DeathScenes.SCENES[scene] + "_" + (panel + 1) + ".png").bind();
 		drawTexturedModalRect(0, 0, 0, 0, PW, PH, 1.0 / 1024.0, 1.0 / 512.0);
-		int[] face = DeathScenes.FACES[scene][panel];
-		if (face != null) drawFace(face);
+		drawYou(DeathScenes.SCENES[scene] + "_" + (panel + 1));
 		GLRenderer.popFrame();
 		// fading up out of black, and away again - or, at the end, dimming where it is
 		float vis = ending ? 1.0F - 0.72F * ease(clamp01(te / 2.2F)) : Math.min(clamp01(t / FADE_IN), panel == panels() - 1 ? 1.0F : clamp01((dur - t) / FADE_OUT));
@@ -271,8 +270,36 @@ public class ScreenDeathScene extends Screen {
 		if (!buttonsShown && te > 2.8F) { buttonsShown = true; addButtons(); }
 	}
 
-	/** Your face off your skin, into the gap, darkened to the picture; then the blood painted over it. */
-	private void drawFace(int[] f) {
+	private static final java.util.Map<String, float[][]> QUADS = new java.util.HashMap<>();
+
+	/** A still's faces of you: row 0 the tint, then per face {layer, shade, u0, v0, x0, y0, ... u3, v3, x3, y3}; null if you aren't in it. */
+	private static float[][] quads(String key) {
+		if (QUADS.containsKey(key)) return QUADS.get(key);
+		float[][] out = null;
+		try (java.io.InputStream in = ScreenDeathScene.class.getResourceAsStream("/assets/btavillagers/textures/gui/death/" + key + ".quads")) {
+			if (in != null) {
+				java.util.List<float[]> rows = new java.util.ArrayList<>();
+				java.io.BufferedReader r = new java.io.BufferedReader(new java.io.InputStreamReader(in, java.nio.charset.StandardCharsets.UTF_8));
+				for (String line; (line = r.readLine()) != null; ) {
+					line = line.trim();
+					if (line.isEmpty()) continue;
+					String[] p = line.split("\\s+");
+					int from = p[0].equals("tint") ? 1 : 0;
+					float[] row = new float[p.length - from];
+					for (int i = from; i < p.length; i++) row[i - from] = Float.parseFloat(p[i]);
+					rows.add(row);
+				}
+				out = rows.toArray(new float[0][]);
+			}
+		} catch (Exception ignored) {}
+		QUADS.put(key, out);
+		return out;
+	}
+
+	/** You, off your own skin, every face the picture shows, lit and darkened to it; then the picture with you cut out goes back over. */
+	private void drawYou(String key) {
+		float[][] q = quads(key);
+		if (q == null) return;
 		Player p = mc.thePlayer;
 		boolean bound = false;
 		try {
@@ -281,16 +308,20 @@ public class ScreenDeathScene extends Screen {
 				if (r instanceof MobRendererPlayer) { ((MobRendererPlayer) r).loadEntityTexture(p); bound = true; }
 			}
 		} catch (Throwable ignored) {}
-		if (bound) {
-			GLRenderer.pushFrame();
-			GLRenderer.modelM4f().translate(f[0], f[1], 0.0F).scale(f[2] / 8.0F, f[3] / 8.0F, 1.0F);
-			GLRenderer.setColor4f(0.82F, 0.56F, 0.5F, 1.0F);
-			drawTexturedModalRect(0, 0, 8, 8, 8, 8, 1.0 / 64.0, 1.0 / 64.0);      // the face
-			drawTexturedModalRect(0, 0, 40, 8, 8, 8, 1.0 / 64.0, 1.0 / 64.0);     // and whatever is worn over it
+		if (bound) {                                                          // (if not, the still's own stand-in shows through)
+			net.minecraft.client.render.tessellator.TessellatorGeneral t = GLRenderer.getTessellator();
+			float[] tint = q[0];
+			for (int i = 1; i < q.length; i++) {
+				float[] f = q[i];
+				float sh = f[1];
+				GLRenderer.setColor4f(tint[0] * sh, tint[1] * sh, tint[2] * sh, 1.0F);
+				t.startDrawingQuads();
+				for (int c = 0; c < 4; c++) t.addVertexWithUV(f[4 + c * 4], f[5 + c * 4], 0.0, f[2 + c * 4] / 64.0, f[3 + c * 4] / 64.0);
+				t.draw();
+			}
 			GLRenderer.setColor4f(1.0F, 1.0F, 1.0F, 1.0F);
-			GLRenderer.popFrame();
 		}
-		mc.textureManager.loadTexture("/assets/btavillagers/textures/gui/death/" + DeathScenes.SCENES[scene] + "_" + (panel + 1) + "_face.png").bind();
+		mc.textureManager.loadTexture("/assets/btavillagers/textures/gui/death/" + key + "_over.png").bind();
 		drawTexturedModalRect(0, 0, 0, 0, PW, PH, 1.0 / 1024.0, 1.0 / 512.0);
 	}
 

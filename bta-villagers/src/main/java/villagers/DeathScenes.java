@@ -5,8 +5,9 @@ import net.minecraft.core.entity.Entity;
 /**
  * Death scenes: when the cult kills you, a few painted stills of what it does with you play before the death screen
  * (ScreenDeathScene). Which scene depends on what killed you. The stills are textures/gui/death/<scene>_<n>.png,
- * posed from the mod's own models and painted over; on the ones where you end up on display, FACES gives the
- * gap left for your face (in the still's own 640x400 pixels), and <scene>_<n>_face.png is painted over it.
+ * posed from the mod's own models and painted over. Where you are in the picture, <scene>_<n>.quads lists every face
+ * of you it shows (the four corners on the picture, the square of skin for each) so the game draws you from your own
+ * skin, and <scene>_<n>_over.png - the picture with you cut out of it, and the blood - goes back over the top.
  *
  * Common code (no client classes): the player's death records the scene here; the client plays it.
  */
@@ -22,15 +23,6 @@ public final class DeathScenes {
 		{"He hummed while he worked.", "He kept the parts he liked.", "What was left, he put up by the road."},
 		{"They sang while he worked.", "The Sphere looked at you for a long time.", "Then it looked away. You were not enough."},
 	};
-	/** Per scene, per still: {x, y, w, h} of your face, or null where it isn't shown. */
-	public static final int[][][] FACES = {
-		{null, null, {407, 185, 116, 117}, null},
-		{null, null, {188, 200, 132, 132}},
-		{null, null, {320, 103, 78, 78}},
-		{null, null, {216, 117, 84, 83}},
-		{null, null, {320, 103, 78, 78}},
-	};
-
 	private static volatile int pending = -1;
 
 	public static int index(String scene) {
