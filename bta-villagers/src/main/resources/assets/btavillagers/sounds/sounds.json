@@ -200,5 +200,47 @@
     "sounds": [
       "ambient/village/sting.ogg"
     ]
+  },
+  "death_drone": {
+    "sounds": [
+      "death/drone.ogg"
+    ]
+  },
+  "death_beat": {
+    "sounds": [
+      "death/beat.ogg"
+    ]
+  },
+  "death_quill": {
+    "sounds": [
+      "death/quill1.ogg",
+      "death/quill2.ogg",
+      "death/quill3.ogg"
+    ]
+  },
+  "death_flies": {
+    "sounds": [
+      "death/flies.ogg"
+    ]
+  },
+  "death_creak": {
+    "sounds": [
+      "death/creak.ogg"
+    ]
+  },
+  "death_drag": {
+    "sounds": [
+      "death/drag.ogg"
+    ]
+  },
+  "death_blade": {
+    "sounds": [
+      "death/blade.ogg"
+    ]
+  },
+  "death_choir": {
+    "sounds": [
+      "death/choir.ogg"
+    ]
   }
 }

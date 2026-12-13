@@ -24,6 +24,28 @@ public class ScreenDeathScene extends Screen {
 	private int panel = -1;
 	private long panelStart, endStart;
 	private boolean ending;
+	// the sound of it: a drone under everything, a heartbeat slowing until it stops, a quill writing the captions,
+	// and each scene's own sounds, cued against its pictures (tools/death_scene_sound.py)
+	private long sceneStart;
+	private float nextBeat = 0.4F, beatGap = 0.5F;
+	private int quillAt, cueDone;
+	private static final String DRONE = "btav_death_drone", FLIES = "btav_death_flies", CHOIR = "btav_death_choir";
+	/** {scene, picture, seconds in, sound, volume, pitch, id or null} */
+	private static final Object[][] CUES = {
+		{0, 0, 0.4F, "btavillagers:bearer_step", 0.8F, 0.9F, null}, {0, 0, 1.6F, "btavillagers:bearer_step", 0.85F, 0.88F, null},
+		{0, 0, 2.8F, "btavillagers:bearer_step", 0.9F, 0.86F, null}, {0, 0, 4.0F, "btavillagers:bearer_step", 0.95F, 0.85F, null},
+		{0, 2, 0.2F, "btavillagers:death_flies", 0.5F, 1.0F, FLIES},
+		{1, 0, 0.6F, "btavillagers:death_creak", 0.6F, 1.0F, null},
+		{1, 1, 0.8F, "btavillagers:body_thud", 0.9F, 0.7F, null},
+		{1, 2, 0.3F, "btavillagers:death_creak", 0.5F, 0.9F, null}, {1, 2, 0.5F, "btavillagers:death_flies", 0.45F, 1.0F, FLIES},
+		{2, 0, 1.0F, "btavillagers:cultist_idle", 0.4F, 0.75F, null}, {2, 0, 2.6F, "btavillagers:cultist_idle", 0.35F, 0.7F, null},
+		{2, 1, 0.3F, "btavillagers:death_drag", 0.7F, 1.0F, null},
+		{2, 2, 0.3F, "btavillagers:death_flies", 0.5F, 1.0F, FLIES},
+		{3, 1, 0.3F, "btavillagers:death_blade", 0.7F, 1.0F, null},
+		{3, 2, 0.3F, "btavillagers:death_flies", 0.5F, 1.0F, FLIES},
+		{4, 0, 0.3F, "btavillagers:death_choir", 0.7F, 1.0F, CHOIR},
+		{4, 2, 0.3F, "btavillagers:death_flies", 0.5F, 1.0F, FLIES},
+	};
 
 	public ScreenDeathScene(int scene) {
 		super();
@@ -38,6 +60,8 @@ public class ScreenDeathScene extends Screen {
 		if (panel < 0) {
 			mc.sndManager.stopMusic();
 			mc.sndManager.playSound("btavillagers:village_sting", SoundCategory.GUI_SOUNDS, 1.0F, 0.8F);
+			mc.sndManager.playSoundWithID("btavillagers:death_drone", SoundCategory.GUI_SOUNDS, 0.55F, 1.0F, DRONE);
+			sceneStart = System.nanoTime();
 			next();
 		}
 	}
@@ -48,13 +72,53 @@ public class ScreenDeathScene extends Screen {
 
 	private void next() {
 		panelStart = System.nanoTime();
-		if (panel + 1 >= panels()) { ending = true; endStart = panelStart; return; }
+		if (panel + 1 >= panels()) { ending = true; endStart = panelStart; silence(); return; }   // and then nothing
 		panel++;
+		quillAt = 0; cueDone = 0;
 		if (panel > 0) mc.sndManager.playSound("btavillagers:body_thud", SoundCategory.GUI_SOUNDS, 0.7F, 0.55F);
 	}
 
 	private void finish() {
+		silence();
 		mc.displayScreen(new ScreenGameOver());
+	}
+
+	/** Cuts the long sounds off (the sound system lives in a library loaded at runtime, so it is reached by name). */
+	private void silence() {
+		try {
+			Object ss = net.minecraft.client.sound.SoundEngine.class.getMethod("getSoundSystem").invoke(null);
+			if (ss == null) return;
+			java.lang.reflect.Method stop = ss.getClass().getMethod("stop", String.class);
+			for (String id : new String[]{DRONE, FLIES, CHOIR}) stop.invoke(ss, id);
+		} catch (Throwable ignored) {}
+	}
+
+	private void play(String sound, float vol, float pitch, String id) {
+		if (id != null) mc.sndManager.playSoundWithID(sound, SoundCategory.GUI_SOUNDS, vol, pitch, id);
+		else mc.sndManager.playSound(sound, SoundCategory.GUI_SOUNDS, vol, pitch);
+	}
+
+	/** This frame's sounds: the heartbeat (slower each beat, stopping when the last picture comes), the quill, the cues. */
+	private void sounds(float t, int typed) {
+		float st = (System.nanoTime() - sceneStart) / 1.0E9F;
+		if (panel < panels() - 1 && st >= nextBeat) {
+			play("btavillagers:death_beat", 0.7F, 1.0F, null);
+			beatGap *= 1.045F;
+			nextBeat = st + beatGap;
+		}
+		while (typed >= quillAt + 5) {
+			quillAt += 5;
+			play("btavillagers:death_quill", 0.18F, 0.9F + (float) Math.random() * 0.2F, null);
+		}
+		int k = 0;
+		for (Object[] c : CUES) {
+			if ((Integer) c[0] != scene || (Integer) c[1] != panel) continue;
+			if ((cueDone & (1 << k)) == 0 && t >= (Float) c[2]) {
+				cueDone |= 1 << k;
+				play((String) c[3], (Float) c[4], (Float) c[5], (String) c[6]);
+			}
+			k++;
+		}
 	}
 
 	private static float clamp01(float v) { return v < 0 ? 0 : v > 1 ? 1 : v; }
@@ -87,6 +151,7 @@ public class ScreenDeathScene extends Screen {
 		// the caption, typed out
 		String cap = DeathScenes.CAPTIONS[scene][panel];
 		int n = Math.max(0, Math.min(cap.length(), (int) ((t - TYPE_START) * CHARS_PER_S)));
+		sounds(t, n);
 		if (n > 0) {
 			int ca = Math.max(16, (int) (clamp01((dur - t) / FADE_OUT) * 255.0F));
 			drawStringCenteredShadow(fontRenderer, cap.substring(0, n), width / 2, py + ph + 12, (ca << 24) | 0xD6C6AA);
