@@ -47,8 +47,11 @@ public class ScreenDeathScene extends Screen {
 		{1, 1, 0.8F, "btavillagers:body_thud", 0.9F, 0.7F, null},
 		{1, 2, 0.3F, "btavillagers:death_creak", 0.42F, 0.9F, null}, {1, 2, 0.5F, "btavillagers:death_flies", 0.6F, 1.0F, FLIES},
 		{2, 0, 1.0F, "btavillagers:cultist_idle", 0.4F, 0.75F, null}, {2, 0, 2.6F, "btavillagers:cultist_idle", 0.35F, 0.7F, null},
-		{2, 1, 0.3F, "btavillagers:death_drag", 0.55F, 1.0F, null},
-		{2, 2, 0.3F, "btavillagers:death_flies", 0.6F, 1.0F, FLIES},
+		{2, 1, 0.4F, "btavillagers:rider_cheer", 0.9F, 1.15F, null}, {2, 1, 1.2F, "btavillagers:rider_cheer", 0.85F, 0.92F, null},   // round you, laughing
+		{2, 1, 1.9F, "btavillagers:cultist_idle", 0.6F, 1.2F, null}, {2, 1, 2.3F, "btavillagers:rider_cheer", 0.9F, 1.3F, null},
+		{2, 1, 3.1F, "btavillagers:rider_cheer", 0.8F, 1.05F, null}, {2, 1, 4.0F, "btavillagers:rider_cheer", 0.7F, 0.85F, null},
+		{2, 2, 0.3F, "btavillagers:death_drag", 0.55F, 1.0F, null},
+		{2, 3, 0.3F, "btavillagers:death_flies", 0.6F, 1.0F, FLIES},
 		{3, 1, 0.3F, "btavillagers:death_blade", 0.55F, 1.0F, null},
 		{3, 2, 0.3F, "btavillagers:death_flies", 0.6F, 1.0F, FLIES},
 		{4, 0, 0.3F, "btavillagers:death_choir", 0.7F, 1.0F, CHOIR},

@@ -19,7 +19,8 @@ public final class DeathScenes {
 		{"It did not hurry. It knew you would stop running.", "The one on its back laughed when it lifted you.",
 			"There was room at the top of the stake.", "From up there, you could still see your house."},
 		{"He was already looking for a new one.", "He let the old one fall.", "You are lighter than the last one. He likes that."},
-		{"They came out of the dark all at once.", "They were gentle with you. That was the worst part.", "By morning you were up on the hill with the others."},
+		{"They came out of the dark all at once.", "They stood over you and laughed. They could not stop.",
+			"They were gentle with you. That was the worst part.", "By morning you were up on the hill with the others."},
 		{"He hummed while he worked.", "He kept the parts he liked.", "What was left, he put up by the road."},
 		{"They sang while he worked.", "The Sphere looked at you for a long time.", "Then it looked away. You were not enough."},
 	};
@@ -74,6 +75,7 @@ public final class DeathScenes {
 	public static String still(int scene, int panel, int head, int trophy) {
 		if (scene == 0 && panel == 0) return "bearer_1_h" + head + "_t" + trophy;
 		if (scene == 0 && panel == 3) return "bearer_4_h" + head + "_d" + (trophy == 4 ? 1 : 0);
+		if (scene == 2) return panel == 0 ? "acolytes_1" : panel == 1 ? "acolytes_laugh" : "acolytes_" + panel;
 		return SCENES[scene] + "_" + (panel + 1);
 	}
 }
