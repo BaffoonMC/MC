@@ -20,7 +20,7 @@ public abstract class WorldClientMixin {
 			cir.setReturnValue(new Vector3f(0.09F, 0.012F, 0.02F));   // inside the Foam there is no sky, only red dark
 			return;
 		}
-		float vk = villagers.VillageDread.level() * 0.75F;               // an abandoned village: a low, colourless overcast
+		float vk = villagers.VillageDread.level() * 0.45F;               // an abandoned village: a low, colourless overcast
 		if (vk > 0.002F && cir.getReturnValue() != null) {
 			Vector3fc v = cir.getReturnValue();
 			cir.setReturnValue(new Vector3f(v.x() + (0.33F - v.x()) * vk, v.y() + (0.35F - v.y()) * vk, v.z() + (0.34F - v.z()) * vk));
@@ -41,7 +41,7 @@ public abstract class WorldClientMixin {
 			cir.setReturnValue(new Vector3f(0.13F, 0.02F, 0.03F));   // inside the Foam there is no sky, only red dark
 			return;
 		}
-		float vk = villagers.VillageDread.level() * 0.85F;               // the fog there: grey, faintly sick green
+		float vk = villagers.VillageDread.level() * 0.55F;               // the fog there: grey, faintly sick green
 		if (vk > 0.002F && cir.getReturnValue() != null) {
 			Vector3fc v = cir.getReturnValue();
 			cir.setReturnValue(new Vector3f(v.x() + (0.40F - v.x()) * vk, v.y() + (0.43F - v.y()) * vk, v.z() + (0.39F - v.z()) * vk));

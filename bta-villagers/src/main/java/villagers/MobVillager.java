@@ -12,6 +12,8 @@ import net.minecraft.core.world.World;
  * Right-click one to open its trading window.
  */
 public class MobVillager extends MobPathfinder {
+	/** Client stand-ins only (RendererCorpse): a body taken down off a stake wears this staked skin, face | 8 if through the mouth; -1 otherwise. */
+	public int deadSkin = -1;
 	public MobVillager(World world) {
 		super(world);
 		this.setTextureIdentifier(Villagers.MOD_ID, "villager");

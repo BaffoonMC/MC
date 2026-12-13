@@ -11,8 +11,7 @@ import net.minecraft.core.world.World;
  * out from the seed, like /locate - so it is there before you can see a single roof), and from that:
  *  - level(): 0..1, how thick the fog and how grey the sky (the fog and sky mixins read it), easing in over seconds;
  *  - silence: no music starts while you are in one, and any playing stops as you walk in;
- *  - the soundscape: wind under everything, a shutter or door creaking somewhere off in the fog, now and then the
- *    cult's chant from far away with no clear direction;
+ *  - the soundscape: wind under everything, and a shutter or door creaking somewhere off in the fog;
  *  - the moment you walk in: a low drone and a line on the screen, once per village per visit.
  */
 public final class VillageDread {
@@ -24,7 +23,7 @@ public final class VillageDread {
 	private static int cx = Integer.MIN_VALUE, cz;
 	private static int lastCx = Integer.MIN_VALUE, lastCz;
 	private static boolean inside;
-	private static int scan, windIn, creakIn, chantIn;
+	private static int scan, windIn, creakIn;
 	private static long titleNano = -1;
 	public static final String TITLE = "It's very quiet here.";
 
@@ -70,12 +69,6 @@ public final class VillageDread {
 			double a = r.nextDouble() * Math.PI * 2, d = 8 + r.nextDouble() * 14;
 			mc.sndManager.playSoundAt("btavillagers:village_creak", SoundCategory.WORLD_SOUNDS,
 				(float) (p.x + Math.cos(a) * d), (float) (p.y + 1), (float) (p.z + Math.sin(a) * d), 0.8F * level, 0.85F + r.nextFloat() * 0.3F);
-		}
-		if (--chantIn <= 0) {                                         // and further off than that
-			chantIn = 600 + r.nextInt(700);
-			double a = r.nextDouble() * Math.PI * 2, d = 28 + r.nextDouble() * 14;
-			mc.sndManager.playSoundAt("btavillagers:village_chant_far", SoundCategory.WORLD_SOUNDS,
-				(float) (p.x + Math.cos(a) * d), (float) (p.y + 2), (float) (p.z + Math.sin(a) * d), 1.0F * level, 0.85F + r.nextFloat() * 0.15F);
 		}
 	}
 

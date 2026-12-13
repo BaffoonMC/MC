@@ -133,5 +133,6 @@ for skin in range(5):
         stake_box(T, 16, 64, 3, int(POSES[pose]['top'] - LOW), 3, r, 0.22)
         stake_box(T, 32, 64, 2, 3, 2, r, 0.6)
         Image.fromarray(T).save(os.path.join(TEX, '%d_%s.png' % (skin, pose)))
+        Image.fromarray(T[:64]).save(os.path.join(TEX, 'dead_%d_%s.png' % (skin, pose)))   # the same body, off the stake, on the villager's 64x64 sheet
 for name, p in POSES.items(): geo('impaled_' + name, p)
 print('impaled: 2 poses x 5 faces')

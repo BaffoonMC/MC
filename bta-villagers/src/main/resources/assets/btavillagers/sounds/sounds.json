@@ -196,12 +196,6 @@
       "ambient/village/flies2.ogg"
     ]
   },
-  "village_chant_far": {
-    "sounds": [
-      "ambient/village/chant_far1.ogg",
-      "ambient/village/chant_far2.ogg"
-    ]
-  },
   "village_sting": {
     "sounds": [
       "ambient/village/sting.ogg"

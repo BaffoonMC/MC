@@ -7,7 +7,7 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 import villagers.VillageDread;
 
-/** Near an abandoned village the fog closes in until you can see perhaps twenty blocks: roofs and stakes loom out of it. */
+/** Near an abandoned village the fog closes in until you can see perhaps forty-odd blocks: roofs and stakes loom out of it. */
 @Mixin(FogManager.class)
 public abstract class FogManagerMixin {
 	@Inject(method = "setupFog", at = @At("RETURN"))
@@ -16,7 +16,7 @@ public abstract class FogManagerMixin {
 		if (k <= 0.002F) return;
 		FogManager.FogState st = cir.getReturnValue();
 		if (st == null || st.fogMode != FogManager.FogState.Mode.LINEAR) return;     // leave water, lava and blindness alone
-		float end = Math.min(st.fogEnd, 20.0F), start = Math.min(st.fogStart, 1.5F);
+		float end = Math.min(st.fogEnd, 44.0F), start = Math.min(st.fogStart, 6.0F);
 		st.fogEnd += (end - st.fogEnd) * k;
 		st.fogStart += (start - st.fogStart) * k;
 	}

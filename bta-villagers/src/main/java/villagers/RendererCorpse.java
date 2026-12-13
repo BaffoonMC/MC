@@ -43,6 +43,7 @@ public class RendererCorpse extends EntityRenderer<MobCorpse> {
 					case 1: MobCultist cu = new MobCultist(c.world); cu.setRank(c.look()); m = cu; break;
 					case 2: m = new MobBloodPriest(c.world); break;
 					case 3: m = new MobDefendor(c.world); break;
+					case 4: MobVillager dv = new MobVillager(c.world); dv.setSkinVariant(c.look() & 7); dv.deadSkin = c.look(); m = dv; break;
 					default: m = new MobVillager(c.world); m.setSkinVariant(c.look());
 				}
 		}

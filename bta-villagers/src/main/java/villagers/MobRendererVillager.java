@@ -19,6 +19,11 @@ public class MobRendererVillager extends MobRenderer<MobVillager> {
 
 	@Override
 	public void loadEntityTexture(MobVillager mob) {
+		if (mob.deadSkin >= 0) {                                       // a body off a stake keeps the face and blood it had there
+			this.renderDispatcher.textureManager.loadTexture("/assets/btavillagers/textures/entity/impaled/dead_"
+				+ Math.min(4, mob.deadSkin & 7) + ((mob.deadSkin & 8) != 0 ? "_mouth" : "_back") + ".png").bind();
+			return;
+		}
 		BufferedImage[] images = VanillaTextures.images;
 		if (images != null) {
 			try {

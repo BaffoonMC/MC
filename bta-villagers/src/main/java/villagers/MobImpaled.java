@@ -83,7 +83,7 @@ public class MobImpaled extends net.minecraft.core.entity.Mob {
 		// the body slides off and lies at the foot of the stake, face as it was
 		float yaw = this.yRot;
 		double[] f = Corpses.fallen(0, yaw);
-		MobCorpse.lay(this.world, 0, this.x + f[0], this.y, this.z + f[1], yaw, 1, 0, false, 0, face());
+		MobCorpse.lay(this.world, 0, this.x + f[0], this.y, this.z + f[1], yaw, 1, 0, false, 4, face() | (throughMouth() ? 8 : 0));   // same skin, same blood
 		this.setSkinVariant(this.getSkinVariant() | 16);
 		return false;
 	}

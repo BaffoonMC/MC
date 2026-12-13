@@ -1,9 +1,8 @@
-"""The abandoned village's soundscape - synthesised here (the distant chant is the mod's own chant, pushed far off).
+"""The abandoned village's soundscape - synthesised here.
 
     wind        a low, hollow wind with gusts in it (laid under everything while you are there)
     creak1-3    a shutter or a door somewhere, moving in that wind
     flies1-2    the buzz around the staked bodies
-    chant_far1-2  the cult's chant, from far away and no clear direction
     sting       what you hear as you walk in: a low drone that swells and sinks
 
     python3 tools/village_ambience_sound.py -> sounds/ambient/village/*.ogg
@@ -54,17 +53,6 @@ for i in range(2):                                                   # flies: a 
         v += fly * (0.3 + 0.7 * smooth_noise(d, 1.5)) * rng.uniform(0.4, 1.0)
     v = bp(v, 150, 3000); v[:2000] *= np.linspace(0, 1, 2000); v[-4000:] *= np.linspace(1, 0, 4000)
     write('flies%d' % (i + 1), v, peak=0.5, reel=False)
-
-CH = os.path.join(HERE, '..', 'src/main/resources/assets/btavillagers/sounds')
-for i in (1, 2):                                                     # the chant, far off: dulled, smeared, echoing
-    w = '/tmp/chant%d_src.wav' % i
-    subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-i', os.path.join(CH, 'chant%d.ogg' % i), '-ac', '1', '-ar', str(SR), w], check=True)
-    with wave.open(w) as f: c = np.frombuffer(f.readframes(f.getnframes()), np.int16) / 32767
-    c = lp(c, 900)
-    c = reverb(c, ((0.11, 0.6), (0.23, 0.45), (0.37, 0.35), (0.52, 0.25), (0.71, 0.18), (0.95, 0.12)))
-    c = np.concatenate([silence(0.3), c, silence(1.2)])
-    c = reverb(c, ((0.6, 0.3), (1.1, 0.15)))
-    write('chant_far%d' % i, c, peak=0.55, reel=False)
 
 # the sting: a cluster of low detuned tones swelling out of nothing, a sub under it, then sinking away
 d = 7.0; t = T(d)

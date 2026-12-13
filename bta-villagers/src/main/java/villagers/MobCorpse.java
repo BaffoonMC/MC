@@ -24,7 +24,7 @@ import net.minecraft.core.world.World;
  * It is a Mob only so the game saves it, sends it to clients and lets it be clicked like any creature;
  * it has no mind and cannot be hurt in the ordinary way. What it is rides in its one synced byte:
  * kind (bits 0-1: 0 villager-born, 1 cow, 2 pig, 3 sheep), rot (2-3), woolly (4), villager sort (5-7:
- * 0 villager, 1 cultist, 2 Blood Priest, 3 Defendor).
+ * 0 villager, 1 cultist, 2 Blood Priest, 3 Defendor, 4 a villager taken down off a stake - look is its staked skin).
  */
 public class MobCorpse extends Mob {
 	/** Not in the byte (no room): exact in singleplayer and in the save, default on a remote client. */
