@@ -93,17 +93,9 @@ def patchwork():
     seam(a, [(9, 14), (10, 14), (11, 14), (11, 15), (11, 16), (10, 17), (9, 17)])
     return a
 def scalp(T):
-    """villager 2 wears a purple cap; on the stake the cap is gone: matted dark hair (villager 3's) and bare, bloodied scalp"""
-    T = T.copy(); hair = villager(3)
-    purple = (T[..., 2].astype(int) > T[..., 0].astype(int) + 10) & (T[..., 2].astype(int) > T[..., 1].astype(int) + 30)
-    purple[18:] = False; purple[:, 32:] = False
-    T[purple] = hair[purple]
-    r = random.Random(11)
-    for y in range(0, 8):                                     # the crown: hair torn away in patches, scalp and blood
-        for x in range(8, 16):
-            v = r.random()
-            if v < 0.22: T[y, x, :3] = (176, 128, 104)
-            elif v < 0.3: T[y, x, :3] = (118, 18, 22)
+    """villager 2 wears a purple cap; on the stake the cap is gone and the crown is plain skin, like the back of his head"""
+    T = T.copy()
+    T[0:8, 8:16] = T[8:16, 24:32]
     return T
 FACE = patchwork(); TROPHY = corpse(scalp(dead(villager(2), 'hollow')))
 

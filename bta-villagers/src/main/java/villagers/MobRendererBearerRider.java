@@ -31,8 +31,9 @@ public class MobRendererBearerRider extends MobRendererCultist {
 		BoneTransform rl = model.getTransform("rightLeg"), ll = model.getTransform("leftLeg");
 		if (ra != null) { ra.rotX = ARM; ra.rotY = 0; ra.rotZ = 0; }
 		if (la != null) { la.rotX = ARM; la.rotY = 0; la.rotZ = 0; }
-		if (rl != null) { rl.rotX = LEG; rl.rotY = 0; rl.rotZ = -SPREAD; }
-		if (ll != null) { ll.rotX = LEG; ll.rotY = 0; ll.rotZ = SPREAD; }
+		// Dragonfly turns Z the other way from the geo file: +rotZ swings the right leg out to his right
+		if (rl != null) { rl.rotX = LEG; rl.rotY = 0; rl.rotZ = SPREAD; }
+		if (ll != null) { ll.rotX = LEG; ll.rotY = 0; ll.rotZ = -SPREAD; }
 		return model;
 	}
 }
