@@ -36,6 +36,12 @@ public abstract class PlayerMixin implements InhumanHolder {
 		villagers.DeathScenes.noteDeath(killer);                         // what the cult does with you, before the death screen
 	}
 
+	/** The cult hurting you: remembered a moment, so a fall it knocks you into still counts as its kill. */
+	@Inject(method = "hurt", at = @At("HEAD"))
+	private void vil$hurt(net.minecraft.core.entity.Entity attacker, int damage, net.minecraft.core.util.helper.DamageType type, CallbackInfoReturnable<Boolean> cir) {
+		villagers.DeathScenes.noteHit(attacker);
+	}
+
 	@Inject(method = "addAdditionalSaveData", at = @At("TAIL"))
 	private void vil$save(CompoundTag tag, CallbackInfo ci) { tag.putBoolean("btavillagers_inhuman", vil$isInhuman); }
 

@@ -24,6 +24,12 @@ public final class DeathScenes {
 		{"They sang while he worked.", "The Sphere looked at you for a long time.", "Then it looked away. You were not enough."},
 	};
 	private static volatile int pending = -1;
+	/** The Bearer that did it: its head (0-3) and what it carried on its stake (0-4), so the pictures show that one. */
+	private static volatile int pendingHead, pendingTrophy;
+	/** The last of the cult to hurt the player, and when: a fall it knocked you into still counts as its kill. */
+	private static Entity lastHit;
+	private static long lastHitAt;
+	private static final long HIT_GRACE_MS = 8000L;
 
 	public static int index(String scene) {
 		for (int i = 0; i < SCENES.length; i++) if (SCENES[i].equals(scene)) return i;
@@ -39,9 +45,35 @@ public final class DeathScenes {
 		return -1;
 	}
 
-	/** The player has just been killed by killer. */
-	public static void noteDeath(Entity killer) { pending = sceneFor(killer); }
+	/** The player has just been hurt by attacker. */
+	public static void noteHit(Entity attacker) {
+		if (sceneFor(attacker) < 0) return;
+		lastHit = attacker;
+		lastHitAt = System.currentTimeMillis();
+	}
+
+	/** The player has just been killed by killer - or by a fall, the void, lava, after the cult hit them a moment ago. */
+	public static void noteDeath(Entity killer) {
+		Entity k = killer;
+		if (sceneFor(k) < 0 && lastHit != null && System.currentTimeMillis() - lastHitAt < HIT_GRACE_MS) k = lastHit;
+		lastHit = null;
+		pending = sceneFor(k);
+		MobBearer b = k instanceof MobBearer ? (MobBearer) k : k instanceof MobBearerRider && k.vehicle instanceof MobBearer ? (MobBearer) k.vehicle : null;
+		if (b != null) { pendingHead = b.headVariant(); pendingTrophy = b.trophy(); }
+		else { pendingHead = (int) (Math.random() * 4); pendingTrophy = (int) (Math.random() * 5); }
+	}
 
 	/** The scene waiting to be played, once: -1 if none. */
 	public static int take() { int p = pending; pending = -1; return p; }
+
+	/** The Bearer's head and trophy, for the scene just taken. */
+	public static int head() { return Math.max(0, Math.min(3, pendingHead)); }
+	public static int trophy() { return Math.max(0, Math.min(4, pendingTrophy)); }
+
+	/** The picture for a still: the Bearer's own shots come in one per head and trophy. */
+	public static String still(int scene, int panel, int head, int trophy) {
+		if (scene == 0 && panel == 0) return "bearer_1_h" + head + "_t" + trophy;
+		if (scene == 0 && panel == 3) return "bearer_4_h" + head + "_d" + (trophy == 4 ? 1 : 0);
+		return SCENES[scene] + "_" + (panel + 1);
+	}
 }

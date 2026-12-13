@@ -55,9 +55,13 @@ public class ScreenDeathScene extends Screen {
 		{4, 2, 0.3F, "btavillagers:death_flies", 0.6F, 1.0F, FLIES},
 	};
 
+	private final int head, trophy;
+
 	public ScreenDeathScene(int scene) {
 		super();
 		this.scene = scene;
+		this.head = DeathScenes.head();
+		this.trophy = DeathScenes.trophy();
 	}
 
 	@Override public boolean isPauseScreen() { return false; }
@@ -233,9 +237,10 @@ public class ScreenDeathScene extends Screen {
 		GLRenderer.setColor4f(1.0F, 1.0F, 1.0F, 1.0F);
 		GLRenderer.pushFrame();
 		GLRenderer.modelM4f().translate(px, py, 0.0F).scale(k, k, 1.0F);
-		mc.textureManager.loadTexture("/assets/btavillagers/textures/gui/death/" + DeathScenes.SCENES[scene] + "_" + (panel + 1) + ".png").bind();
+		String still = DeathScenes.still(scene, panel, head, trophy);
+		mc.textureManager.loadTexture("/assets/btavillagers/textures/gui/death/" + still + ".png").bind();
 		drawTexturedModalRect(0, 0, 0, 0, PW, PH, 1.0 / 1024.0, 1.0 / 512.0);
-		drawYou(DeathScenes.SCENES[scene] + "_" + (panel + 1));
+		drawYou(still);
 		GLRenderer.popFrame();
 		drawRect(0, 0, width, py, 0xFF000000);                               // whatever of you falls outside the frame stays out of sight
 		drawRect(0, py + ph, width, height, 0xFF000000);
