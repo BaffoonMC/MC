@@ -60,6 +60,8 @@ public abstract class HudIngameMixin extends Gui {
 			this.drawStringCenteredShadow(this.fontRenderer, villagers.VillageDread.TITLE, 0, 0, (Math.max(8, (int) (ta * 230)) << 24) | 0xC9C4BC);
 			GLRenderer.popFrame();
 		}
+		float wake = villagers.ScreenDeathScene.wakeAlpha();          // waking from a death scene: the world fades in out of black
+		if (wake > 0.0F) this.drawRect(0, 0, sw, sh, ((int) (wake * 255) << 24));
 		float fa = SphereDread.flashAlpha();
 		if (fa > 0.0F) {                                                 // the moment the eyes open: white, then red
 			this.drawRect(0, 0, sw, sh, ((int) (fa * fa * 185) << 24) | 0xF4ECE4);

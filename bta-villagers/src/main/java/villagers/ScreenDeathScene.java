@@ -13,8 +13,9 @@ import net.minecraft.core.sound.SoundCategory;
 /**
  * Plays a death scene (DeathScenes): each still fades up out of black, its caption types itself out underneath,
  * then it fades away and the next one comes. Where you are on display, your own face - off your skin - is drawn
- * into the gap left for it, darkened to the picture, and the blood is painted over it. After the last one, a moment
- * of black, then the ordinary death screen. Click (or space) to move on; Esc skips to the death screen.
+ * into the gap left for it, darkened to the picture, and the blood is painted over it. After the last one the picture
+ * dims where it is, "You were taken." comes up over it, and then the way back: wake up (respawn - the world fades in
+ * out of black) or the title screen. Click (or space) to move on; Esc skips to the end.
  */
 @Environment(EnvType.CLIENT)
 public class ScreenDeathScene extends Screen {
@@ -26,6 +27,11 @@ public class ScreenDeathScene extends Screen {
 	private boolean ending;
 	/** While a scene plays, every other sound is held back (SoundEngineDeathSceneMixin). */
 	public static volatile boolean playing;
+	/** Set around the scene's own sounds, which are let through while everything else is held back. */
+	public static volatile boolean ownSound;
+	/** When you woke up (respawned) from a scene, for the world fading in out of black (HudIngameMixin). */
+	private static volatile long wokeAt;
+	private boolean buttonsShown;
 	// the sound of it: a drone under everything, a heartbeat slowing until it stops, a quill writing the captions,
 	// and each scene's own sounds, cued against its pictures (tools/death_scene_sound.py)
 	private long sceneStart;
@@ -59,11 +65,13 @@ public class ScreenDeathScene extends Screen {
 	@Override
 	public void init() {
 		super.init();
+		buttons.clear();
+		if (buttonsShown) addButtons();
 		if (panel < 0) {
 			playing = true;
 			hushWorld();
-			mc.sndManager.playSound("btavillagers:village_sting", SoundCategory.GUI_SOUNDS, 1.0F, 0.8F);
-			mc.sndManager.playSoundWithID("btavillagers:death_drone", SoundCategory.GUI_SOUNDS, 0.55F, 1.0F, DRONE);
+			play("btavillagers:village_sting", 1.0F, 0.8F, null);
+			play("btavillagers:death_drone", 1.0F, 1.0F, DRONE);
 			sceneStart = System.nanoTime();
 			next();
 		}
@@ -75,10 +83,10 @@ public class ScreenDeathScene extends Screen {
 
 	private void next() {
 		panelStart = System.nanoTime();
-		if (panel + 1 >= panels()) { ending = true; endStart = panelStart; silence(); return; }   // and then nothing
+		if (panel + 1 >= panels()) { toEnd(); return; }
 		panel++;
 		quillAt = 0; cueDone = 0;
-		if (panel > 0) mc.sndManager.playSound("btavillagers:body_thud", SoundCategory.GUI_SOUNDS, 0.7F, 0.55F);
+		if (panel > 0) play("btavillagers:body_thud", 0.9F, 0.55F, null);
 	}
 
 	@Override
@@ -119,22 +127,78 @@ public class ScreenDeathScene extends Screen {
 		} catch (Throwable ignored) {}
 	}
 
+	/** The scene's own sounds go out with the world's sounds (so they sit level with the game), let through by ownSound. */
 	private void play(String sound, float vol, float pitch, String id) {
-		if (id != null) mc.sndManager.playSoundWithID(sound, SoundCategory.GUI_SOUNDS, vol, pitch, id);
-		else mc.sndManager.playSound(sound, SoundCategory.GUI_SOUNDS, vol, pitch);
+		ownSound = true;
+		try {
+			if (id != null) mc.sndManager.playSoundWithID(sound, SoundCategory.WORLD_SOUNDS, vol, pitch, id);
+			else mc.sndManager.playSound(sound, SoundCategory.WORLD_SOUNDS, vol, pitch);
+		} finally { ownSound = false; }
+	}
+
+	/** The last picture is over (or skipped to): it stays, dimming, and the way back comes up over it. */
+	private void toEnd() {
+		if (ending) return;
+		ending = true;
+		endStart = System.nanoTime();
+	}
+
+	private void addButtons() {
+		boolean hardcore = mc.thePlayer != null && mc.thePlayer.getGamemode() == net.minecraft.core.player.gamemode.Gamemodes.HARDCORE;
+		net.minecraft.core.lang.I18n i18n = net.minecraft.core.lang.I18n.getInstance();
+		buttons.add(new net.minecraft.client.gui.ButtonElement(1, width / 2 - 100, height - 64,
+			hardcore ? i18n.translateKey("gui.game_over.button.respawn.spectator") : "Wake up"));
+		buttons.add(new net.minecraft.client.gui.ButtonElement(2, width / 2 - 100, height - 40, i18n.translateKey("gui.game_over.button.title_screen")));
+	}
+
+	@Override
+	protected void buttonClicked(net.minecraft.client.gui.ButtonElement b) {
+		if (b.id == 1) {                                                     // wake up: back into the world, out of black
+			playing = false;
+			silence();
+			if (mc.thePlayer != null) mc.thePlayer.respawnPlayer();
+			mc.displayScreen(null);
+			wokeAt = System.nanoTime();
+			play("btavillagers:death_beat", 1.0F, 1.0F, null);                // your heart, going again
+		} else if (b.id == 2) {                                              // as the death screen does it
+			playing = false;
+			silence();
+			if (mc.isMultiplayerWorld()) mc.currentWorld.sendQuittingDisconnectingPacket();
+			mc.changeWorld(null);
+			mc.displayScreen(new net.minecraft.client.gui.ScreenMainMenu());
+		}
+	}
+
+	/** How dark the world still is after waking from a scene: black for a moment, then fading out over a few seconds. */
+	public static float wakeAlpha() {
+		long w = wokeAt;
+		if (w == 0L) return 0.0F;
+		float s = (System.nanoTime() - w) / 1.0E9F;
+		if (s > 3.2F) { wokeAt = 0L; return 0.0F; }
+		if (s < 0.5F) return 1.0F;
+		float u = (s - 0.5F) / 2.7F;
+		return 1.0F - u * u * (3.0F - 2.0F * u);
+	}
+
+	/** Turns a long sound down, by name, without stopping it. */
+	private static void volumeOf(String id, float v) {
+		try {
+			Object ss = net.minecraft.client.sound.SoundEngine.class.getMethod("getSoundSystem").invoke(null);
+			if (ss != null) ss.getClass().getMethod("setVolume", String.class, float.class).invoke(ss, id, v);
+		} catch (Throwable ignored) {}
 	}
 
 	/** This frame's sounds: the heartbeat (slower each beat, stopping when the last picture comes), the quill, the cues. */
 	private void sounds(float t, int typed) {
 		float st = (System.nanoTime() - sceneStart) / 1.0E9F;
 		if (panel < panels() - 1 && st >= nextBeat) {
-			play("btavillagers:death_beat", 0.7F, 1.0F, null);
+			play("btavillagers:death_beat", 1.0F, 1.0F, null);
 			beatGap *= 1.045F;
 			nextBeat = st + beatGap;
 		}
 		while (typed >= quillAt + 5) {
 			quillAt += 5;
-			play("btavillagers:death_quill", 0.18F, 0.9F + (float) Math.random() * 0.2F, null);
+			play("btavillagers:death_quill", 0.45F, 0.9F + (float) Math.random() * 0.2F, null);
 		}
 		int k = 0;
 		for (Object[] c : CUES) {
@@ -153,12 +217,9 @@ public class ScreenDeathScene extends Screen {
 	public void render(int mx, int my, float partialTick) {
 		drawRect(0, 0, width, height, 0xFF000000);
 		long now = System.nanoTime();
-		if (ending) {                                                      // a moment of black, then the death screen
-			if ((now - endStart) / 1.0E9F > 1.4F) finish();
-			return;
-		}
 		float t = (now - panelStart) / 1.0E9F, dur = duration(panel);
-		if (t > dur) { next(); return; }
+		float te = ending ? (now - endStart) / 1.0E9F : 0.0F;
+		if (!ending && t > dur) { next(); if (!ending) return; te = 0.0F; }
 		int pw = Math.min(width - 20, (int) ((height - 46) * 1.6F)), ph = pw * PH / PW;
 		int px = (width - pw) / 2, py = Math.max(6, (height - ph - 30) / 2);
 		float k = pw / (float) PW;
@@ -170,18 +231,44 @@ public class ScreenDeathScene extends Screen {
 		int[] face = DeathScenes.FACES[scene][panel];
 		if (face != null) drawFace(face);
 		GLRenderer.popFrame();
-		// fading up out of black, and away again
-		float vis = Math.min(clamp01(t / FADE_IN), clamp01((dur - t) / FADE_OUT));
+		// fading up out of black, and away again - or, at the end, dimming where it is
+		float vis = ending ? 1.0F - 0.72F * ease(clamp01(te / 2.2F)) : Math.min(clamp01(t / FADE_IN), panel == panels() - 1 ? 1.0F : clamp01((dur - t) / FADE_OUT));
+		if (ending && panel < panels() - 1) vis = Math.min(vis, clamp01(1.0F - te / 0.6F) * 0.6F + 0.28F);
 		int a = (int) ((1.0F - vis) * 255.0F);
 		if (a > 0) drawRect(px, py, px + pw, py + ph, a << 24);
+		if (ending) {
+			String last = DeathScenes.CAPTIONS[scene][panel];                    // the last line lingers a moment, fading
+			int la = (int) (clamp01(1.0F - te / 1.4F) * 255.0F);
+			if (la > 8) drawStringCenteredShadow(fontRenderer, last, width / 2, py + ph + 12, (la << 24) | 0xD6C6AA);
+			endScreen(te, py, ph);
+			super.render(mx, my, partialTick);                                     // the buttons
+			return;
+		}
 		// the caption, typed out
 		String cap = DeathScenes.CAPTIONS[scene][panel];
 		int n = Math.max(0, Math.min(cap.length(), (int) ((t - TYPE_START) * CHARS_PER_S)));
 		sounds(t, n);
 		if (n > 0) {
-			int ca = Math.max(16, (int) (clamp01((dur - t) / FADE_OUT) * 255.0F));
+			int ca = panel == panels() - 1 ? 255 : Math.max(16, (int) (clamp01((dur - t) / FADE_OUT) * 255.0F));
 			drawStringCenteredShadow(fontRenderer, cap.substring(0, n), width / 2, py + ph + 12, (ca << 24) | 0xD6C6AA);
 		}
+	}
+
+	private static float ease(float u) { return u * u * (3.0F - 2.0F * u); }
+
+	/** Over the dimmed last picture: "You were taken.", a line under it, then the buttons. */
+	private void endScreen(float te, int py, int ph) {
+		volumeOf(DRONE, Math.max(0.25F, 1.0F - te / 4.0F));
+		float ta = clamp01((te - 0.9F) / 1.4F);
+		if (ta > 0.02F) {
+			GLRenderer.pushFrame();
+			GLRenderer.modelM4f().translate(width / 2.0F, py + ph * 0.36F, 0.0F).scale(2.6F, 2.6F, 1.0F);
+			drawStringCenteredShadow(fontRenderer, "You were taken.", 0, -4, (Math.max(8, (int) (ta * 255)) << 24) | 0xB01A1A);
+			GLRenderer.popFrame();
+		}
+		float la = clamp01((te - 2.0F) / 1.2F);
+		if (la > 0.02F) drawStringCenteredShadow(fontRenderer, "They will want you again.", width / 2, (int) (py + ph * 0.36F) + 22, (Math.max(8, (int) (la * 200)) << 24) | 0xC8B8A0);
+		if (!buttonsShown && te > 2.8F) { buttonsShown = true; addButtons(); }
 	}
 
 	/** Your face off your skin, into the gap, darkened to the picture; then the blood painted over it. */
@@ -209,12 +296,13 @@ public class ScreenDeathScene extends Screen {
 
 	@Override
 	public void mouseClicked(int mx, int my, int button) {
-		if (!ending) next();
+		if (ending) { super.mouseClicked(mx, my, button); return; }          // the buttons
+		next();
 	}
 
 	@Override
 	public void keyPressed(char c, int key, int mx, int my) {
-		if (key == 1) { finish(); return; }                                    // Esc: straight to the death screen
-		if (c == ' ' || key == 28) { if (!ending) next(); }
+		if (key == 1) { toEnd(); return; }                                     // Esc: straight to the end (it won't close)
+		if (!ending && (c == ' ' || key == 28)) next();
 	}
 }

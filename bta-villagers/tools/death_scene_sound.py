@@ -20,7 +20,18 @@ def env(n, a, d):
     if A: e[:A] = np.linspace(0, 1, A)
     if D: e[-D:] = np.linspace(1, 0, D)
     return e
+LOUD = {'drone': -11.0, 'beat': -12.0, 'quill1': -20.0, 'quill2': -20.0, 'quill3': -20.0, 'flies': -11.0, 'creak': -13.0,
+        'drag': -13.0, 'blade': -14.0, 'choir': -12.0}       # RMS targets in dBFS over the sounding part, to sit level with the game's own
+def loud(x, target):
+    """brought up to a loudness (measured over the sounding part only), soft-limited so the peaks stay under full scale"""
+    m = x if x.ndim == 1 else x.mean(1)
+    a = np.abs(m); on = a > 0.02 * a.max()
+    rms = np.sqrt(np.mean(m[on] ** 2)) + 1e-9
+    g = 10 ** (target / 20) / rms
+    return np.tanh(x * g * 1.3) / np.tanh(1.3) * 0.98 if g * a.max() > 0.98 else x * g
+
 def write(name, x):
+    x = loud(x, LOUD.get(name, -14.0))
     st = x if x.ndim == 2 else x[:, None]
     pcm = (np.clip(st, -1, 1) * 32767).astype('<i2').tobytes()
     subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-f', 's16le', '-ar', str(SR), '-ac', str(st.shape[1]), '-i', '-',
