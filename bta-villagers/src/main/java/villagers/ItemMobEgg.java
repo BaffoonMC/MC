@@ -24,6 +24,7 @@ public class ItemMobEgg extends Item {
 		m.setPos(pos.x() + side.offsetX() + 0.5, pos.y() + side.offsetY(), pos.z() + side.offsetZ() + 0.5);
 		m.spawnInit();
 		if (m instanceof MobCultist) ((MobCultist) m).setPersistent();
+		if (m instanceof MobApostle) ((MobApostle) m).setPersistent();
 		if (stack.hasCustomName()) m.setNickname(stack.getCustomName());
 		world.entityJoinedWorld(m);
 		if (player != null) stack.consumeItem(player);
