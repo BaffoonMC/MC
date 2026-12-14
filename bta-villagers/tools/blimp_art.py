@@ -1,8 +1,9 @@
 """The cult's blimp: model (geo json), skin, spawn-egg icon; and the bungee acolyte's rope and ground sigil.
 
 A balloon of hides of every shade sewn edge to edge under a rope net, red cloth fins at the tail, and slung under
-it a dark wooden gondola with a pointed bow, an iron keel, two lanterns at the front, a propeller at the stern
-and the cult's banner hanging off its side. An acolyte stands at the bow, hands on the rail. Front is -z.
+it a dark wooden gondola - an open boat with a deck, a bench and a ship's wheel - with a pointed bow, an iron keel,
+two lanterns at the front, a propeller at the stern
+and the cult's banner hanging off its side. An acolyte sits at the wheel. Front is -z.
 
 Built from the mod's own textures: the hides from the stitched-skin block, wood and rope from the Apostle's
 plank and rope, the pilot from the acolyte skin, the banner's mark off an acolyte's robe.
@@ -56,29 +57,41 @@ for z in (-34, -10, 14, 38):                                                 # t
     cube('balloon', (-20.2, 39, z), (1.2, 38, 1.5), 'rope'); cube('balloon', (19, 39, z), (1.2, 38, 1.5), 'rope')
     cube('balloon', (-15, 82, z), (30, 1.2, 1.5), 'rope'); cube('balloon', (-15, 32.8, z), (30, 1.2, 1.5), 'rope')
 for x in (-20.4, 19.2): cube('balloon', (x, 57, -48), (1.2, 1.2, 96), 'rope')  # ...and along each side
-# the gondola
-cube('gondola', (-11, 2, -30), (22, 10, 60), 'hull')
-cube('gondola', (-12, 12, -31), (24, 2.5, 62), 'plank')
-cube('gondola', (-8, 4, -38), (16, 8, 8), 'hull'); cube('gondola', (-5, 6, -43), (10, 6, 5), 'hull')
-cube('gondola', (-9, 4, 30), (18, 8, 6), 'hull')
-cube('gondola', (-8, 0, -30), (16, 2, 60), 'iron')
+# the gondola: an open boat - a deck inside low walls with a rim along their tops, a pointed bow, a stern, an iron keel
+cube('gondola', (-11, 0, -30), (22, 2, 60), 'hull')                          # the bottom
+cube('gondola', (-10, 2, -30), (20, 1, 60), 'plank')                         # the deck
+cube('gondola', (-11, 2, -30), (1, 11, 60), 'hull'); cube('gondola', (10, 2, -30), (1, 11, 60), 'hull')
+cube('gondola', (-10, 2, -31), (20, 11, 1), 'hull'); cube('gondola', (-10, 2, 30), (20, 11, 1), 'hull')
+cube('gondola', (-12, 13, -32), (3, 1.5, 64), 'plank'); cube('gondola', (9, 13, -32), (3, 1.5, 64), 'plank')   # the rim
+cube('gondola', (-9, 13, -32), (18, 1.5, 3), 'plank'); cube('gondola', (-9, 13, 29), (18, 1.5, 3), 'plank')
+cube('gondola', (-8, 4, -38), (16, 8, 7), 'hull'); cube('gondola', (-5, 6, -43), (10, 6, 5), 'hull')
+cube('gondola', (-9, 4, 31), (18, 8, 5), 'hull')
+cube('gondola', (-8, -2, -30), (16, 2, 60), 'iron')
+# a bench across the middle for the pilot, and the helm in front of him
+cube('gondola', (-9, 3, -10), (18, 5, 4), 'hull'); cube('gondola', (-9.5, 8, -10.5), (19, 1, 5), 'plank')
+cube('gondola', (-1, 3, -23), (2, 14, 2), 'hull')                            # the helm's post
+cube('helm', (-5, 22.4, -22.4), (10, 1.2, 1.2), 'plank'); cube('helm', (-5, 12.4, -22.4), (10, 1.2, 1.2), 'plank')   # the wheel's rim...
+cube('helm', (-5.6, 12.4, -22.4), (1.2, 11.2, 1.2), 'plank'); cube('helm', (4.4, 12.4, -22.4), (1.2, 11.2, 1.2), 'plank')
+cube('helm', (-5, 17.4, -22.2), (10, 1.2, 0.8), 'hull'); cube('helm', (-0.6, 12.4, -22.2), (1.2, 11, 0.8), 'hull')   # ...its spokes
+cube('helm', (-1, 16.4, -22.8), (2, 2, 1.6), 'iron')
 for (x, z) in ((-10.5, -24), (9.5, -24), (-10.5, 23), (9.5, 23)):            # hangers up to the net
     cube('gondola', (x, 14, z), (1, 26, 1), 'rope')
 for x in (-8, 8):                                                            # lanterns at the bow
-    cube('gondola', (x - 0.6, 14, -37), (1.2, 9, 1.2), 'iron')
+    cube('gondola', (x - 0.6, 12, -37), (1.2, 11, 1.2), 'iron')
     cube('gondola', (x - 2, 22, -39), (4, 5, 4), 'glow')
     cube('gondola', (x - 2.5, 27, -39.5), (5, 1.2, 5), 'iron')
 cube('gondola', (11.1, -12, -7), (0.2, 24, 14), 'banner')                     # the banner, off the side
 cube('propeller', (-1, 6, 36), (2, 4, 4), 'iron')
 cube('propeller', (-0.6, -4, 39), (1.2, 24, 1.2), 'plank'); cube('propeller', (-12, 7.4, 39), (24, 1.2, 1.2), 'plank')
-# the pilot: an acolyte at the bow, hands on the rail (the acolyte skin sits at (0, V) on the sheet)
-V = 448
-PX, PY, PZ = 0, 2, -18
+# the pilot: an acolyte sat on the bench, legs out, hands on the wheel (the acolyte skin sits at (0, V) on the sheet)
+V = 960
+PX, PY, PZ = 0, -3, -8                                                       # his hips on the bench, at y 9
 def pcube(b, o, s, uv, inflate=0.0): cube(b, (PX + o[0], PY + o[1], PZ + o[2]), s, 'pilot', inflate, (uv[0], V + uv[1]))
 pcube('pilot', (-4, 12, -3), (8, 12, 6), (16, 20)); pcube('pilot', (-4, 6, -3), (8, 18, 6), (0, 38), 0.5)
 pcube('pilotHead', (-4, 24, -4), (8, 10, 8), (0, 0)); pcube('pilotHead', (-1, 23, -6), (2, 4, 2), (24, 0))
 pcube('pilotHead', (-4, 24, -4), (8, 10, 8), (32, 0), 0.55)
 pcube('pilotRArm', (-8, 10, -2), (4, 12, 4), (44, 46)); pcube('pilotLArm', (4, 10, -2), (4, 12, 4), (44, 46))
+pcube('pilotRLeg', (-4, 0, -2), (4, 12, 4), (0, 22)); pcube('pilotLLeg', (0, 0, -2), (4, 12, 4), (0, 22))
 for c in CUBES:                                                              # the balloon rides a little higher, clear of the pilot's hood
     if c[0] == 'balloon': c[1][1] += 6
 BONES = [
@@ -86,13 +99,16 @@ BONES = [
     {'name': 'balloon', 'parent': 'root', 'pivot': [0, 64, 0]},
     {'name': 'gondola', 'parent': 'root', 'pivot': [0, 0, 0]},
     {'name': 'propeller', 'parent': 'gondola', 'pivot': [0, 8, 40]},
+    {'name': 'helm', 'parent': 'gondola', 'pivot': [0, 18, -22]},
     {'name': 'pilot', 'parent': 'gondola', 'pivot': [PX, PY + 12, PZ]},
     {'name': 'pilotHead', 'parent': 'pilot', 'pivot': [PX, PY + 24, PZ]},
-    {'name': 'pilotRArm', 'parent': 'pilot', 'pivot': [PX - 5, PY + 22, PZ], 'rotation': [-62, 0, 0]},
-    {'name': 'pilotLArm', 'parent': 'pilot', 'pivot': [PX + 5, PY + 22, PZ], 'rotation': [-62, 0, 0]},
+    {'name': 'pilotRArm', 'parent': 'pilot', 'pivot': [PX - 5, PY + 22, PZ], 'rotation': [-80, 8, 0]},
+    {'name': 'pilotLArm', 'parent': 'pilot', 'pivot': [PX + 5, PY + 22, PZ], 'rotation': [-80, -8, 0]},
+    {'name': 'pilotRLeg', 'parent': 'pilot', 'pivot': [PX - 2, PY + 12, PZ], 'rotation': [-88, 4, 0]},     # sat: legs out in front
+    {'name': 'pilotLLeg', 'parent': 'pilot', 'pivot': [PX + 2, PY + 12, PZ], 'rotation': [-88, -4, 0]},
 ]
 # ---------- pack and paint ----------
-TW, TH = 512, 512
+TW, TH = 512, 1024
 sheet = np.zeros((TH, TW, 4), np.uint8)
 PAINT = {'hide': HIDE, 'cloth': CLOTH, 'rope': ROPE, 'hull': HULL, 'plank': PLANK, 'iron': IRON, 'glow': GLOW}
 x = y = row = 0
