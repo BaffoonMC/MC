@@ -56,6 +56,23 @@ public class ScreenDeathScene extends Screen {
 		{3, 2, 0.3F, "btavillagers:death_flies", 0.6F, 1.0F, FLIES},
 		{4, 0, 0.3F, "btavillagers:death_choir", 0.7F, 1.0F, CHOIR},
 		{4, 2, 0.3F, "btavillagers:death_flies", 0.6F, 1.0F, FLIES},
+		// speared: it charges, the spear goes in, they cheer you home, the wind at the edge of the village
+		{5, 0, 0.4F, "btavillagers:bearer_step", 0.85F, 0.95F, null}, {5, 0, 1.1F, "btavillagers:bearer_step", 0.9F, 0.93F, null},
+		{5, 0, 1.8F, "btavillagers:bearer_step", 0.95F, 0.92F, null}, {5, 0, 2.5F, "btavillagers:bearer_step", 1.0F, 0.9F, null},
+		{5, 0, 3.2F, "btavillagers:rider_cheer", 0.7F, 1.1F, null},
+		{5, 1, 0.3F, "btavillagers:death_blade", 0.6F, 0.8F, null}, {5, 1, 0.5F, "btavillagers:body_thud", 0.9F, 0.6F, null},
+		{5, 2, 0.6F, "btavillagers:rider_cheer", 0.8F, 1.0F, null}, {5, 2, 1.6F, "btavillagers:cultist_idle", 0.5F, 0.9F, null},
+		{5, 2, 2.4F, "btavillagers:bearer_step", 0.6F, 0.85F, null}, {5, 2, 3.6F, "btavillagers:bearer_step", 0.5F, 0.85F, null},
+		{5, 3, 0.3F, "btavillagers:death_creak", 0.4F, 0.8F, null}, {5, 3, 0.6F, "btavillagers:death_flies", 0.6F, 1.0F, FLIES},
+		// dragged: the rope pulls tight, the long drag, hung up, swaying as it walks
+		{6, 0, 0.3F, "btavillagers:death_creak", 0.6F, 1.2F, null}, {6, 0, 0.8F, "btavillagers:death_drag", 0.6F, 1.0F, null},
+		{6, 1, 0.2F, "btavillagers:death_drag", 0.6F, 0.9F, null}, {6, 1, 0.6F, "btavillagers:bearer_step", 0.7F, 0.85F, null},
+		{6, 1, 1.8F, "btavillagers:bearer_step", 0.7F, 0.85F, null}, {6, 1, 2.4F, "btavillagers:death_drag", 0.55F, 0.85F, null},
+		{6, 1, 3.0F, "btavillagers:bearer_step", 0.7F, 0.85F, null},
+		{6, 2, 0.3F, "btavillagers:body_thud", 0.7F, 0.8F, null}, {6, 2, 0.4F, "btavillagers:death_creak", 0.55F, 0.9F, null},
+		{6, 3, 0.5F, "btavillagers:bearer_step", 0.55F, 0.85F, null}, {6, 3, 1.0F, "btavillagers:death_creak", 0.4F, 0.85F, null},
+		{6, 3, 1.9F, "btavillagers:bearer_step", 0.55F, 0.85F, null}, {6, 3, 2.4F, "btavillagers:death_creak", 0.4F, 0.8F, null},
+		{6, 3, 3.3F, "btavillagers:bearer_step", 0.55F, 0.85F, null}, {6, 3, 0.6F, "btavillagers:death_flies", 0.6F, 1.0F, FLIES},
 	};
 
 	private final int head, trophy;
