@@ -257,5 +257,27 @@
     "sounds": [
       "entity/blimp/haul.ogg"
     ]
+  },
+  "blimp_prop": {
+    "sounds": [
+      "entity/blimp/prop.ogg"
+    ]
+  },
+  "blimp_drum": {
+    "sounds": [
+      "entity/blimp/drum1.ogg"
+    ]
+  },
+  "blimp_drum_hard": {
+    "sounds": [
+      "entity/blimp/drum2.ogg"
+    ]
+  },
+  "blimp_creak": {
+    "sounds": [
+      "entity/blimp/creak1.ogg",
+      "entity/blimp/creak2.ogg",
+      "entity/blimp/creak3.ogg"
+    ]
   }
 }

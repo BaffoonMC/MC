@@ -52,6 +52,8 @@ public class MobBlimp extends MobFlying implements Enemy {
 	/** Client side: how far open the trapdoor is (0 shut, 1 open), and how far up the jumper is (0 sat, 1 stood). */
 	public float hatch, hatchO, up, upO;
 	private int lastJumper;
+	private int propT, drumT, drumN, creakT;
+	private float creakSwing, creakBank;
 	/** The trapdoor's middle, behind the gondola's middle (blocks). */
 	private static final double HATCH_BACK = 2.0 / 16.0;
 	private Entity target;
@@ -79,7 +81,7 @@ public class MobBlimp extends MobFlying implements Enemy {
 
 	@Override public int getMaxHealth() { return 44; }
 	@Override public int getMaxSpawnedInChunk() { return 1; }
-	@Override public String getLivingSound() { return "btavillagers:blimp_hum"; }
+	@Override public String getLivingSound() { return null; }   // its sounds are its own: see sounds()
 	@Override protected String getHurtSound() { return "btavillagers:body_thud"; }
 	@Override protected String getDeathSound() { return "btavillagers:cultist_death"; }
 	@Override protected float getSoundVolume() { return 2.0F; }
@@ -129,6 +131,7 @@ public class MobBlimp extends MobFlying implements Enemy {
 			: bungee.state() == MobBungee.MARK && bungee.stateTime() < MobBungee.MARK_TIME - 30 ? SEATED
 			: bungee.showing() ? GONE : STANDING;
 		if (want != j) this.entityData.set(DATA_JUMPER, (byte) want);
+		sounds();
 		boolean open = bungee != null && (bungee.state() != MobBungee.MARK || bungee.stateTime() >= MobBungee.MARK_TIME - 16);
 		if (open != hatchOpen()) {
 			this.entityData.set(DATA_HATCH, (byte) (open ? 1 : 0));
@@ -264,6 +267,34 @@ public class MobBlimp extends MobFlying implements Enemy {
 		if (sinking()) this.yd = Math.min(this.yd, -0.03);                  // losing height, smoking
 		this.yd = Math.max(-0.15, Math.min(0.15, this.yd));
 		return dh;
+	}
+
+	/**
+	 * What you hear of it. The propeller's whup, over and over, pitched up the faster it goes and down as it sinks;
+	 * heard from about 60 blocks off, before you see it. The crew's hide drum as it hunts: a slow beat while it
+	 * circles, quickening as it comes in, struck hard on every fourth - and then nothing, once it is over you. And the
+	 * gondola creaking whenever it swings hard on its ropes, turning or braking.
+	 */
+	private void sounds() {
+		float speed = (float) Math.abs(lastFwd);
+		if (--propT <= 0) {
+			propT = 20;
+			float pitch = (sinking() ? 0.6F : 0.78F) + Math.min(speed, 0.3F) * 2.0F + this.random.nextFloat() * 0.04F;
+			this.world.playSoundAtEntity(null, this, "btavillagers:blimp_prop", 3.8F, pitch);
+		}
+		int every = sinking() ? 0 : mode == CIRCLE ? 22 : mode == APPROACH ? Math.max(6, 16 - modeT / 8) : 0;
+		if (every == 0) drumN = 0;
+		else if (--drumT <= 0) {
+			drumT = every;
+			boolean hard = drumN++ % 4 == 0;
+			this.world.playSoundAtEntity(null, this, hard ? "btavillagers:blimp_drum_hard" : "btavillagers:blimp_drum",
+				hard ? 3.2F : 2.6F, (mode == APPROACH ? 1.04F : 0.96F) + this.random.nextFloat() * 0.06F);
+		}
+		if (creakT > 0) creakT--;
+		else if (Math.abs(swing - creakSwing) > 0.09F || Math.abs(bank - creakBank) > 0.1F || (sinking() && this.random.nextInt(30) == 0)) {
+			creakT = 30 + this.random.nextInt(50); creakSwing = swing; creakBank = bank;
+			this.world.playSoundAtEntity(null, this, "btavillagers:blimp_creak", 1.8F, 0.8F + this.random.nextFloat() * 0.3F);
+		}
 	}
 
 	/** The highest ground under it and ahead of it, so it climbs before a hill, not into it. */
