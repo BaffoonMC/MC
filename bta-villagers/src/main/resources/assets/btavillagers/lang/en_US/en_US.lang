@@ -188,3 +188,7 @@ item.btavillagers.egg_apostle.desc=A cult elder behind a dead villager roped to 
 entity.btavillagers.impaled.name=Impaled Villager
 item.btavillagers.spherist_note.name=Note from the Spherists
 item.btavillagers.spherist_note.desc=A scrap of parchment the cult left behind. Use it to read it.
+entity.btavillagers.blimp.name=Cult Blimp
+entity.btavillagers.bungee.name=Bungee Acolyte
+item.btavillagers.egg_blimp.name=Cult Blimp Egg
+item.btavillagers.egg_blimp.desc=A balloon of sewn hides. When a red mark burns under your feet, move.

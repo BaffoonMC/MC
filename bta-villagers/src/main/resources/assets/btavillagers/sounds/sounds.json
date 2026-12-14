@@ -242,5 +242,20 @@
     "sounds": [
       "death/choir.ogg"
     ]
+  },
+  "blimp_hum": {
+    "sounds": [
+      "entity/blimp/hum.ogg"
+    ]
+  },
+  "bungee_zip": {
+    "sounds": [
+      "entity/blimp/zip.ogg"
+    ]
+  },
+  "bungee_haul": {
+    "sounds": [
+      "entity/blimp/haul.ogg"
+    ]
   }
 }
