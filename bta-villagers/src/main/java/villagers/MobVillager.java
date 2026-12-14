@@ -22,7 +22,7 @@ public class MobVillager extends MobPathfinder {
 
 	// ---------- surgery (see Surgery) ----------
 	/** Synced: bits 0-1 how it lies (UP, OUT_COLD, STRAPPED); bit 2 Hollow; bit 3 bruised round the eyes. */
-	private static final int DATA_SURGERY = 16;
+	private static final int DATA_SURGERY = 30;                     // (high: MobCultist and the rest under it use 16 up)
 	public static final int UP = 0, OUT_COLD = 1, STRAPPED = 2;
 	private static final int HOLLOW = 4, BRUISED = 8;
 	private static final long WEEK = 24000L * 7;
@@ -162,13 +162,13 @@ public class MobVillager extends MobPathfinder {
 	protected void updateAI() {
 		if (lying()) return;                                     // out cold: no wandering, no looking about
 		super.updateAI();
+		if (vilLastAttackerTicks > 0 && --vilLastAttackerTicks == 0) vilLastAttacker = null;
 		if (isHollow()) {                                        // it doesn't look at anyone; it follows whoever did it
 			net.minecraft.core.entity.player.Player o = owner == null ? null : this.world.getPlayerEntityByName(owner);
 			if (o != null && !waiting && this.distanceToSqr(o) > 4 * 4 && this.distanceToSqr(o) < 32 * 32 && this.tickCount % 20 == 0)
 				this.setPathToEntity(this.world.getPathToEntity(this, o, 24.0F));
 			return;
 		}
-		if (vilLastAttackerTicks > 0 && --vilLastAttackerTicks == 0) vilLastAttacker = null;
 		if (customer != null && (--customerTicks <= 0 || !customer.isAlive() || this.distanceToSqr(customer) > 6 * 6)) customer = null;
 		Player watch = customer != null ? customer : (this.hasPath() ? null : this.world.getClosestPlayerToEntity(this, 6.0));
 		if (watch != null) this.lookAt(watch, 8.0F, 20.0F);
