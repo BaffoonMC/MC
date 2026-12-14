@@ -38,6 +38,8 @@ public class MobBungee extends MobCultist {
 	private Entity meant;
 	private double tx, tz;
 	private int timer;
+	/** What it came back up with, for the blimp to decide what to do next. */
+	private int took = MobBlimp.MISSED;
 	/** Either side: ticks since its state last changed, for the tumble out of the hatch. */
 	private int seenState = -1, stateTicks;
 
@@ -179,6 +181,7 @@ public class MobBungee extends MobCultist {
 	/** At the hatch: a villager pulled in through it, you let go a long way up. */
 	private void release() {
 		Entity p = this.passenger;
+		took = p instanceof Player ? MobBlimp.TOOK_PLAYER : p != null ? MobBlimp.TOOK_VILLAGER : MobBlimp.MISSED;
 		if (p != null) {
 			this.ejectRider();
 			if (p instanceof Player) {
@@ -193,14 +196,14 @@ public class MobBungee extends MobCultist {
 
 	/** Back aboard: the jumper on the blimp again. */
 	private void aboard() {
-		if (blimp != null) blimp.bungeeDone(this);
+		if (blimp != null) blimp.bungeeDone(this, took);
 		this.remove();
 	}
 
 	/** The rope's gone: it drops whoever it holds and falls, and fights on as an acolyte. */
 	public void cut() {
 		if (this.passenger != null) this.ejectRider();
-		if (blimp != null) blimp.bungeeDone(this);
+		if (blimp != null) blimp.bungeeDone(this, MobBlimp.LOST);
 		blimp = null;
 		if (this.world.isClientSide || this.removed) return;
 		MobCultist c = new MobCultist(this.world);
@@ -235,7 +238,7 @@ public class MobBungee extends MobCultist {
 	@Override
 	public void onDeath(Entity attacker) {
 		if (this.passenger != null) this.ejectRider();                    // you drop from wherever it was
-		if (blimp != null) blimp.bungeeDone(this);
+		if (blimp != null) blimp.bungeeDone(this, MobBlimp.LOST);
 		blimp = null;
 		if (!this.world.isClientSide) this.entityData.set(DATA_STATE, (byte) FREE);
 		super.onDeath(attacker);

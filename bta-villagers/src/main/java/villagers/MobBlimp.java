@@ -20,11 +20,32 @@ import org.joml.primitives.AABBd;
  * over the trapdoor in its floor as it swings open, and goes through it. Step off the mark and it grabs nothing. A roof over your head
  * keeps it off you altogether.
  *
+ * It flies like a ship, not a fly: it turns, then the propeller drives it the way it faces - momentum, wide turns, a
+ * reverse thrust to stop - and it looks ahead to climb before hills. Hunting, it makes up its mind as it goes: it
+ * circles you once or twice first, sometimes makes a pass straight over without stopping, then comes in, slows, stops
+ * with the hatch over you and drops. Miss, and it often goes again at once; get someone, and it pulls away, idles off
+ * at a distance a while, and comes back for more. Kill its jumper and it has no one left to drop. At dawn it climbs
+ * away and is gone.
+ *
  * Shoot it down: hurt badly it starts to sink, smoking, and when it dies the balloon bursts and the gondola comes down,
  * the pilot tumbling out. Fire does it double harm.
  */
 public class MobBlimp extends MobFlying implements Enemy {
-	private static final double CRUISE = 18.0, MAX_SPEED = 0.16;
+	private static final double CRUISE = 18.0;
+	/** Top speeds (blocks a tick): idling about, circling you, coming in, pulling away, leaving. */
+	private static final double PATROL_V = 0.14, CIRCLE_V = 0.23, APPROACH_V = 0.25, RETREAT_V = 0.23, LEAVE_V = 0.2;
+	/** What it's doing. */
+	private static final int PATROL = 0, CIRCLE = 1, APPROACH = 2, HOLD = 3, RETREAT = 4, LEAVE = 5;
+	/** What came of a drop (MobBungee tells it). */
+	public static final int MISSED = 0, TOOK_PLAYER = 1, TOOK_VILLAGER = 2, LOST = 3;
+	private int mode = PATROL, modeT, misses, blocked, comeBack;
+	private double circled, circleLaps, lastAng, awayX, awayZ, huntX, huntZ;
+	private boolean returning;
+	private int circleDir = 1;
+	private boolean feint, hasJumper = true;
+	/** Client side: the balloon's lean into a turn, the gondola's swing on speeding up and slowing, the propeller's turn. */
+	public float bank, bankO, swing, swingO, prop, propO;
+	private double lastFwd;
 	private static final int DATA_HATCH = 16, DATA_JUMPER = 17;
 	/** Where the jumper is: sat on the back bench, up and stood over the hatch, or gone (he's the bungee now). */
 	public static final int SEATED = 0, STANDING = 1, GONE = 2;
@@ -35,7 +56,7 @@ public class MobBlimp extends MobFlying implements Enemy {
 	private static final double HATCH_BACK = 2.0 / 16.0;
 	private Entity target;
 	private MobBungee bungee;
-	private int retarget, bungeeCd = 120, wanderT;
+	private int retarget, bungeeCd = 60, wanderT;
 	private double wanderX, wanderZ;
 	private boolean lifted, persistentSpawn;
 
@@ -94,8 +115,16 @@ public class MobBlimp extends MobFlying implements Enemy {
 		lastJumper = j;
 		upO = up;
 		up = j == SEATED ? Math.max(0.0F, up - 0.07F) : Math.min(1.0F, up + 0.09F);
+		// how it carries itself: lean into turns, the gondola swinging back as it speeds up and forward as it brakes
+		double yaw = Math.toRadians(this.yRot);
+		double fwd = (this.x - this.xo) * -Math.sin(yaw) + (this.z - this.zo) * Math.cos(yaw);
+		float turnRate = MathHelper.wrapDegrees(this.yRot - this.yRotO);
+		float accel = (float) (fwd - lastFwd); lastFwd = fwd;
+		bankO = bank; bank += (Math.max(-0.32F, Math.min(0.32F, turnRate * 0.1F)) - bank) * 0.12F;
+		swingO = swing; swing += (Math.max(-0.28F, Math.min(0.28F, accel * 22.0F)) - swing) * 0.1F;
+		propO = prop; prop += (accel < -0.004F ? -1.0F : 1.0F) * (0.22F + (float) Math.abs(fwd) * 3.0F) * (sinking() ? 0.4F : 1.0F);
 		if (this.world.isClientSide) return;
-		int want = bungee == null ? SEATED
+		int want = !hasJumper ? GONE : bungee == null ? SEATED
 			: bungee.state() == MobBungee.MARK && bungee.stateTime() < MobBungee.MARK_TIME - 30 ? SEATED
 			: bungee.showing() ? GONE : STANDING;
 		if (want != j) this.entityData.set(DATA_JUMPER, (byte) want);
@@ -110,49 +139,138 @@ public class MobBlimp extends MobFlying implements Enemy {
 		}
 		if (sinking() && this.tickCount % 3 == 0)
 			this.world.spawnParticle("largesmoke", this.x + (this.random.nextDouble() - 0.5) * 2.0, this.y + 4.0, this.z + (this.random.nextDouble() - 0.5) * 2.0, 0, 0.05, 0, 0, false);
-		if (bungee != null && (!bungee.isAlive() || bungee.removed)) bungee = null;
+		if (bungee != null && (!bungee.isAlive() || bungee.removed)) bungeeDone(bungee, LOST);
 	}
 
 	@Override
 	protected void updateAI() {
 		this.tryToDespawn();
 		if (bungeeCd > 0) bungeeCd--;
-		if (--retarget <= 0) { retarget = 20; pickTarget(); }
-		double ground = groundBelow();
-		double tx, tz, ty;
-		if (bungee != null) {                                             // holding still, the trapdoor right over the mark
-			double yaw = Math.toRadians(this.yRot);
-			double hx = bungee.x - HATCH_BACK * Math.sin(yaw) - this.x, hz = bungee.z + HATCH_BACK * Math.cos(yaw) - this.z;
-			this.xd = Math.max(-0.12, Math.min(0.12, hx * 0.1)); this.zd = Math.max(-0.12, Math.min(0.12, hz * 0.1));
-			this.yd *= 0.8;
-			this.yBodyRot = this.yRot;
-			return;
-		} else if (target != null) {
-			tx = target.x; tz = target.z; ty = Math.max(ground + CRUISE, target.y + 14.0);
-		} else {
-			if (--wanderT <= 0 || Math.abs(wanderX - this.x) + Math.abs(wanderZ - this.z) < 4) {
-				wanderT = 300 + this.random.nextInt(200);
-				wanderX = this.x + (this.random.nextDouble() - 0.5) * 80.0;
-				wanderZ = this.z + (this.random.nextDouble() - 0.5) * 80.0;
+		if (comeBack > 0) comeBack--;
+		modeT++;
+		if (bungee != null) { mode = HOLD; hold(); return; }
+		if (this.world.isDaytime() && !persistentSpawn && mode != LEAVE) setMode(LEAVE);
+		if (--retarget <= 0 && mode != LEAVE && mode != RETREAT) { retarget = 20; pickTarget(); }
+		double ground = groundAhead();
+		switch (mode) {
+			case PATROL: {
+				if (target != null && hasJumper && comeBack <= 0) { startCircle(0.6 + this.random.nextDouble()); break; }
+				if (returning) {                                              // back to where it last hunted, and look about there
+					returning = false; wanderT = 400;
+					wanderX = huntX + (this.random.nextDouble() - 0.5) * 12.0; wanderZ = huntZ + (this.random.nextDouble() - 0.5) * 12.0;
+				}
+				if (--wanderT <= 0 || Math.abs(wanderX - this.x) + Math.abs(wanderZ - this.z) < 6) {
+					wanderT = 300 + this.random.nextInt(200);
+					wanderX = this.x + (this.random.nextDouble() - 0.5) * 90.0;
+					wanderZ = this.z + (this.random.nextDouble() - 0.5) * 90.0;
+				}
+				fly(wanderX, wanderZ, ground + CRUISE, PATROL_V, false);
+				break;
 			}
-			tx = wanderX; tz = wanderZ; ty = ground + CRUISE;
+			case CIRCLE: {                                                    // round you, getting a look, a lap or two
+				if (target == null) { setMode(PATROL); break; }
+				double ang = Math.atan2(this.z - target.z, this.x - target.x);
+				if (modeT > 1) circled += Math.abs(MathHelper.wrapDegrees((float) Math.toDegrees(ang - lastAng)));
+				lastAng = ang;
+				double lead = ang + circleDir * 0.55, r = 13.0;
+				fly(target.x + Math.cos(lead) * r, target.z + Math.sin(lead) * r, Math.max(ground + CRUISE, target.y + 15.0), CIRCLE_V, false);
+				if (circled >= circleLaps * 360.0) { feint = this.random.nextInt(5) == 0; setMode(APPROACH); }
+				break;
+			}
+			case APPROACH: {
+				if (target == null) { setMode(PATROL); break; }
+				double ty = Math.max(ground + CRUISE, target.y + 14.0);
+				if (feint) {                                                  // straight over, not stopping, and round again
+					double yaw = Math.toRadians(this.yRot), fx = -Math.sin(yaw), fz = Math.cos(yaw);
+					fly(target.x + fx * 16.0, target.z + fz * 16.0, ty, APPROACH_V * 1.05, false);
+					if ((this.x - target.x) * fx + (this.z - target.z) * fz > 8.0 || modeT > 200) startCircle(0.4 + this.random.nextDouble() * 0.5);
+					break;
+				}
+				double yaw = Math.toRadians(this.yRot);                        // bring the hatch, not the middle, over them
+				double ax = target.x - HATCH_BACK * Math.sin(yaw), az = target.z + HATCH_BACK * Math.cos(yaw);
+				double d = fly(ax, az, ty, APPROACH_V, true);
+				double v = Math.sqrt(this.xd * this.xd + this.zd * this.zd);
+				if (d < 1.8 && v < 0.07 && bungeeCd <= 0) dropBungee();
+				else if (modeT > 400) startCircle(0.5);
+				break;
+			}
+			case RETREAT: {                                                   // off a way, idling, then back to hunting
+				double d = fly(awayX, awayZ, ground + CRUISE + 4.0, d0() > 12 ? RETREAT_V : PATROL_V, true);
+				if (d < 6.0 && comeBack <= 0) setMode(PATROL);
+				break;
+			}
+			case LEAVE: {                                                     // dawn: up and away
+				double yaw = Math.toRadians(this.yRot);
+				fly(this.x - Math.sin(yaw) * 30.0, this.z + Math.cos(yaw) * 30.0, ground + 46.0, LEAVE_V, false);
+				break;
+			}
 		}
-		if (sinking()) ty = Math.min(ty, this.y - 1.0);                    // losing height, smoking
-		double dx = tx - this.x, dz = tz - this.z, dy = ty - this.y, dh = Math.sqrt(dx * dx + dz * dz);
-		double top = target != null ? MAX_SPEED : MAX_SPEED * 0.55;
-		if (dh > 0.6) { this.xd += dx / dh * top * 0.09; this.zd += dz / dh * top * 0.09; }
-		else { this.xd *= 0.8; this.zd *= 0.8; }
-		double hs = Math.sqrt(this.xd * this.xd + this.zd * this.zd);
-		if (hs > top) { this.xd *= top / hs; this.zd *= top / hs; }
-		this.yd += Math.max(-0.012, Math.min(0.012, dy * 0.004));
-		this.yd = Math.max(-0.12, Math.min(0.12, this.yd));
-		if (hs > 0.02) {                                                  // the bow turns slowly into the way it is going
-			float want = (float) (Math.atan2(this.zd, this.xd) * 180.0 / Math.PI) - 90.0F;
-			float diff = MathHelper.wrapDegrees(want - this.yRot);
-			this.yRot += Math.max(-2.5F, Math.min(2.5F, diff));
+	}
+
+	private double d0() { return Math.sqrt((awayX - this.x) * (awayX - this.x) + (awayZ - this.z) * (awayZ - this.z)); }
+
+	private void setMode(int m) { mode = m; modeT = 0; }
+
+	private void startCircle(double laps) {
+		setMode(CIRCLE); circled = 0; circleLaps = laps; feint = false;
+		circleDir = this.random.nextBoolean() ? 1 : -1;
+		if (target != null) lastAng = Math.atan2(this.z - target.z, this.x - target.x);
+	}
+
+	/** Pull off somewhere out of the way, and don't come hunting again for a while. */
+	private void startRetreat() {
+		double from = target != null ? Math.atan2(this.z - target.z, this.x - target.x) : this.random.nextDouble() * Math.PI * 2.0;
+		double a = from + (this.random.nextDouble() - 0.5) * 2.0, dist = 34.0 + this.random.nextDouble() * 14.0;
+		double ox = target != null ? target.x : this.x, oz = target != null ? target.z : this.z;
+		awayX = ox + Math.cos(a) * dist; awayZ = oz + Math.sin(a) * dist;
+		huntX = ox; huntZ = oz; returning = hasJumper;                       // it'll be back here after
+		comeBack = 300 + this.random.nextInt(320);
+		target = null; misses = 0; blocked = 0;
+		setMode(RETREAT);
+	}
+
+	/** Over the drop: still, the hatch held right over the mark. */
+	private void hold() {
+		double yaw = Math.toRadians(this.yRot);
+		double hx = bungee.x - HATCH_BACK * Math.sin(yaw) - this.x, hz = bungee.z + HATCH_BACK * Math.cos(yaw) - this.z;
+		this.xd = Math.max(-0.12, Math.min(0.12, hx * 0.1)); this.zd = Math.max(-0.12, Math.min(0.12, hz * 0.1));
+		this.yd *= 0.8;
+		this.yBodyRot = this.yRot;
+	}
+
+	/**
+	 * Steer like a ship: turn toward (tx, tz), and drive the way it faces - harder the straighter it's pointed, easing off
+	 * (if arrive) as it nears, reversing to brake when going too fast - with the sideways drift damped out. Height
+	 * follows ty gently. Returns the distance left.
+	 */
+	private double fly(double tx, double tz, double ty, double speed, boolean arrive) {
+		double dx = tx - this.x, dz = tz - this.z, dh = Math.sqrt(dx * dx + dz * dz);
+		double yaw = Math.toRadians(this.yRot), fx = -Math.sin(yaw), fz = Math.cos(yaw);
+		double fwd = this.xd * fx + this.zd * fz, side = this.xd * fz - this.zd * fx;
+		float diff = 0.0F;
+		if (dh > 0.5) {
+			float want = (float) (Math.atan2(dz, dx) * 180.0 / Math.PI) - 90.0F;
+			diff = MathHelper.wrapDegrees(want - this.yRot);
+			float turn = 2.6F + 2.4F * (float) Math.max(0.0, 1.0 - Math.abs(fwd) / 0.2);   // tighter when slow
+			this.yRot += Math.max(-turn, Math.min(turn, diff));
 		}
 		this.yBodyRot = this.yRot;
-		if (target != null && bungee == null && bungeeCd <= 0 && dh < 3.5 && !sinking()) dropBungee();
+		double wantV = (arrive ? Math.min(speed, dh * 0.045) : speed) * Math.max(0.0, Math.cos(Math.toRadians(diff)));
+		double a = fwd * 0.099 + (wantV - fwd) * 0.22;                     // hold the drag off, and steer the speed to wantV
+		a = Math.max(-0.028, Math.min(0.034, a));
+		this.xd += fx * a - fz * side * 0.32; this.zd += fz * a + fx * side * 0.32;   // and no skating sideways
+		this.yd += Math.max(-0.014, Math.min(0.02, (ty - this.y) * 0.008));
+		if (sinking()) this.yd = Math.min(this.yd, -0.03);                  // losing height, smoking
+		this.yd = Math.max(-0.15, Math.min(0.15, this.yd));
+		return dh;
+	}
+
+	/** The highest ground under it and ahead of it, so it climbs before a hill, not into it. */
+	private double groundAhead() {
+		double yaw = Math.toRadians(this.yRot), fx = -Math.sin(yaw), fz = Math.cos(yaw), g = 0;
+		for (int k = 0; k <= 18; k += 6)
+			g = Math.max(g, this.world.getHeightValue(MathHelper.floor(this.x + fx * k), MathHelper.floor(this.z + fz * k)));
+		return g;
 	}
 
 	/** You, if you're near and it can see you; else a villager; else nobody. */
@@ -182,17 +300,35 @@ public class MobBlimp extends MobFlying implements Enemy {
 	}
 
 	private void dropBungee() {
-		if (!target.onGround || !clearDown(target)) { bungeeCd = 40; return; }
+		if (!hasJumper) { startRetreat(); return; }
+		if (!target.onGround || !clearDown(target)) {                       // under a roof, or not on the ground: look again
+			bungeeCd = 40;
+			if (++blocked >= 3) startRetreat(); else startCircle(0.5 + this.random.nextDouble() * 0.5);
+			return;
+		}
 		double groundY = target.bb.minY;
 		MobBungee b = new MobBungee(this.world);
 		b.hangFrom(this, target, target.x, target.z, groundY, this.y - 0.1);
 		this.world.entityJoinedWorld(b);
-		bungee = b;
-		bungeeCd = 260 + this.random.nextInt(160);
+		bungee = b; blocked = 0;
+		bungeeCd = 40;
+		setMode(HOLD);
 	}
 
-	/** The bungee is back aboard (or lost). */
-	void bungeeDone(MobBungee b) { if (bungee == b) bungee = null; }
+	/**
+	 * The bungee is back aboard, or lost. Missed: as often as not it goes straight back in for another go (twice at
+	 * most). Took someone: it pulls away. Lost him: no one left to drop.
+	 */
+	void bungeeDone(MobBungee b, int result) {
+		if (bungee != b) return;
+		bungee = null;
+		if (result == LOST) { hasJumper = false; startRetreat(); return; }
+		if (result == MISSED && ++misses < 2 && target != null && target.isAlive() && this.random.nextInt(4) != 0) {
+			bungeeCd = 30; feint = false; setMode(APPROACH);                  // again, at once
+			return;
+		}
+		startRetreat();
+	}
 
 	/** It lifts a little as his weight leaves it, and settles again. */
 	void lurch(double dy) { this.yd += dy; }
@@ -240,6 +376,7 @@ public class MobBlimp extends MobFlying implements Enemy {
 		super.addAdditionalSaveData(tag);
 		tag.putBoolean("BlimpKeep", persistentSpawn);
 		tag.putBoolean("BlimpLifted", lifted);
+		tag.putBoolean("BlimpJumper", hasJumper);
 	}
 
 	@Override
@@ -247,5 +384,9 @@ public class MobBlimp extends MobFlying implements Enemy {
 		super.readAdditionalSaveData(tag);
 		persistentSpawn = tag.getBoolean("BlimpKeep");
 		lifted = tag.getBoolean("BlimpLifted");
+		hasJumper = !tag.containsKey("BlimpJumper") || tag.getBoolean("BlimpJumper");
 	}
+
+	public boolean hasJumper() { return hasJumper; }
+	public int mode() { return mode; }
 }

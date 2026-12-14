@@ -10,7 +10,8 @@ import org.useless.dragonfly.models.entity.BoneTransform;
 import org.useless.dragonfly.models.entity.StaticEntityModel;
 
 /**
- * The cult's blimp (tools/blimp_art.py): the propeller turning at the stern, the gondola swaying a little under the
+ * The cult's blimp (tools/blimp_art.py): the propeller turning at the stern - faster with speed, backwards to brake -
+ * the balloon leaning into its turns and the gondola swinging under it like a weight on a string, the gondola swaying a little under the
  * balloon, the wheel turning under the pilot's hands, his head turning to look down over the side; the jumper on the
  * back bench, getting up to stand over the trapdoor when it's his turn, and gone while he's down on the rope. Sinking, it lists and the propeller labours.
  */
@@ -36,9 +37,18 @@ public class MobRendererBlimp extends MobRenderer<MobBlimp> {
 		boolean sink = mob.sinking();
 		BoneTransform prop = model.getTransform("propeller"), gondola = model.getTransform("gondola"), balloon = model.getTransform("balloon");
 		BoneTransform head = model.getTransform("pilotHead"), helm = model.getTransform("helm");
-		if (prop != null) prop.rotZ = t * (sink ? 0.18F : 0.55F);
-		if (gondola != null) { gondola.rotZ = MathHelper.sin(t * 0.035F) * 0.035F; gondola.rotX = MathHelper.sin(t * 0.027F + 1.0F) * 0.02F; }
-		if (balloon != null) { balloon.rotZ = (sink ? 0.18F : 0.0F) + MathHelper.sin(t * 0.02F) * 0.015F; }
+		float bank = mob.bankO + (mob.bank - mob.bankO) * partialTick, swing = mob.swingO + (mob.swing - mob.swingO) * partialTick;
+		if (prop != null) prop.rotZ = mob.propO + (mob.prop - mob.propO) * partialTick;      // faster the faster it goes; backwards to brake
+		// the balloon leans into a turn; the gondola, hanging under it, swings out further, and swings back as it speeds
+		// up and forward as it slows, like a weight on a string
+		if (gondola != null) {
+			gondola.rotZ = bank * 1.5F + MathHelper.sin(t * 0.035F) * 0.035F;
+			gondola.rotX = -swing + MathHelper.sin(t * 0.027F + 1.0F) * 0.02F;
+		}
+		if (balloon != null) {
+			balloon.rotZ = bank * 0.6F + (sink ? 0.18F : 0.0F) + MathHelper.sin(t * 0.02F) * 0.015F;
+			balloon.rotX = swing * 0.3F;
+		}
 		if (head != null) { head.rotY = MathHelper.sin(t * 0.013F) * 0.6F; head.rotX = 0.35F; }   // peering down over the side
 		BoneTransform hatch = model.getTransform("hatch");
 		if (hatch != null) {                                                                  // the trapdoor, swung down on its hinge
