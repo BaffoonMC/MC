@@ -9,7 +9,8 @@
     "/assets/btavillagers/models/entity/impaled_back.geo.json",
     "/assets/btavillagers/models/entity/impaled_mouth.geo.json",
     "/assets/btavillagers/models/entity/apostle.geo.json",
-    "/assets/btavillagers/models/entity/blimp.geo.json"
+    "/assets/btavillagers/models/entity/blimp.geo.json",
+    "/assets/btavillagers/models/entity/snatcher.geo.json"
   ],
   "renderers": {
     "btavillagers:villager": {

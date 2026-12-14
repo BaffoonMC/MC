@@ -15,14 +15,34 @@ import org.useless.dragonfly.models.entity.StaticEntityModel;
 /**
  * The bungee acolyte: an acolyte coming out of the blimp's trapdoor feet first and tumbling over, then upside down on its rope - arms reaching down as it drops, wrapped round
  * whoever it has as it is hauled up - with the rope running up to the blimp, and, while it marks you, the red sigil
- * on the ground below. Off its rope it is drawn as any acolyte.
+ * on the ground below. He wears the snatcher's look (snatcher.geo.json, snatcher.png: tools/snatcher_art.py), on
+ * his rope or off it.
  */
 @Environment(EnvType.CLIENT)
 public class MobRendererBungee extends MobRendererCultist {
 	private static final String TEX = "/assets/btavillagers/textures/entity/bungee.png";
 	private static final float PI = (float) Math.PI;
 
+	private static final String SKIN = "/assets/btavillagers/textures/entity/snatcher.png";
+
+	public MobRendererBungee() {
+		super();
+		this.setModel("snatcher", "geometry.btavillagers.snatcher", 0.0D);
+	}
+
 	private static MobBungee bungee(MobCultist mob) { return mob instanceof MobBungee ? (MobBungee) mob : null; }
+
+	/** The snatcher: robe dyed burlap, straps, gloves, a sack on his back for whoever he takes. */
+	@Override
+	protected StaticEntityModel getActiveModel(MobCultist mob) {
+		return mob instanceof MobBungee ? this.getModel("snatcher") : super.getActiveModel(mob);
+	}
+
+	@Override
+	public void loadEntityTexture(MobCultist mob) {
+		if (mob instanceof MobBungee) this.renderDispatcher.textureManager.loadTexture(SKIN).bind();
+		else super.loadEntityTexture(mob);
+	}
 
 	@Override
 	public void render(TessellatorGeneral t, MobCultist mob, double x, double y, double z, float yaw, float partialTick) {

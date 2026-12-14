@@ -20,6 +20,7 @@ HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 import cultist_textures as ct
 import bearer_art as ba
 import apostle_art as aa
+import snatcher_art as sn
 RES = os.path.join(HERE, '..', 'src/main/resources/assets/btavillagers')
 def load(p): return np.array(Image.open(os.path.join(RES, p)).convert('RGBA'))
 
@@ -198,7 +199,8 @@ jcube('jumperHead', (-4, 24, -4), (8, 10, 8), (0, 0)); jcube('jumperHead', (-1, 
 jcube('jumperHead', (-4, 24, -4), (8, 10, 8), (32, 0), 0.55)
 jcube('jumperRArm', (-8, 10, -2), (4, 12, 4), (44, 46)); jcube('jumperLArm', (4, 10, -2), (4, 12, 4), (44, 46))
 jcube('jumperRLeg', (-4, 0, -2), (4, 12, 4), (0, 22)); jcube('jumperLLeg', (0, 0, -2), (4, 12, 4), (0, 22))
-cube('jumper', (JX - 3.5, JY + 13, JZ + 3.6), (7, 7, 2.4), 'rope')                # a coil of rope over his back
+for o, sz, paint in (((-4, 10, 3.6), (8, 13, 5), 'sack'), ((-3, 23, 4.6), (6, 2, 3), 'sack'), ((-3.5, 22.5, 4.1), (7, 1, 4), 'rope'), ((-4.8, 10, -4.4), (3, 3, 1), 'rope')):
+    cube('jumper', (JX + o[0], JY + o[1], JZ + o[2]), sz, paint)              # the snatcher's sack on his back, a net at his belt
 BONES = [
     {'name': 'root', 'pivot': [0, 0, 0]},
     {'name': 'balloon', 'parent': 'root', 'pivot': [0, 40, 0]},
@@ -239,7 +241,8 @@ REDBAND = proc([(140, 30, 28), (126, 24, 24), (152, 36, 32)], 43)
 STRAP = proc([(66, 42, 28), (58, 36, 24), (74, 48, 32)], 44, lambda x, y, c: (46, 28, 18) if x % 6 == 0 else None)
 BRASS = proc([(186, 140, 52), (170, 126, 44), (204, 158, 64)], 45)
 LENS = proc([(96, 150, 140), (86, 138, 130), (110, 164, 152)], 46)
-PAINT = {'leather': LEATHER, 'fleece': FLEECE, 'redband': REDBAND, 'strap': STRAP, 'brass': BRASS, 'lens': LENS, 'sail': SAIL, 'trap': TRAP, 'hide': HIDE, 'cloth': CLOTH, 'rope': ROPE, 'hull': HULL, 'plank': PLANK, 'iron': IRON, 'glow': GLOW}
+SACKT = proc([(150, 122, 84), (138, 110, 74), (160, 132, 92)], 47, lambda x, y, c: (118, 94, 62) if x % 3 == 0 or y % 3 == 0 else None)
+PAINT = {'sack': SACKT, 'leather': LEATHER, 'fleece': FLEECE, 'redband': REDBAND, 'strap': STRAP, 'brass': BRASS, 'lens': LENS, 'sail': SAIL, 'trap': TRAP, 'hide': HIDE, 'cloth': CLOTH, 'rope': ROPE, 'hull': HULL, 'plank': PLANK, 'iron': IRON, 'glow': GLOW}
 x = y = row = 0
 order = sorted(range(len(CUBES)), key=lambda i: -(math.ceil(CUBES[i][2][2]) + math.ceil(CUBES[i][2][1])))   # tallest first: shelves pack tight
 for i in order:
@@ -263,7 +266,7 @@ for i in order:
     CUBES[i][5] = (u, v)
     x += rw; row = max(row, rh)
 assert y + row <= V, 'blimp parts run into the pilot skin area (%d)' % (y + row)
-sheet[V:V + 64, 0:64] = CULT                                                 # the jumper
+sheet[V:V + 64, 0:64] = sn.skin64()                                          # the jumper, in the snatcher's burlap
 sheet[V:V + 64, PU:PU + 64] = PILOT
 for bn in BONES:
     cs = [{'origin': o, 'size': s, 'uv': list(uv), **({'inflate': inf} if inf else {})} for (b, o, s, p, inf, uv) in CUBES if b == bn['name']]
