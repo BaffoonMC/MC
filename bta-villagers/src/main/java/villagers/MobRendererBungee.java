@@ -28,7 +28,7 @@ public class MobRendererBungee extends MobRendererCultist {
 	public void render(TessellatorGeneral t, MobCultist mob, double x, double y, double z, float yaw, float partialTick) {
 		MobBungee b = bungee(mob);
 		if (b == null || !b.attached()) { super.render(t, mob, x, y, z, yaw, partialTick); return; }
-		if (b.showing()) super.render(t, mob, x, y, z, yaw, partialTick);          // marking, it waits out of sight till the trapdoor's open
+		if (b.showing() && !BungeeGrip.viewerHeldBy(b)) super.render(t, mob, x, y, z, yaw, partialTick);   // (held, in first person: his grip instead)          // marking, it waits out of sight till the trapdoor's open
 		extras(t, b, x, y, z, partialTick);
 	}
 

@@ -94,6 +94,13 @@ public abstract class HudIngameMixin extends Gui {
 			cx, 3, dying ? 0x9A9A9A : ritual ? 0xC9A0E8 : 0xFFB4A8);
 	}
 
+	/** Held by the bungee acolyte, in first person: his arms round you, under the hotbar (see BungeeGrip). */
+	@Inject(method = "renderGameOverlay(FZII)V", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/hud/component/HudComponents;getComponents()Ljava/util/List;"))
+	private void btavillagers$bungeeGrip(float partialTick, boolean flag, int a, int b, CallbackInfo ci) {
+		if (this.mc == null || this.mc.resolution == null) return;
+		villagers.BungeeGrip.render(this, this.mc, this.mc.resolution.getScaledWidthScreenCoords(), this.mc.resolution.getScaledHeightScreenCoords());
+	}
+
 	/** The cutscene's frame: black bars, the white of the word, the word itself, and the line typed under it. */
 	@Inject(method = "renderGameOverlay(FZII)V", at = @At("TAIL"))
 	private void btavillagers$cutscene(float partialTick, boolean flag, int a, int b, CallbackInfo ci) {
