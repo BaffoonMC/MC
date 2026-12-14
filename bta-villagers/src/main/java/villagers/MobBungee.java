@@ -222,9 +222,16 @@ public class MobBungee extends MobCultist {
 		// held round the chest, its head at your shoulder: your feet a little under its head
 		double feet = this.y - 1.05;
 		p.setPos(this.x, feet + p.heightOffset, this.z + 0.12);
+		// and where it was last tick, from where we were: the game draws everything between the two, so if the one
+		// you're held by and you don't move together tick to tick, you judder against it (and your view shakes).
+		// Whichever of us the world ticks first, this keeps you moving exactly with it
+		p.xo = this.xo; p.yo = this.yo - 1.05 + p.heightOffset; p.zo = this.zo + 0.12;
 		p.xd = p.yd = p.zd = 0;
 		p.fallDistance = 0;
-		if (p instanceof Mob) { ((Mob) p).yBodyRot = this.yBodyRot + 180.0F; }
+		if (p instanceof Mob) {                                                  // held facing it, not turning about
+			Mob m = (Mob) p;
+			m.yBodyRot = this.yBodyRot + 180.0F; m.yBodyRotO = this.yBodyRotO + 180.0F;
+		}
 	}
 
 	@Override
