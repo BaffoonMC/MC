@@ -1,6 +1,7 @@
 """The cult's blimp: model (geo json), skin, spawn-egg icon; and the bungee acolyte's rope and ground sigil.
 
-A balloon of hides of every shade sewn edge to edge under a rope net, red cloth fins at the tail, and slung under
+A balloon of hides of every shade sewn edge to edge under a rope net, swept red cloth fins at the tail with a rudder
+and elevators that turn, and slung under
 it a dark wooden gondola - an open boat with a deck, a bench and a ship's wheel - with a pointed bow, an iron keel,
 two lanterns at the front, a propeller at the stern, a trapdoor in its floor for the bungee acolyte
 and the cult's banner hanging off its side. An acolyte sits at the wheel; another, the jumper, sits on a bench at the
@@ -26,16 +27,63 @@ CULT = load('textures/entity/cultist/0.png')
 def tiled(tex, w, h):
     th, tw = tex.shape[:2]; return np.tile(tex, (h // th + 2, w // tw + 2, 1))[:h, :w].copy()
 
-def patchwork(n=64, seed=21):
-    """hides of different shades, sewn edge to edge: dark stitches along each seam, pale thread across them"""
-    r = np.random.default_rng(seed); T = tiled(ba.SKIN, n, n).astype(float)
+# the stitched-skin block, its own seams taken out: each square of the balloon gets cuts of its own
+_SK = ba.SKIN[..., :3].astype(float); _ok = _SK.sum(-1) > 290
+_CLEAN = _SK.copy(); _pores = _SK[_ok]; _r0 = np.random.default_rng(3)
+for _y, _x in zip(*np.where(~_ok)): _CLEAN[_y, _x] = _pores[_r0.integers(len(_pores))]
+_LINE, _DARK, _MID = np.array((122, 71, 56.)), np.array((44, 28, 26.)), np.array((88, 50, 40.))
+
+def seam(T, pts, r):
+    """a cut along a polyline of straight steps, in the block's colours: the cut, and a stitch across it every 3px"""
+    cells = []
+    for (x0, y0), (x1, y1) in zip(pts, pts[1:]):
+        n = max(abs(x1 - x0), abs(y1 - y0))
+        for k in range(n + 1): cells.append((x0 + (x1 - x0) * k // max(n, 1), y0 + (y1 - y0) * k // max(n, 1), y0 == y1))
+    seen = set(); cells = [c for c in cells if not ((c[0], c[1]) in seen or seen.add((c[0], c[1])))]
+    for (x, y, h) in cells:
+        if 0 <= x < 16 and 0 <= y < 16: T[y, x] = _LINE
+    ph = r.integers(0, 3); side = 1
+    for i, (x, y, h) in enumerate(cells):
+        if (i + ph) % 3: continue
+        side = -side
+        for j, (px, py) in enumerate(((x, y - side), (x, y), (x, y + side)) if h else ((x - side, y), (x, y), (x + side, y))):
+            if 0 <= px < 16 and 0 <= py < 16: T[py, px] = _MID if j == 0 else _DARK
+
+def hide_square(r):
+    """one square of hide: the block's skin turned and flipped, cut one of several ways, a shade apart either side"""
+    T = np.rot90(_CLEAN, r.integers(4)).copy()
+    if r.random() < 0.5: T = T[:, ::-1].copy()
+    yy, xx = np.mgrid[:16, :16]
+    a, b, c = r.integers(3, 13, 3); k = r.uniform(0.86, 0.95)
+    def shade(m): T[m] *= k
+    kind = r.choice(['block', 'line', 'corner', 'cross', 'inset', 'stairs', 'tee', 'block', 'line', 'corner', 'block'])
+    if kind == 'block':                                                     # like the block: down, across, down again
+        shade((yy > b) & (xx < c)); seam(T, [(a, 0), (a, b)], r); seam(T, [(0, b), (15, b)], r); seam(T, [(c, b), (c, 15)], r)
+    elif kind == 'line': shade(yy > b); seam(T, [(0, b), (15, b)], r)
+    elif kind == 'corner': shade((xx < a) & (yy < b)); seam(T, [(a, 0), (a, b), (0, b)], r)
+    elif kind == 'cross': shade((xx < a) ^ (yy < b)); seam(T, [(a, 0), (a, 15)], r); seam(T, [(0, b), (15, b)], r)
+    elif kind == 'inset':                                                   # a little patch sewn in
+        x0, y0 = r.integers(2, 7, 2); w, h = r.integers(5, 9, 2); x1, y1 = min(14, x0 + w), min(14, y0 + h)
+        shade((xx > x0) & (xx < x1) & (yy > y0) & (yy < y1)); seam(T, [(x0, y0), (x1, y0), (x1, y1), (x0, y1), (x0, y0)], r)
+    elif kind == 'stairs':
+        d = 1 if a < 8 else -1; pts = [(0, a)]; x, y = 0, a
+        while x < 15 and 0 < y < 15:
+            x = min(15, x + 3); pts.append((x, y)); y = max(0, min(15, y + 3 * d)); pts.append((x, y))
+        shade(yy > a + xx * d); seam(T, pts, r)
+    else: shade((yy > b) & (xx > a)); seam(T, [(0, b), (15, b)], r); seam(T, [(a, b), (a, 15)], r)
+    return T
+
+def patchwork(n=128, seed=21):
+    """hides of different shades sewn edge to edge in squares, dark stitches along each seam with pale thread across
+    them; inside each square the hide's own cuts, no two alike"""
+    r = np.random.default_rng(seed); T = np.zeros((n, n, 3))
     for y in range(0, n, 16):
         for x in range(0, n, 16):
             k = r.choice([0.78, 0.9, 1.0, 1.08, 0.84]); tint = np.array([1.0, 0.96 + r.random() * 0.06, 0.94 + r.random() * 0.08])
-            T[y:y + 16, x:x + 16, :3] *= k * tint
-            T[y, x:x + 16, :3] = (74, 44, 42); T[y:y + 16, x, :3] = (74, 44, 42)
-            T[y, x + 1:x + 16:3, :3] = (176, 146, 124); T[y + 1:y + 16:3, x, :3] = (176, 146, 124)
-    return np.clip(T, 0, 255).astype(np.uint8)
+            T[y:y + 16, x:x + 16] = hide_square(r) * k * tint
+            T[y, x:x + 16] = (74, 44, 42); T[y:y + 16, x] = (74, 44, 42)
+            T[y, x + 1:x + 16:3] = (176, 146, 124); T[y + 1:y + 16:3, x] = (176, 146, 124)
+    return np.dstack([np.clip(T, 0, 255), np.full((n, n), 255)]).astype(np.uint8)
 HIDE = patchwork()
 def proc(cols, seed, rule=None, n=32): return ba.proc(cols, n=n, seed=seed, rule=rule)
 CLOTH = proc([(128, 24, 30), (116, 20, 26), (140, 30, 34)], 31, lambda x, y, c: (92, 14, 20) if x % 5 == 4 else None)
@@ -43,6 +91,7 @@ HULL = proc([(70, 48, 30), (62, 42, 26), (78, 54, 34), (56, 38, 22)], 32, lambda
 PLANK = aa.PLANK; ROPE = aa.ROPE
 IRON = proc([(98, 100, 108), (88, 90, 98), (110, 112, 120)], 33, lambda x, y, c: (60, 62, 70) if (x % 8 == 0 and y % 8 == 0) else None)
 GLOW = proc([(255, 206, 110), (250, 190, 90), (255, 224, 140)], 34)
+SAIL = CLOTH.copy(); SAIL[:, ::6, :3] = (96, 16, 22); SAIL[::8, :, :3] = (150, 36, 40)     # red cloth stretched on ribs
 def trap_tex():
     T = HULL.copy()
     for y in range(T.shape[0]):
@@ -60,7 +109,21 @@ cube('balloon', (-19, 40, -48), (38, 36, 48), 'hide'); cube('balloon', (-19, 40,
 cube('balloon', (-14, 76, -42), (28, 6, 84), 'hide'); cube('balloon', (-14, 34, -42), (28, 6, 84), 'hide')
 cube('balloon', (-14, 45, -55), (28, 26, 7), 'hide'); cube('balloon', (-14, 45, 48), (28, 26, 7), 'hide')
 cube('balloon', (-8, 51, -58), (16, 14, 3), 'hide'); cube('balloon', (-8, 51, 55), (16, 14, 3), 'hide')
-cube('balloon', (-1, 74, 50), (2, 18, 18), 'cloth'); cube('balloon', (-17, 57, 52), (34, 2, 16), 'cloth')   # tail fins
+# the tail: three swept fins of red cloth on a frame - a wooden spar along the front edge, an iron hinge, and behind
+# it a flap with a rope hem that turns: the rudder on top with the steering, the elevators either side as it climbs
+RUD_Z, RUD_Y = 50, 76
+for i in range(9):                                                           # the top fin, in 3px steps
+    t = i / 8.0; y = RUD_Y + 3 * i; zs = 30 + 16 * t
+    cube('balloon', (-0.5, y, zs), (1, 3, RUD_Z - zs), 'sail'); cube('balloon', (-0.75, y, zs - 1.2), (1.5, 3, 1.2), 'plank')
+    cube('rudder', (-0.5, y, RUD_Z), (1, 3, 10), 'sail'); cube('rudder', (-0.6, y, RUD_Z + 10), (1.2, 3, 0.8), 'rope')
+cube('balloon', (-0.7, RUD_Y, RUD_Z - 0.4), (1.4, 27, 0.8), 'iron')
+ELV_Z, ELV_Y = 48, 57
+for sgn in (1, -1):                                                          # the side fins
+    for i in range(7):
+        t = i / 6.0; x0 = 19 + 3 * i if sgn > 0 else -22 - 3 * i; zs = 32 + 14 * t; b = 'elevatorR' if sgn > 0 else 'elevatorL'
+        cube('balloon', (x0, ELV_Y - 0.5, zs), (3, 1, ELV_Z - zs), 'sail'); cube('balloon', (x0, ELV_Y - 0.75, zs - 1.2), (3, 1.5, 1.2), 'plank')
+        cube(b, (x0, ELV_Y - 0.5, ELV_Z), (3, 1, 10), 'sail'); cube(b, (x0, ELV_Y - 0.6, ELV_Z + 10), (3, 1.2, 0.8), 'rope')
+    cube('balloon', (19 if sgn > 0 else -40, ELV_Y - 0.7, ELV_Z - 0.4), (21, 1.4, 0.8), 'iron')
 for z in (-34, -10, 14, 38):                                                 # the net: hoops round it...
     cube('balloon', (-20.2, 39, z), (1.2, 38, 1.5), 'rope'); cube('balloon', (19, 39, z), (1.2, 38, 1.5), 'rope')
     cube('balloon', (-15, 82, z), (30, 1.2, 1.5), 'rope'); cube('balloon', (-15, 32.8, z), (30, 1.2, 1.5), 'rope')
@@ -122,6 +185,9 @@ cube('jumper', (JX - 3.5, JY + 13, JZ + 3.6), (7, 7, 2.4), 'rope')              
 BONES = [
     {'name': 'root', 'pivot': [0, 0, 0]},
     {'name': 'balloon', 'parent': 'root', 'pivot': [0, 40, 0]},
+    {'name': 'rudder', 'parent': 'balloon', 'pivot': [0, RUD_Y, RUD_Z]},
+    {'name': 'elevatorR', 'parent': 'balloon', 'pivot': [19, ELV_Y, ELV_Z]},
+    {'name': 'elevatorL', 'parent': 'balloon', 'pivot': [-19, ELV_Y, ELV_Z]},
     {'name': 'gondola', 'parent': 'balloon', 'pivot': [0, 40, 0]},   # hung from the balloon by its ropes, swinging from where they meet it
     {'name': 'propeller', 'parent': 'gondola', 'pivot': [0, 8, 40]},
     {'name': 'helm', 'parent': 'gondola', 'pivot': [0, 18, -22]},
@@ -142,7 +208,7 @@ BONES = [
 # ---------- pack and paint ----------
 TW, TH = 512, 1024
 sheet = np.zeros((TH, TW, 4), np.uint8)
-PAINT = {'trap': TRAP, 'hide': HIDE, 'cloth': CLOTH, 'rope': ROPE, 'hull': HULL, 'plank': PLANK, 'iron': IRON, 'glow': GLOW}
+PAINT = {'sail': SAIL, 'trap': TRAP, 'hide': HIDE, 'cloth': CLOTH, 'rope': ROPE, 'hull': HULL, 'plank': PLANK, 'iron': IRON, 'glow': GLOW}
 x = y = row = 0
 order = sorted(range(len(CUBES)), key=lambda i: -(math.ceil(CUBES[i][2][2]) + math.ceil(CUBES[i][2][1])))   # tallest first: shelves pack tight
 for i in order:

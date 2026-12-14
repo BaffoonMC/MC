@@ -44,7 +44,7 @@ public class MobBlimp extends MobFlying implements Enemy {
 	private int circleDir = 1;
 	private boolean feint, hasJumper = true;
 	/** Client side: the balloon's lean into a turn, the gondola's swing on speeding up and slowing, the propeller's turn. */
-	public float bank, bankO, swing, swingO, prop, propO;
+	public float bank, bankO, swing, swingO, prop, propO, climb, climbO;
 	private double lastFwd;
 	private static final int DATA_HATCH = 16, DATA_JUMPER = 17;
 	/** Where the jumper is: sat on the back bench, up and stood over the hatch, or gone (he's the bungee now). */
@@ -122,6 +122,7 @@ public class MobBlimp extends MobFlying implements Enemy {
 		float accel = (float) (fwd - lastFwd); lastFwd = fwd;
 		bankO = bank; bank += (Math.max(-0.32F, Math.min(0.32F, turnRate * 0.1F)) - bank) * 0.12F;
 		swingO = swing; swing += (Math.max(-0.28F, Math.min(0.28F, accel * 22.0F)) - swing) * 0.1F;
+		climbO = climb; climb += (Math.max(-0.4F, Math.min(0.4F, (float) (this.y - this.yo) * 8.0F)) - climb) * 0.1F;
 		propO = prop; prop += (accel < -0.004F ? -1.0F : 1.0F) * (0.22F + (float) Math.abs(fwd) * 3.0F) * (sinking() ? 0.4F : 1.0F);
 		if (this.world.isClientSide) return;
 		int want = !hasJumper ? GONE : bungee == null ? SEATED

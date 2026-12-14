@@ -50,6 +50,15 @@ public class MobRendererBlimp extends MobRenderer<MobBlimp> {
 			balloon.rotZ = bank * 0.6F + (sink ? 0.18F : 0.0F) + MathHelper.sin(t * 0.02F) * 0.015F;
 			balloon.rotX = swing * 0.3F;
 		}
+		// the tail: the rudder turns with the steering, its trailing edge to the inside of the turn (the way the balloon
+		// leans); the elevators lift as it climbs and dip as it comes down
+		BoneTransform rudder = model.getTransform("rudder");
+		if (rudder != null) rudder.rotY = -bank * 1.6F + MathHelper.sin(t * 0.05F) * 0.03F;
+		float climb = mob.climbO + (mob.climb - mob.climbO) * partialTick;
+		for (String n : new String[] {"elevatorR", "elevatorL"}) {
+			BoneTransform e = model.getTransform(n);
+			if (e != null) e.rotX = -climb * 1.2F;
+		}
 		if (head != null) { head.rotY = MathHelper.sin(t * 0.013F) * 0.6F; head.rotX = 0.35F; }   // peering down over the side
 		BoneTransform hatch = model.getTransform("hatch");
 		if (hatch != null) {                                                                  // the trapdoor, swung down on its hinge
