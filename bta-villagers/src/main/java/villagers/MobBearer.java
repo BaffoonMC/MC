@@ -279,6 +279,10 @@ public class MobBearer extends MobMonster {
 			lastStride = stride;
 		}
 		if (charge > 0) charge--;
+		if (!berserk && this.tickCount % 20 == 0 && this.getTarget() instanceof MobVillager && slam == 0 && lunge == 0) {
+			Player near = this.world.getClosestPlayerToEntity(this, 10.0);           // busy with a villager, but you walked up
+			if (near != null && near.getGamemode().hasHostileMobs() && this.canEntityBeSeen(near)) this.setTarget(near);
+		}
 		this.moveSpeed = berserk ? 0.85F : charge > 0 ? 1.3F : 0.55F;
 		if (slam > 0 && ++slam >= SLAM_WIND) doSlam();
 		Entity t = this.getTarget();
@@ -396,12 +400,25 @@ public class MobBearer extends MobMonster {
 		this.world.playSoundAtEntity(null, this, "btavillagers:bearer_slam", 1.8F, 1.0F);
 	}
 
-	/** Steered, it hunts players; berserk, it hunts whatever is nearest. */
+	/**
+	 * Steered, it hunts players and villagers - the cult's raids come for the village too (not cultists, not filth):
+	 * whichever is nearest, though a player close by always comes first. Berserk, it hunts whatever is nearest.
+	 */
 	@Override
 	protected Entity findPlayerToAttack() {
 		if (!berserk) {
 			Player p = this.world.getClosestPlayerToEntity(this, 20.0);
-			return p != null && p.getGamemode().hasHostileMobs() && this.canEntityBeSeen(p) ? p : null;
+			if (p != null && (!p.getGamemode().hasHostileMobs() || !this.canEntityBeSeen(p))) p = null;
+			if (p != null && this.distanceTo(p) < 10.0F) return p;
+			Entity best = p;
+			double bd = p != null ? this.distanceTo(p) : 20.0;
+			AABBd box = new AABBd(this.x - 20, this.y - 6, this.z - 20, this.x + 20, this.y + 6, this.z + 20);
+			for (MobVillager v : this.world.getEntitiesWithinAABB(MobVillager.class, box)) {
+				if (v instanceof MobCultist || !v.isAlive() || !this.canEntityBeSeen(v)) continue;
+				double d = this.distanceTo(v);
+				if (d < bd) { bd = d; best = v; }
+			}
+			return best;
 		}
 		AABBd box = new AABBd(this.x - 16, this.y - 6, this.z - 16, this.x + 16, this.y + 6, this.z + 16);
 		Entity best = null;
