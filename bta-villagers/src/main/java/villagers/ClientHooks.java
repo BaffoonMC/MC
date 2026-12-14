@@ -15,6 +15,12 @@ public final class ClientHooks {
 		mc.displayScreen(new ScreenVillagerTrade(entityId, profession, pricePercent));
 	}
 
+	public static void openSurgery(int entity, int x, int y, int z, int profession, int sedated, int tools) {
+		Minecraft mc = Minecraft.getMinecraft();
+		if (mc == null || mc.thePlayer == null) return;
+		mc.displayScreen(new ScreenSurgery(entity, x, y, z, profession, sedated, tools));
+	}
+
 	public static void openButchery(int x, int y, int z, int stage, int rot, int organs, int kind) {
 		Minecraft mc = Minecraft.getMinecraft();
 		if (mc == null || mc.thePlayer == null) return;

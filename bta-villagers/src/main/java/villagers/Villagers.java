@@ -57,6 +57,8 @@ public class Villagers implements ModInitializer {
 		NetworkHandler.registerNetworkMessage(OpenButcheryMsg::new);
 		NetworkHandler.registerNetworkMessage(ButcherMsg::new);
 		NetworkHandler.registerNetworkMessage(SyncHookMsg::new);
+		NetworkHandler.registerNetworkMessage(OpenSurgeryMsg::new);
+		NetworkHandler.registerNetworkMessage(SurgeryMsg::new);
 		CommonEvents.BEFORE_GAME_START.listen(Key.of(MOD_ID), this::items);
 		CommonEvents.RECIPES_READY.listen(Key.of(MOD_ID), this::recipes);
 		LOG.info("Villagers loaded.");
@@ -68,6 +70,7 @@ public class Villagers implements ModInitializer {
 		RecipeBuilder.Shapeless(MOD_ID).addInput(Items.TOOL_SHEARS).addInput(Items.STRING)
 			.create("tailor_shears", new ItemStack(tailorShears, 1));
 		Flaying.recipes();
+		if (Surgery.table != null) Surgery.recipes();
 		// creative entries live here: registered any earlier, they get dropped
 		CreativeInventoryRegistry.INSTANCE.register(tailorShears, new CreativeInventoryPlacement.After(() -> Items.EGG_CHICKEN));
 		CreativeInventoryRegistry.INSTANCE.register(heart, new CreativeInventoryPlacement.After(() -> Items.EGG_CHICKEN));

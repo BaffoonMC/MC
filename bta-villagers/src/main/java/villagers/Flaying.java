@@ -220,6 +220,15 @@ public final class Flaying {
 			apostleEgg = new ItemMobEgg(M + ".egg_apostle", M + ":item/egg_apostle", freeItemId(bearerEgg.id + 1), MobApostle::new);
 			spheristNote = new ItemSpheristNote(M + ".spherist_note", M + ":item/spherist_note", freeItemId(apostleEgg.id + 1));
 			blimpEgg = new ItemMobEgg(M + ".egg_blimp", M + ":item/egg_blimp", freeItemId(spheristNote.id + 1), MobBlimp::new);
+			try {                                                         // the surgery kit and the operating table (see Surgery)
+				int si = freeItemId(blimpEgg.id + 1), sb = freeBlockId(fb + 1);
+				for (int k = 1; k < 5; k++) if (net.minecraft.core.item.Item.getItem(si + k) != null) { si = freeItemId(si + k + 1); k = 0; }
+				Surgery.register(si, sb);
+				System.out.println("[btavillagers] surgery: items " + si + ".." + (si + 4) + ", operating table block " + sb);
+			} catch (Throwable t) {
+				System.out.println("[btavillagers] SURGERY REGISTRATION FAILED: " + t);
+				t.printStackTrace();
+			}
 			System.out.println("[btavillagers] foam blocks " + foamFlesh.id() + "/" + foamBone.id() + "/" + foamLumen.id() + ", transporter item " + transporter.id);
 			foamBiome = net.minecraft.core.world.biome.Biomes.register(M + ":foam", new BiomeFoam(M + ".foam"));
 			foamType = net.minecraft.core.world.type.WorldTypes.register(M + ":foam", new WorldTypeFoam("worldType." + M + ".foam"));
@@ -316,7 +325,7 @@ public final class Flaying {
 		// (like the spawn eggs: placements chained to not-yet-placed mod items get dropped)
 		java.util.List<net.minecraft.core.item.IItemConvertible> line = new java.util.ArrayList<>();
 		java.util.Collections.addAll(line, knife, carcassItem, cowCarcassItem, pigCarcassItem, sheepCarcassItem, meatHook, carcass, cowCarcass, pigCarcass,
-			sheepCarcass, cauldron, villagerSkin, fleshBlock, fleshEye, stitchedSkin, stitchedFace, blender, fleshPaste, cultEggs[0], cultEggs[1], cultEggs[2],
+			sheepCarcass, cauldron, villagerSkin, fleshBlock, fleshEye, stitchedSkin, stitchedFace, blender, Surgery.table, Surgery.sedative, Surgery.gloves, Surgery.boneSaw, Surgery.suture, Surgery.orbitoclast, fleshPaste, cultEggs[0], cultEggs[1], cultEggs[2],
 			sphereEgg, sphereShard, transporter, bloodPriestEgg, filthEgg, bearerEgg, apostleEgg, blimpEgg, spheristNote, foamFlesh, foamBone, foamLumen, foamEye, foamStar, stew, fleshRaw, fleshCooked, beefRaw, beefCooked, muttonRaw, muttonCooked);
 		java.util.Collections.addAll(line, organ);
 		java.util.Collections.addAll(line, organCooked);

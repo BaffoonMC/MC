@@ -52,12 +52,20 @@ public class MobRendererVillager extends MobRenderer<MobVillager> {
 	protected void preRenderTransform(MobVillager mob, double x, double y, double z, float yaw, float partialTick) {
 		super.preRenderTransform(mob, x, y, z, yaw, partialTick);
 		GLRenderer.modelM4f().scale(0.9375F);
+		// out cold (sedated, or strapped to the operating table): flat on its back, face up, centred where it lies
+		if (mob.lying()) GLRenderer.modelM4f().translate(0.0F, 3.0F, -15.0F).rotateX((float) Math.PI / 2.0F);
 	}
+
+	/** A second pass for the week after the ice pick: purple round the eyes. */
+	@Override
+	protected int maxRenderLayer(MobVillager mob) { return mob.isBruised() && mob.deadSkin < 0 ? 1 : 0; }
 
 	@Override
 	protected StaticEntityModel getAndSetupModelForLayer(MobVillager mob, float partialTick, float scale, int layer) {
 		StaticEntityModel model = this.getModel("main");
 		model.resetBones();
+		if (layer == 1) this.renderDispatcher.textureManager.loadTexture("/assets/btavillagers/textures/entity/villager_bruise.png").bind();
+		if (mob.lying()) return model;                           // limp: nothing turns
 		BoneTransform head = model.getTransform("head");
 		BoneTransform right = model.getTransform("rightLeg");
 		BoneTransform left = model.getTransform("leftLeg");
