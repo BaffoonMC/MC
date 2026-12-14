@@ -31,7 +31,7 @@ import org.joml.primitives.AABBd;
  * the pilot tumbling out. Fire does it double harm.
  */
 public class MobBlimp extends MobFlying implements Enemy {
-	private static final double CRUISE = 18.0;
+	private static final double CRUISE = 24.0;                     // above its flight level (see updateLevel)
 	/** Top speeds (blocks a tick): idling about, circling you, coming in, pulling away, leaving. */
 	private static final double PATROL_V = 0.14, CIRCLE_V = 0.23, APPROACH_V = 0.25, RETREAT_V = 0.23, LEAVE_V = 0.2;
 	/** What it's doing. */
@@ -53,6 +53,8 @@ public class MobBlimp extends MobFlying implements Enemy {
 	public float hatch, hatchO, up, upO;
 	private int lastJumper;
 	private int propT;
+	private double level = -1.0;                                      // the ground it reckons it must clear
+	private int clearT;
 	/** The trapdoor's middle, behind the gondola's middle (blocks). */
 	private static final double HATCH_BACK = 2.0 / 16.0;
 	private Entity target;
@@ -154,7 +156,7 @@ public class MobBlimp extends MobFlying implements Enemy {
 		if (bungee != null) { mode = HOLD; hold(); return; }
 		if (this.world.isDaytime() && !persistentSpawn && mode != LEAVE) setMode(LEAVE);
 		if (--retarget <= 0 && mode != LEAVE && mode != RETREAT) { retarget = 20; pickTarget(); }
-		double ground = groundAhead();
+		double ground = updateLevel();
 		switch (mode) {
 			case PATROL: {
 				if (target != null && hasJumper && comeBack <= 0) { startCircle(0.6 + this.random.nextDouble()); break; }
@@ -176,13 +178,13 @@ public class MobBlimp extends MobFlying implements Enemy {
 				if (modeT > 1) circled += Math.abs(MathHelper.wrapDegrees((float) Math.toDegrees(ang - lastAng)));
 				lastAng = ang;
 				double lead = ang + circleDir * 0.55, r = 13.0;
-				fly(target.x + Math.cos(lead) * r, target.z + Math.sin(lead) * r, Math.max(ground + CRUISE, target.y + 15.0), CIRCLE_V, false);
+				fly(target.x + Math.cos(lead) * r, target.z + Math.sin(lead) * r, Math.max(ground + CRUISE - 6.0, target.y + 16.0), CIRCLE_V, false);
 				if (circled >= circleLaps * 360.0) { feint = this.random.nextInt(5) == 0; setMode(APPROACH); }
 				break;
 			}
 			case APPROACH: {
 				if (target == null) { setMode(PATROL); break; }
-				double ty = Math.max(ground + CRUISE, target.y + 14.0);
+				double ty = Math.max(ground + 10.0, target.y + 14.0);
 				if (feint) {                                                  // straight over, not stopping, and round again
 					double yaw = Math.toRadians(this.yRot), fx = -Math.sin(yaw), fz = Math.cos(yaw);
 					fly(target.x + fx * 16.0, target.z + fz * 16.0, ty, APPROACH_V * 1.05, false);
@@ -262,9 +264,12 @@ public class MobBlimp extends MobFlying implements Enemy {
 		double a = fwd * 0.099 + (wantV - fwd) * 0.22;                     // hold the drag off, and steer the speed to wantV
 		a = Math.max(-0.028, Math.min(0.034, a));
 		this.xd += fx * a - fz * side * 0.32; this.zd += fz * a + fx * side * 0.32;   // and no skating sideways
-		this.yd += Math.max(-0.014, Math.min(0.02, (ty - this.y) * 0.008));
+		// height: no spring, no bobbing - it wants a climb rate in proportion to how far off it is, slow either way
+		// (a steady climb, a slower sink), and eases its rate toward that. Close over the ground, it climbs harder
+		double ty2 = Math.min(240.0, ty), close = this.y - groundBelow();
+		double wantY = Math.max(close < 8.0 ? -0.0 : -0.05, Math.min(close < 8.0 ? 0.14 : 0.09, (ty2 - this.y) * 0.035));
+		this.yd += (wantY - this.yd) * 0.12 + this.yd * 0.02;               // (and a little to cover the air's drag on it)
 		if (sinking()) this.yd = Math.min(this.yd, -0.03);                  // losing height, smoking
-		this.yd = Math.max(-0.15, Math.min(0.15, this.yd));
 		return dh;
 	}
 
@@ -281,13 +286,22 @@ public class MobBlimp extends MobFlying implements Enemy {
 		}
 	}
 
-	/** The highest ground under it and ahead of it, so it climbs before a hill, not into it. */
-	private double groundAhead() {
+	/**
+	 * The height it must clear, its flight level: the highest ground (trees and all) in a broad swathe around it and
+	 * a long way ahead. It goes up at once when something higher comes into that swathe, but only comes down once the
+	 * ground has stayed lower for a good while, and slowly - so it holds its height over rolling country and over
+	 * the dips between hills instead of riding every bump, and starts climbing well before a hill, not at it.
+	 */
+	private double updateLevel() {
 		double yaw = Math.toRadians(this.yRot), fx = -Math.sin(yaw), fz = Math.cos(yaw), g = 0;
-		for (int k = 0; k <= 18; k += 6)
-			g = Math.max(g, this.world.getHeightValue(MathHelper.floor(this.x + fx * k), MathHelper.floor(this.z + fz * k)));
-		return g;
+		for (int k = -8; k <= 40; k += 8)
+			for (int l = -12; l <= 12; l += 12)
+				g = Math.max(g, this.world.getHeightValue(MathHelper.floor(this.x + fx * k + fz * l), MathHelper.floor(this.z + fz * k - fx * l)));
+		if (level < 0.0 || g >= level) { level = g; clearT = 0; }
+		else if (++clearT > 100) level = Math.max(g, level - 0.03);
+		return level;
 	}
+
 
 	/** You, if you're near and it can see you; else a villager; else nobody. */
 	private void pickTarget() {
