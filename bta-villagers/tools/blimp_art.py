@@ -90,7 +90,7 @@ cube('helm', (-5.6, 12.4, -22.4), (1.2, 11.2, 1.2), 'plank'); cube('helm', (4.4,
 cube('helm', (-5, 17.4, -22.2), (10, 1.2, 0.8), 'hull'); cube('helm', (-0.6, 12.4, -22.2), (1.2, 11, 0.8), 'hull')   # ...its spokes
 cube('helm', (-1, 16.4, -22.8), (2, 2, 1.6), 'iron')
 for (x, z) in ((-10.5, -24), (9.5, -24), (-10.5, 23), (9.5, 23)):            # hangers up to the net
-    cube('gondola', (x, 14, z), (1, 26, 1), 'rope')
+    cube('gondola', (x, 14, z), (1, 42, 1), 'rope')   # up into the balloon, so they stay in it as it swings
 for x in (-8, 8):                                                            # lanterns at the bow
     cube('gondola', (x - 0.6, 12, -37), (1.2, 11, 1.2), 'iron')
     cube('gondola', (x - 2, 22, -39), (4, 5, 4), 'glow')
@@ -121,8 +121,8 @@ jcube('jumperRLeg', (-4, 0, -2), (4, 12, 4), (0, 22)); jcube('jumperLLeg', (0, 0
 cube('jumper', (JX - 3.5, JY + 13, JZ + 3.6), (7, 7, 2.4), 'rope')                # a coil of rope over his back
 BONES = [
     {'name': 'root', 'pivot': [0, 0, 0]},
-    {'name': 'balloon', 'parent': 'root', 'pivot': [0, 64, 0]},
-    {'name': 'gondola', 'parent': 'root', 'pivot': [0, 0, 0]},
+    {'name': 'balloon', 'parent': 'root', 'pivot': [0, 40, 0]},
+    {'name': 'gondola', 'parent': 'balloon', 'pivot': [0, 40, 0]},   # hung from the balloon by its ropes, swinging from where they meet it
     {'name': 'propeller', 'parent': 'gondola', 'pivot': [0, 8, 40]},
     {'name': 'helm', 'parent': 'gondola', 'pivot': [0, 18, -22]},
     {'name': 'hatch', 'parent': 'gondola', 'pivot': [-5, 0, 2]},

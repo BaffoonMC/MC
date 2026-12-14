@@ -39,11 +39,12 @@ public class MobRendererBlimp extends MobRenderer<MobBlimp> {
 		BoneTransform head = model.getTransform("pilotHead"), helm = model.getTransform("helm");
 		float bank = mob.bankO + (mob.bank - mob.bankO) * partialTick, swing = mob.swingO + (mob.swing - mob.swingO) * partialTick;
 		if (prop != null) prop.rotZ = mob.propO + (mob.prop - mob.propO) * partialTick;      // faster the faster it goes; backwards to brake
-		// the balloon leans into a turn; the gondola, hanging under it, swings out further, and swings back as it speeds
-		// up and forward as it slows, like a weight on a string
+		// the balloon leans into a turn; the gondola, hung from it by its ropes (a child of the balloon, pivoting where the
+		// ropes go up into it, so they never come away), swings out further, and swings back as it speeds up and forward
+		// as it slows, like a weight on a string; when the balloon lists as it sinks the gondola still hangs near plumb
 		if (gondola != null) {
-			gondola.rotZ = bank * 1.5F + MathHelper.sin(t * 0.035F) * 0.035F;
-			gondola.rotX = -swing + MathHelper.sin(t * 0.027F + 1.0F) * 0.02F;
+			gondola.rotZ = bank * 0.9F + MathHelper.sin(t * 0.035F) * 0.035F - (sink ? 0.13F : 0.0F);
+			gondola.rotX = -swing * 1.3F + MathHelper.sin(t * 0.027F + 1.0F) * 0.02F;
 		}
 		if (balloon != null) {
 			balloon.rotZ = bank * 0.6F + (sink ? 0.18F : 0.0F) + MathHelper.sin(t * 0.02F) * 0.015F;
