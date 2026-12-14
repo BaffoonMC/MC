@@ -166,14 +166,13 @@ public class MobBlimp extends MobFlying implements Enemy {
 		int planks = net.minecraft.core.block.Blocks.PLANKS_OAK.id(), slab = net.minecraft.core.block.Blocks.SLAB_PLANKS_OAK.id();
 		int fence = net.minecraft.core.block.Blocks.FENCE_PLANKS_OAK.id(), wool = net.minecraft.core.block.Blocks.WOOL.id();
 		int web = net.minecraft.core.block.Blocks.COBWEB.id(), fire = net.minecraft.core.block.Blocks.FIRE.id();
-		int skin = Flaying.stitchedSkin != null ? Flaying.stitchedSkin.id() : wool;
 		for (int a = -2; a <= 2; a++) for (int b = 0; b <= 1; b++)               // the gondola, smashed, its floor in pieces
 			if (this.random.nextInt(4) != 0) put(fx, fz, sx, sz, a, b * side, 0, (a + b) % 2 == 0 ? planks : slab, 0);
 		put(fx, fz, sx, sz, 3, 0, 0, planks, 0); put(fx, fz, sx, sz, 3, 0, 1, fence, 0);   // the bow, stood up out of it
 		put(fx, fz, sx, sz, -3, 0, 0, fence, 0); put(fx, fz, sx, sz, -3, 0, 1, fence, 0);  // the propeller in the earth
 		for (int a = -5; a <= 4; a++) for (int b = 2; b <= 5; b++) {             // the balloon, gone over to the side
 			int r = this.random.nextInt(10);
-			if (r < 4) put(fx, fz, sx, sz, a, b * side, 0, skin, 0);
+			if (r < 3) put(fx, fz, sx, sz, a, b * side, 0, wool, 12);           // the brown of its hides, torn
 			else if (r == 4 && a <= -3) put(fx, fz, sx, sz, a, b * side, 0, wool, 14);   // the red of its tail
 			else if (r == 5 && this.random.nextInt(3) == 0) put(fx, fz, sx, sz, a, b * side, 0, web, 0);   // the rope net, tangled
 		}
