@@ -3,7 +3,8 @@
 A balloon of hides of every shade sewn edge to edge under a rope net, red cloth fins at the tail, and slung under
 it a dark wooden gondola - an open boat with a deck, a bench and a ship's wheel - with a pointed bow, an iron keel,
 two lanterns at the front, a propeller at the stern, a trapdoor in its floor for the bungee acolyte
-and the cult's banner hanging off its side. An acolyte sits at the wheel. Front is -z.
+and the cult's banner hanging off its side. An acolyte sits at the wheel; another, the jumper, sits on a bench at the
+back with a coil of rope, waiting his turn at the trapdoor (MobBungee). Front is -z.
 
 Built from the mod's own textures: the hides from the stitched-skin block, wood and rope from the Apostle's
 plank and rope, the pilot from the acolyte skin, the banner's mark off an acolyte's robe.
@@ -83,6 +84,7 @@ for (x0, x1, z0, z1) in ((-8, 8, -30, -4), (-8, 8, 8, 30), (-8, -6, -4, 8), (6, 
 # a bench across the middle for the pilot, and the helm in front of him
 cube('gondola', (-9, 3, -10), (18, 5, 4), 'hull'); cube('gondola', (-9.5, 8, -10.5), (19, 1, 5), 'plank')
 cube('gondola', (-1, 3, -23), (2, 14, 2), 'hull')                            # the helm's post
+cube('gondola', (-9, 3, 11), (18, 5, 4), 'hull'); cube('gondola', (-9.5, 8, 10.5), (19, 1, 5), 'plank')   # a bench at the back, for the jumper
 cube('helm', (-5, 22.4, -22.4), (10, 1.2, 1.2), 'plank'); cube('helm', (-5, 12.4, -22.4), (10, 1.2, 1.2), 'plank')   # the wheel's rim...
 cube('helm', (-5.6, 12.4, -22.4), (1.2, 11.2, 1.2), 'plank'); cube('helm', (4.4, 12.4, -22.4), (1.2, 11.2, 1.2), 'plank')
 cube('helm', (-5, 17.4, -22.2), (10, 1.2, 0.8), 'hull'); cube('helm', (-0.6, 12.4, -22.2), (1.2, 11, 0.8), 'hull')   # ...its spokes
@@ -107,6 +109,16 @@ pcube('pilotRArm', (-8, 10, -2), (4, 12, 4), (44, 46)); pcube('pilotLArm', (4, 1
 pcube('pilotRLeg', (-4, 0, -2), (4, 12, 4), (0, 22)); pcube('pilotLLeg', (0, 0, -2), (4, 12, 4), (0, 22))
 for c in CUBES:                                                              # the balloon rides a little higher, clear of the pilot's hood
     if c[0] == 'balloon': c[1][1] += 6
+# the jumper: a second acolyte, built standing on the trapdoor's back edge facing the bow; the game sits him on the
+# back bench (legs out over the closed hatch) until it's his turn, then stands him up over the hatch to go
+JX, JY, JZ = 0, 3, 2
+def jcube(b, o, s, uv, inflate=0.0): cube(b, (JX + o[0], JY + o[1], JZ + o[2]), s, 'pilot', inflate, (uv[0], V + uv[1]))
+jcube('jumper', (-4, 12, -3), (8, 12, 6), (16, 20)); jcube('jumper', (-4, 6, -3), (8, 18, 6), (0, 38), 0.5)
+jcube('jumperHead', (-4, 24, -4), (8, 10, 8), (0, 0)); jcube('jumperHead', (-1, 23, -6), (2, 4, 2), (24, 0))
+jcube('jumperHead', (-4, 24, -4), (8, 10, 8), (32, 0), 0.55)
+jcube('jumperRArm', (-8, 10, -2), (4, 12, 4), (44, 46)); jcube('jumperLArm', (4, 10, -2), (4, 12, 4), (44, 46))
+jcube('jumperRLeg', (-4, 0, -2), (4, 12, 4), (0, 22)); jcube('jumperLLeg', (0, 0, -2), (4, 12, 4), (0, 22))
+cube('jumper', (JX - 3.5, JY + 13, JZ + 3.6), (7, 7, 2.4), 'rope')                # a coil of rope over his back
 BONES = [
     {'name': 'root', 'pivot': [0, 0, 0]},
     {'name': 'balloon', 'parent': 'root', 'pivot': [0, 64, 0]},
@@ -118,6 +130,12 @@ BONES = [
     {'name': 'pilotHead', 'parent': 'pilot', 'pivot': [PX, PY + 24, PZ]},
     {'name': 'pilotRArm', 'parent': 'pilot', 'pivot': [PX - 5, PY + 22, PZ], 'rotation': [-80, 8, 0]},
     {'name': 'pilotLArm', 'parent': 'pilot', 'pivot': [PX + 5, PY + 22, PZ], 'rotation': [-80, -8, 0]},
+    {'name': 'jumper', 'parent': 'gondola', 'pivot': [JX, JY, JZ]},
+    {'name': 'jumperHead', 'parent': 'jumper', 'pivot': [JX, JY + 24, JZ]},
+    {'name': 'jumperRArm', 'parent': 'jumper', 'pivot': [JX - 5, JY + 22, JZ]},
+    {'name': 'jumperLArm', 'parent': 'jumper', 'pivot': [JX + 5, JY + 22, JZ]},
+    {'name': 'jumperRLeg', 'parent': 'jumper', 'pivot': [JX - 2, JY + 12, JZ]},
+    {'name': 'jumperLLeg', 'parent': 'jumper', 'pivot': [JX + 2, JY + 12, JZ]},
     {'name': 'pilotRLeg', 'parent': 'pilot', 'pivot': [PX - 2, PY + 12, PZ], 'rotation': [-88, 4, 0]},     # sat: legs out in front
     {'name': 'pilotLLeg', 'parent': 'pilot', 'pivot': [PX + 2, PY + 12, PZ], 'rotation': [-88, -4, 0]},
 ]

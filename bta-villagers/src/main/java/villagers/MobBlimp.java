@@ -16,7 +16,8 @@ import org.joml.primitives.AABBd;
  * The cult's blimp (tools/blimp_art.py): a balloon of sewn hides with a gondola slung under it, an acolyte at the bow.
  * It comes out at night and drifts high over the land, slow, the propeller beating. When it finds you - or, failing
  * you, a villager - it works its way overhead and drops a bungee acolyte (MobBungee) to take you: first a red sigil on
- * the ground where it means to come down, a trapdoor in the gondola's floor swinging open, then the drop. Step off the mark and it grabs nothing. A roof over your head
+ * the ground where it means to come down; the jumper, sat at the back of the gondola with his rope, gets up and stands
+ * over the trapdoor in its floor as it swings open, and goes through it. Step off the mark and it grabs nothing. A roof over your head
  * keeps it off you altogether.
  *
  * Shoot it down: hurt badly it starts to sink, smoking, and when it dies the balloon bursts and the gondola comes down,
@@ -24,9 +25,14 @@ import org.joml.primitives.AABBd;
  */
 public class MobBlimp extends MobFlying implements Enemy {
 	private static final double CRUISE = 18.0, MAX_SPEED = 0.16;
-	private static final int DATA_HATCH = 16;
-	/** Client side: how far open the trapdoor is (0 shut, 1 open), now and last tick. */
-	public float hatch, hatchO;
+	private static final int DATA_HATCH = 16, DATA_JUMPER = 17;
+	/** Where the jumper is: sat on the back bench, up and stood over the hatch, or gone (he's the bungee now). */
+	public static final int SEATED = 0, STANDING = 1, GONE = 2;
+	/** Client side: how far open the trapdoor is (0 shut, 1 open), and how far up the jumper is (0 sat, 1 stood). */
+	public float hatch, hatchO, up, upO;
+	private int lastJumper;
+	/** The trapdoor's middle, behind the gondola's middle (blocks). */
+	private static final double HATCH_BACK = 2.0 / 16.0;
 	private Entity target;
 	private MobBungee bungee;
 	private int retarget, bungeeCd = 120, wanderT;
@@ -43,7 +49,10 @@ public class MobBlimp extends MobFlying implements Enemy {
 	protected void defineSynchedData() {
 		super.defineSynchedData();
 		this.entityData.define(DATA_HATCH, (byte) 0, Byte.class);
+		this.entityData.define(DATA_JUMPER, (byte) SEATED, Byte.class);
 	}
+
+	public int jumper() { return this.entityData.getByte(DATA_JUMPER); }
 
 	public boolean hatchOpen() { return this.entityData.getByte(DATA_HATCH) != 0; }
 
@@ -80,8 +89,17 @@ public class MobBlimp extends MobFlying implements Enemy {
 		super.tick();
 		hatchO = hatch;                                                   // the trapdoor swings: open fast, shut a little slower
 		hatch = hatchOpen() ? Math.min(1.0F, hatch + 0.2F) : Math.max(0.0F, hatch - 0.14F);
+		int j = jumper();
+		if (lastJumper == GONE && j != GONE) up = 1.0F;                  // back aboard, stood at the hatch: he goes and sits down
+		lastJumper = j;
+		upO = up;
+		up = j == SEATED ? Math.max(0.0F, up - 0.07F) : Math.min(1.0F, up + 0.09F);
 		if (this.world.isClientSide) return;
-		boolean open = bungee != null && (bungee.state() != MobBungee.MARK || bungee.stateTime() >= MobBungee.MARK_TIME - 14);
+		int want = bungee == null ? SEATED
+			: bungee.state() == MobBungee.MARK && bungee.stateTime() < MobBungee.MARK_TIME - 30 ? SEATED
+			: bungee.showing() ? GONE : STANDING;
+		if (want != j) this.entityData.set(DATA_JUMPER, (byte) want);
+		boolean open = bungee != null && (bungee.state() != MobBungee.MARK || bungee.stateTime() >= MobBungee.MARK_TIME - 16);
 		if (open != hatchOpen()) {
 			this.entityData.set(DATA_HATCH, (byte) (open ? 1 : 0));
 			this.world.playSoundAtEntity(null, this, open ? "random.door_open" : "random.door_close", 1.4F, 0.6F);
@@ -103,7 +121,8 @@ public class MobBlimp extends MobFlying implements Enemy {
 		double ground = groundBelow();
 		double tx, tz, ty;
 		if (bungee != null) {                                             // holding still, the trapdoor right over the mark
-			double hx = bungee.x - this.x, hz = bungee.z - this.z;
+			double yaw = Math.toRadians(this.yRot);
+			double hx = bungee.x - HATCH_BACK * Math.sin(yaw) - this.x, hz = bungee.z + HATCH_BACK * Math.cos(yaw) - this.z;
 			this.xd = Math.max(-0.12, Math.min(0.12, hx * 0.1)); this.zd = Math.max(-0.12, Math.min(0.12, hz * 0.1));
 			this.yd *= 0.8;
 			this.yBodyRot = this.yRot;

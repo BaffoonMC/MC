@@ -11,10 +11,13 @@ import org.useless.dragonfly.models.entity.StaticEntityModel;
 
 /**
  * The cult's blimp (tools/blimp_art.py): the propeller turning at the stern, the gondola swaying a little under the
- * balloon, the wheel turning under the pilot's hands, his head turning to look down over the side. Sinking, it lists and the propeller labours.
+ * balloon, the wheel turning under the pilot's hands, his head turning to look down over the side; the jumper on the
+ * back bench, getting up to stand over the trapdoor when it's his turn, and gone while he's down on the rope. Sinking, it lists and the propeller labours.
  */
 @Environment(EnvType.CLIENT)
 public class MobRendererBlimp extends MobRenderer<MobBlimp> {
+	private static final String[] JUMPER = {"jumper", "jumperHead", "jumperRArm", "jumperLArm", "jumperRLeg", "jumperLLeg"};
+
 	public MobRendererBlimp() {
 		super(2.0F);
 		this.setModel("main", "geometry.btavillagers.blimp", 0.0D);
@@ -41,6 +44,22 @@ public class MobRendererBlimp extends MobRenderer<MobBlimp> {
 		if (hatch != null) {                                                                  // the trapdoor, swung down on its hinge
 			float h = mob.hatchO + (mob.hatch - mob.hatchO) * partialTick;
 			hatch.rotZ = -1.45F * h * h * (3.0F - 2.0F * h);
+		}
+		// the jumper: sat on the back bench with his rope, glancing about; up and stood over the hatch when it's his turn
+		boolean here = mob.jumper() != MobBlimp.GONE;
+		for (String n : JUMPER) { BoneTransform b = model.getTransform(n); if (b != null) b.visible = here; }
+		BoneTransform jb = model.getTransform("jumper");
+		if (jb != null && here) {
+			float u = mob.upO + (mob.up - mob.upO) * partialTick; u = u * u * (3.0F - 2.0F * u);
+			jb.scaleX = jb.scaleY = jb.scaleZ = 0.9375;                                      // the acolytes' size, as the bungee he becomes
+			jb.posY = -6.0 * (1.0F - u); jb.posZ = 10.5 * (1.0F - u);
+			BoneTransform rl = model.getTransform("jumperRLeg"), ll = model.getTransform("jumperLLeg");
+			BoneTransform ra = model.getTransform("jumperRArm"), la = model.getTransform("jumperLArm"), jh = model.getTransform("jumperHead");
+			if (rl != null) rl.rotX = -1.5F * (1.0F - u);
+			if (ll != null) ll.rotX = -1.5F * (1.0F - u);
+			if (ra != null) { ra.rotX = -0.65F * (1.0F - u) - 0.15F * u; ra.rotZ = 0.1F * (1.0F - u); }
+			if (la != null) { la.rotX = -0.65F * (1.0F - u) - 0.15F * u; la.rotZ = -0.1F * (1.0F - u); }
+			if (jh != null) { jh.rotY = MathHelper.sin(t * 0.017F + 2.0F) * 0.7F * (1.0F - u); jh.rotX = 0.15F + 0.5F * u; }
 		}
 		if (helm != null) helm.rotZ = MathHelper.sin(t * 0.021F) * 0.5F;                         // a hand on the wheel, steering
 		return model;
