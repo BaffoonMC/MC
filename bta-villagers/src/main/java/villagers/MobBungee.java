@@ -10,11 +10,11 @@ import org.joml.primitives.AABBd;
 /**
  * The bungee acolyte: dropped head-first on a rope from the cult's blimp (MobBlimp) to take whoever is under it.
  *
- *  - Marking: a red sigil burns on the ground where it means to come down (it hangs out of sight in the gondola).
- *  - Dropping: down the rope fast, arms reaching.
+ *  - Marking: a red sigil burns on the ground where it means to come down; up in the gondola the trapdoor swings open.
+ *  - Dropping: out through the trapdoor feet first, tumbling over to head-down, down the rope fast, arms reaching.
  *  - Grabbing: at the bottom it takes whoever is standing on the sigil - you, or a villager - and they ride up with it.
  *    Off the sigil by then, and it gets nothing.
- *  - Hauled up: back to the gondola. A villager is taken aboard and gone; you are let go at the top, a long way up.
+ *  - Hauled up: back up through the trapdoor. A villager is taken aboard and gone; you are let go at the top, a long way up.
  *    Hit it while it holds you and kill it, and you drop from wherever you are.
  *
  * A villager under the mark freezes in fear; you can still step off it.
@@ -27,13 +27,17 @@ import org.joml.primitives.AABBd;
 public class MobBungee extends MobCultist {
 	public static final int MARK = 0, DROP = 1, GRAB = 2, RISE = 3, FREE = 4;
 	private static final int DATA_STATE = 16, DATA_TOP = 17, DATA_GROUND = 18;
-	private static final int MARK_TIME = 50, GRAB_TIME = 8;
+	public static final int MARK_TIME = 50, GRAB_TIME = 8;
+	/** Ticks it takes to tumble over, feet-first out of the trapdoor to head-down. */
+	public static final int TUMBLE = 10;
 	/** How far its head hangs below its feet, the model drawn upside down: the rope ties on there. */
 	public static final double LENGTH = 2.0;
 	private MobBlimp blimp;
 	private Entity meant;
 	private double tx, tz;
 	private int timer;
+	/** Either side: ticks since its state last changed, for the tumble out of the hatch. */
+	private int seenState = -1, stateTicks;
 
 	public MobBungee(World world) {
 		super(world);
@@ -54,6 +58,15 @@ public class MobBungee extends MobCultist {
 	public double groundY() { return this.entityData.getInt(DATA_GROUND) / 16.0; }
 	public boolean attached() { return state() != FREE; }
 	public float stateTime() { return timer; }
+	/** Standing up in the gondola at the open trapdoor, looking down, just before it goes (hidden before that). */
+	public boolean showing() { int s = state(); return s != MARK || stateTicks >= MARK_TIME - 12; }
+
+	/** How far over it has turned, 0 feet-down to 1 head-down: it comes out of the trapdoor feet first and tumbles. */
+	public float tumble(float partialTick) {
+		int s = state();
+		if (s == DROP) return Math.min(1.0F, (stateTicks + partialTick) / TUMBLE);
+		return s == MARK || s == FREE ? 0.0F : 1.0F;
+	}
 	private void setState(int s) { this.entityData.set(DATA_STATE, (byte) s); timer = 0; }
 
 	/** Hung from the blimp over (x, z): the sigil on the ground at groundY, the rope from top. */
@@ -61,7 +74,7 @@ public class MobBungee extends MobCultist {
 		blimp = from; meant = target; tx = x; tz = z;
 		this.entityData.set(DATA_TOP, (int) Math.round(top * 16.0));
 		this.entityData.set(DATA_GROUND, (int) Math.round(groundY * 16.0));
-		this.setPos(x, top - LENGTH, z);
+		this.setPos(x, top + 0.2, z);
 		this.yRot = this.yBodyRot = from.yRot;
 		setState(MARK);
 	}
@@ -79,12 +92,16 @@ public class MobBungee extends MobCultist {
 	@Override
 	public void tick() {
 		super.tick();
+		int seen = state();
+		if (seen != seenState) { seenState = seen; stateTicks = 0; } else stateTicks++;
 		if (this.world.isClientSide) return;
 		int s = state();
 		if (s == FREE) return;
 		if (blimp == null || !blimp.isAlive() || blimp.removed) { cut(); return; }
 		timer++;
-		double top = ropeTop() - LENGTH, low = groundY() + 0.85;          // its feet at the gondola; its head down at your chest
+		// up in the gondola it stands on the deck over the open trapdoor; down below, its head hangs at your chest
+		double top = ropeTop() + 0.2, low = groundY() + 0.85;
+		double home = ropeTop() + (this.passenger instanceof MobVillager ? 1.3 : 0.05);   // hauled back up through the hatch
 		this.xd = this.yd = this.zd = 0;
 		this.fallDistance = 0;
 		switch (s) {
@@ -95,6 +112,7 @@ public class MobBungee extends MobCultist {
 				if (timer >= MARK_TIME) {
 					setState(DROP);
 					this.world.playSoundAtEntity(null, this, "btavillagers:bungee_zip", 2.0F, 1.0F);
+					blimp.lurch(0.05);
 				}
 				break;
 			case DROP: {
@@ -112,9 +130,9 @@ public class MobBungee extends MobCultist {
 				}
 				break;
 			case RISE: {
-				double y = Math.min(top, this.y + 0.34);
+				double y = Math.min(home, this.y + 0.34);
 				this.setPos(tx, y, tz);
-				if (y >= top) aboard();
+				if (y >= home) aboard();
 				break;
 			}
 		}

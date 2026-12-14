@@ -37,6 +37,11 @@ public class MobRendererBlimp extends MobRenderer<MobBlimp> {
 		if (gondola != null) { gondola.rotZ = MathHelper.sin(t * 0.035F) * 0.035F; gondola.rotX = MathHelper.sin(t * 0.027F + 1.0F) * 0.02F; }
 		if (balloon != null) { balloon.rotZ = (sink ? 0.18F : 0.0F) + MathHelper.sin(t * 0.02F) * 0.015F; }
 		if (head != null) { head.rotY = MathHelper.sin(t * 0.013F) * 0.6F; head.rotX = 0.35F; }   // peering down over the side
+		BoneTransform hatch = model.getTransform("hatch");
+		if (hatch != null) {                                                                  // the trapdoor, swung down on its hinge
+			float h = mob.hatchO + (mob.hatch - mob.hatchO) * partialTick;
+			hatch.rotZ = -1.45F * h * h * (3.0F - 2.0F * h);
+		}
 		if (helm != null) helm.rotZ = MathHelper.sin(t * 0.021F) * 0.5F;                         // a hand on the wheel, steering
 		return model;
 	}

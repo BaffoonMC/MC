@@ -13,7 +13,7 @@ import org.useless.dragonfly.models.entity.BoneTransform;
 import org.useless.dragonfly.models.entity.StaticEntityModel;
 
 /**
- * The bungee acolyte: an acolyte drawn upside down on its rope - arms reaching down as it drops, wrapped round
+ * The bungee acolyte: an acolyte coming out of the blimp's trapdoor feet first and tumbling over, then upside down on its rope - arms reaching down as it drops, wrapped round
  * whoever it has as it is hauled up - with the rope running up to the blimp, and, while it marks you, the red sigil
  * on the ground below. Off its rope it is drawn as any acolyte.
  */
@@ -28,7 +28,7 @@ public class MobRendererBungee extends MobRendererCultist {
 	public void render(TessellatorGeneral t, MobCultist mob, double x, double y, double z, float yaw, float partialTick) {
 		MobBungee b = bungee(mob);
 		if (b == null || !b.attached()) { super.render(t, mob, x, y, z, yaw, partialTick); return; }
-		if (b.state() != MobBungee.MARK) super.render(t, mob, x, y, z, yaw, partialTick);   // marking, it is still up in the gondola
+		if (b.showing()) super.render(t, mob, x, y, z, yaw, partialTick);          // marking, it waits out of sight till the trapdoor's open
 		extras(t, b, x, y, z, partialTick);
 	}
 
@@ -37,7 +37,10 @@ public class MobRendererBungee extends MobRendererCultist {
 	protected void preRenderTransform(MobCultist mob, double x, double y, double z, float yaw, float partialTick) {
 		super.preRenderTransform(mob, x, y, z, yaw, partialTick);
 		MobBungee b = bungee(mob);
-		if (b != null && b.attached()) GLRenderer.modelM4f().translate(0.0F, 17.0F, 0.0F).rotateZ(PI).translate(0.0F, -17.0F, 0.0F);
+		if (b != null && b.attached()) {
+			float f = b.tumble(partialTick); f = f * f * (3.0F - 2.0F * f);           // out of the hatch feet first, turning over
+			GLRenderer.modelM4f().translate(0.0F, 17.0F, 0.0F).rotateZ(PI * f).translate(0.0F, -17.0F, 0.0F);
+		}
 	}
 
 	private static void show(StaticEntityModel model, String bone, boolean visible) {
@@ -75,8 +78,10 @@ public class MobRendererBungee extends MobRendererCultist {
 		GLRenderer.pushFrame();
 		GLRenderer.modelM4f().translate((float) x, (float) y, (float) z);
 		this.bindTexture(TEX);
-		if (s != MobBungee.MARK) {                                             // the rope, from its ankles up
-			float bottom = (float) MobBungee.LENGTH - 0.1F, top = (float) (b.ropeTop() - ey);
+		if (s != MobBungee.MARK) {                                             // the rope, from its ankles up to the trapdoor
+			float f = b.tumble(partialTick); f = f * f * (3.0F - 2.0F * f);
+			float half = (float) MobBungee.LENGTH * 0.5F;
+			float bottom = half - half * MathHelper.cos(PI * f) - 0.1F, top = (float) (b.ropeTop() - ey);
 			t.startDrawingQuads();
 			for (float y0 = bottom; y0 < top; y0 += 1.0F) rope(t, y0, Math.min(top, y0 + 1.0F), 0.05F);
 			t.draw();

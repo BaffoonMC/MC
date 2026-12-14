@@ -2,7 +2,7 @@
 
 A balloon of hides of every shade sewn edge to edge under a rope net, red cloth fins at the tail, and slung under
 it a dark wooden gondola - an open boat with a deck, a bench and a ship's wheel - with a pointed bow, an iron keel,
-two lanterns at the front, a propeller at the stern
+two lanterns at the front, a propeller at the stern, a trapdoor in its floor for the bungee acolyte
 and the cult's banner hanging off its side. An acolyte sits at the wheel. Front is -z.
 
 Built from the mod's own textures: the hides from the stitched-skin block, wood and rope from the Apostle's
@@ -42,6 +42,13 @@ HULL = proc([(70, 48, 30), (62, 42, 26), (78, 54, 34), (56, 38, 22)], 32, lambda
 PLANK = aa.PLANK; ROPE = aa.ROPE
 IRON = proc([(98, 100, 108), (88, 90, 98), (110, 112, 120)], 33, lambda x, y, c: (60, 62, 70) if (x % 8 == 0 and y % 8 == 0) else None)
 GLOW = proc([(255, 206, 110), (250, 190, 90), (255, 224, 140)], 34)
+def trap_tex():
+    T = HULL.copy()
+    for y in range(T.shape[0]):
+        if y % 8 in (2, 3): T[y, :, :3] = (88, 90, 98)                       # iron straps
+    T[13:16, 13:19, :3] = (60, 62, 70); T[14, 14:18, :3] = (130, 132, 140)    # a ring to pull it by
+    return T
+TRAP = trap_tex()
 EMBLEM = aa.EMBLEM
 
 # ---------- the model ----------
@@ -58,15 +65,21 @@ for z in (-34, -10, 14, 38):                                                 # t
     cube('balloon', (-15, 82, z), (30, 1.2, 1.5), 'rope'); cube('balloon', (-15, 32.8, z), (30, 1.2, 1.5), 'rope')
 for x in (-20.4, 19.2): cube('balloon', (x, 57, -48), (1.2, 1.2, 96), 'rope')  # ...and along each side
 # the gondola: an open boat - a deck inside low walls with a rim along their tops, a pointed bow, a stern, an iron keel
-cube('gondola', (-11, 0, -30), (22, 2, 60), 'hull')                          # the bottom
-cube('gondola', (-10, 2, -30), (20, 1, 60), 'plank')                         # the deck
+# the bottom and the deck, with a square hole through both in the middle (x -5..5, z -3..7): the hatch
+for (x0, x1, z0, z1) in ((-11, 11, -30, -3), (-11, 11, 7, 30), (-11, -5, -3, 7), (5, 11, -3, 7)):
+    cube('gondola', (x0, 0, z0), (x1 - x0, 2, z1 - z0), 'hull')
+for (x0, x1, z0, z1) in ((-10, 10, -30, -3), (-10, 10, 7, 30), (-10, -5, -3, 7), (5, 10, -3, 7)):
+    cube('gondola', (x0, 2, z0), (x1 - x0, 1, z1 - z0), 'plank')
+cube('gondola', (-6, -0.5, -4), (12, 0.5, 1), 'iron'); cube('gondola', (-6, -0.5, 7), (12, 0.5, 1), 'iron')   # an iron frame round it
+cube('hatch', (-5, 0, -3), (10, 2.6, 10), 'trap')                             # the trapdoor, hinged along its left edge
 cube('gondola', (-11, 2, -30), (1, 11, 60), 'hull'); cube('gondola', (10, 2, -30), (1, 11, 60), 'hull')
 cube('gondola', (-10, 2, -31), (20, 11, 1), 'hull'); cube('gondola', (-10, 2, 30), (20, 11, 1), 'hull')
 cube('gondola', (-12, 13, -32), (3, 1.5, 64), 'plank'); cube('gondola', (9, 13, -32), (3, 1.5, 64), 'plank')   # the rim
 cube('gondola', (-9, 13, -32), (18, 1.5, 3), 'plank'); cube('gondola', (-9, 13, 29), (18, 1.5, 3), 'plank')
 cube('gondola', (-8, 4, -38), (16, 8, 7), 'hull'); cube('gondola', (-5, 6, -43), (10, 6, 5), 'hull')
 cube('gondola', (-9, 4, 31), (18, 8, 5), 'hull')
-cube('gondola', (-8, -2, -30), (16, 2, 60), 'iron')
+for (x0, x1, z0, z1) in ((-8, 8, -30, -4), (-8, 8, 8, 30), (-8, -6, -4, 8), (6, 8, -4, 8)):   # the keel, round the hatch
+    cube('gondola', (x0, -2, z0), (x1 - x0, 2, z1 - z0), 'iron')
 # a bench across the middle for the pilot, and the helm in front of him
 cube('gondola', (-9, 3, -10), (18, 5, 4), 'hull'); cube('gondola', (-9.5, 8, -10.5), (19, 1, 5), 'plank')
 cube('gondola', (-1, 3, -23), (2, 14, 2), 'hull')                            # the helm's post
@@ -100,6 +113,7 @@ BONES = [
     {'name': 'gondola', 'parent': 'root', 'pivot': [0, 0, 0]},
     {'name': 'propeller', 'parent': 'gondola', 'pivot': [0, 8, 40]},
     {'name': 'helm', 'parent': 'gondola', 'pivot': [0, 18, -22]},
+    {'name': 'hatch', 'parent': 'gondola', 'pivot': [-5, 0, 2]},
     {'name': 'pilot', 'parent': 'gondola', 'pivot': [PX, PY + 12, PZ]},
     {'name': 'pilotHead', 'parent': 'pilot', 'pivot': [PX, PY + 24, PZ]},
     {'name': 'pilotRArm', 'parent': 'pilot', 'pivot': [PX - 5, PY + 22, PZ], 'rotation': [-80, 8, 0]},
@@ -110,7 +124,7 @@ BONES = [
 # ---------- pack and paint ----------
 TW, TH = 512, 1024
 sheet = np.zeros((TH, TW, 4), np.uint8)
-PAINT = {'hide': HIDE, 'cloth': CLOTH, 'rope': ROPE, 'hull': HULL, 'plank': PLANK, 'iron': IRON, 'glow': GLOW}
+PAINT = {'trap': TRAP, 'hide': HIDE, 'cloth': CLOTH, 'rope': ROPE, 'hull': HULL, 'plank': PLANK, 'iron': IRON, 'glow': GLOW}
 x = y = row = 0
 order = sorted(range(len(CUBES)), key=lambda i: -(math.ceil(CUBES[i][2][2]) + math.ceil(CUBES[i][2][1])))   # tallest first: shelves pack tight
 for i in order:
