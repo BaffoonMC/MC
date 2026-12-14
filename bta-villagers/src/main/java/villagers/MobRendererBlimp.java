@@ -3,6 +3,7 @@ package villagers;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.client.render.entity.MobRenderer;
+import net.minecraft.client.render.renderer.GLRenderer;
 import net.minecraft.core.util.helper.MathHelper;
 import org.joml.primitives.AABBd;
 import org.joml.primitives.AABBdc;
@@ -22,6 +23,16 @@ public class MobRendererBlimp extends MobRenderer<MobBlimp> {
 	public MobRendererBlimp() {
 		super(2.0F);
 		this.setModel("main", "geometry.btavillagers.blimp", 0.0D);
+	}
+
+	@Override
+	protected void preRenderTransform(MobBlimp mob, double x, double y, double z, float yaw, float partialTick) {
+		super.preRenderTransform(mob, x, y, z, yaw, partialTick);
+		float c = mob.crashO + (mob.crash - mob.crashO) * partialTick;
+		if (c > 0.0F) {                                                            // falling nose down, over on its side
+			float k = c * c * (3.0F - 2.0F * c);
+			GLRenderer.modelM4f().translate(0.0F, 40.0F, 0.0F).rotateX(-0.45F * k).rotateZ(0.3F * k).translate(0.0F, -40.0F, 0.0F);
+		}
 	}
 
 	@Override
@@ -58,6 +69,19 @@ public class MobRendererBlimp extends MobRenderer<MobBlimp> {
 		for (String n : new String[] {"elevatorR", "elevatorL"}) {
 			BoneTransform e = model.getTransform(n);
 			if (e != null) e.rotX = -climb * 1.2F;
+		}
+		// shot down: the balloon folds in on itself and lolls over, the gondola swinging up the other way under it
+		float c = mob.crashO + (mob.crash - mob.crashO) * partialTick;
+		if (c > 0.0F) {
+			float k = c * c * (3.0F - 2.0F * c), sq = 1.0F - 0.5F * k, wide = 1.0F + 0.25F * k;
+			if (balloon != null) {
+				balloon.scaleY = sq; balloon.scaleX = wide; balloon.scaleZ = 1.0F - 0.12F * k;
+				balloon.rotZ += 0.55F * k + MathHelper.sin(t * 0.4F) * 0.06F * k;      // flapping as it goes
+			}
+			if (gondola != null) {                                                 // (undo the fold on the gondola)
+				gondola.scaleY = 1.0F / sq; gondola.scaleX = 1.0F / wide; gondola.scaleZ = 1.0F / (1.0F - 0.12F * k);
+				gondola.rotZ -= 0.9F * k; gondola.rotX += 0.25F * k;
+			}
 		}
 		if (head != null) { head.rotY = MathHelper.sin(t * 0.013F) * 0.6F; head.rotX = 0.35F; }   // peering down over the side
 		BoneTransform hatch = model.getTransform("hatch");

@@ -2,6 +2,7 @@ package villagers;
 
 import com.mojang.nbt.tags.CompoundTag;
 import net.minecraft.core.entity.Entity;
+import net.minecraft.core.entity.Mob;
 import net.minecraft.core.entity.MobFlying;
 import net.minecraft.core.entity.monster.Enemy;
 import net.minecraft.core.entity.player.Player;
@@ -47,12 +48,17 @@ public class MobBlimp extends MobFlying implements Enemy {
 	public float bank, bankO, swing, swingO, prop, propO, climb, climbO;
 	private double lastFwd;
 	private static final int DATA_HATCH = 16, DATA_JUMPER = 17;
+	private static final int DATA_CRASH = 18;
 	/** Where the jumper is: sat on the back bench, up and stood over the hatch, or gone (he's the bungee now). */
 	public static final int SEATED = 0, STANDING = 1, GONE = 2;
 	/** Client side: how far open the trapdoor is (0 shut, 1 open), and how far up the jumper is (0 sat, 1 stood). */
 	public float hatch, hatchO, up, upO;
 	private int lastJumper;
-	private int propT;
+	private int propT, crashT;
+	private boolean fled;
+	private float spin;
+	/** Client side: how far gone it is, falling - the balloon folding, the gondola swinging up. */
+	public float crash, crashO;
 	private double level = -1.0;                                      // the ground it reckons it must clear
 	private int clearT;
 	/** The trapdoor's middle, behind the gondola's middle (blocks). */
@@ -74,9 +80,13 @@ public class MobBlimp extends MobFlying implements Enemy {
 		super.defineSynchedData();
 		this.entityData.define(DATA_HATCH, (byte) 0, Byte.class);
 		this.entityData.define(DATA_JUMPER, (byte) SEATED, Byte.class);
+		this.entityData.define(DATA_CRASH, (byte) 0, Byte.class);
 	}
 
 	public int jumper() { return this.entityData.getByte(DATA_JUMPER); }
+
+	/** Shot down: falling out of the sky, past saving. */
+	public boolean crashing() { return this.entityData.getByte(DATA_CRASH) != 0; }
 
 	public boolean hatchOpen() { return this.entityData.getByte(DATA_HATCH) != 0; }
 
@@ -91,7 +101,7 @@ public class MobBlimp extends MobFlying implements Enemy {
 
 	public void setPersistent() { persistentSpawn = true; }
 	@Override protected boolean canDespawn() { return !persistentSpawn && bungee == null; }
-	public boolean sinking() { return this.getHealth() <= this.getMaxHealth() / 4; }
+	public boolean sinking() { return this.getHealth() <= this.getMaxHealth() / 3 || crashing(); }
 
 	/** At night, now and then, under open sky, and never two in the same stretch of sky. */
 	@Override
@@ -102,6 +112,102 @@ public class MobBlimp extends MobFlying implements Enemy {
 		AABBd box = new AABBd(this.x - 100, 0, this.z - 100, this.x + 100, 256, this.z + 100);
 		if (!this.world.getEntitiesWithinAABB(MobBlimp.class, box).isEmpty()) return false;
 		return super.canSpawnHere();
+	}
+
+	/** The killing blow. The balloon goes, and it all comes down together, turning over, smoking. */
+	private void startCrash() {
+		if (crashing()) return;
+		this.entityData.set(DATA_CRASH, (byte) 1);
+		if (bungee != null) { bungee.cut(); bungee = null; }
+		crashT = 0; spin = (this.random.nextBoolean() ? 1.0F : -1.0F) * (2.5F + this.random.nextFloat() * 2.0F);
+		this.world.playSoundAtEntity(null, this, "btavillagers:body_thud", 3.0F, 0.45F);
+		this.world.playSoundAtEntity(null, this, "random.fizz", 3.0F, 0.5F);           // the air going out of it
+		for (int i = 0; i < 20; i++)
+			this.world.spawnParticle(i % 4 == 0 ? "explode" : "largesmoke", this.x + (this.random.nextDouble() - 0.5) * 4.0, this.y + 3.0 + this.random.nextDouble() * 3.0,
+				this.z + (this.random.nextDouble() - 0.5) * 4.0, 0, 0.1, 0, 0, false);
+	}
+
+	/** Falling: faster and faster, turning slowly, trailing smoke, until it hits something. */
+	private void fall() {
+		crashT++;
+		this.yd = Math.max(-1.1, this.yd - 0.06);
+		this.xd *= 0.97; this.zd *= 0.97;
+		this.yRot += spin; this.yBodyRot = this.yRot;
+		if (crashT % 2 == 0) this.world.spawnParticle(crashT % 6 == 0 ? "flame" : "largesmoke", this.x + (this.random.nextDouble() - 0.5) * 2.0, this.y + 3.0,
+			this.z + (this.random.nextDouble() - 0.5) * 2.0, 0, 0.08, 0, 0, false);
+		if (crashT > 3 && (this.onGround || this.horizontalCollision || this.isInWater() || this.y - groundBelow() < 0.6 || crashT > 600)) crash();
+	}
+
+	/**
+	 * It hits. Whatever it lands on is hurt; the gondola is smashed on the ground with its bow up and the propeller
+	 * stuck in the earth, the balloon's hides and net strewn off to one side, its red tail among them, and the
+	 * lanterns break and start a fire. The crew climb out of it, hurt, and fight. Nothing is built over anything
+	 * that was there, and a crash into water leaves nothing but the crew, swimming.
+	 */
+	private void crash() {
+		boolean water = this.isInWater();
+		this.world.playSoundAtEntity(null, this, "random.explode", 2.5F, 0.6F);
+		this.world.playSoundAtEntity(null, this, "btavillagers:body_thud", 3.0F, 0.4F);
+		for (int i = 0; i < 40; i++)
+			this.world.spawnParticle(i % 3 == 0 ? "explode" : "largesmoke", this.x + (this.random.nextDouble() - 0.5) * 6.0, this.y + this.random.nextDouble() * 3.0,
+				this.z + (this.random.nextDouble() - 0.5) * 6.0, 0, 0.12, 0, 0, false);
+		AABBd under = new AABBd(this.x - 2.5, this.y - 1.0, this.z - 2.5, this.x + 2.5, this.y + 3.0, this.z + 2.5);
+		for (Entity e : this.world.getEntitiesWithinAABBExcludingEntity(this, under))
+			if (e instanceof Mob && !(e instanceof MobCultist)) e.hurt(this, 8, DamageType.BLAST);
+		if (!water) wreck();
+		crew(water);
+		this.remove();
+		dropDeathItems();
+	}
+
+	private void wreck() {
+		double yaw = Math.toRadians(this.yRot), fx = -Math.sin(yaw), fz = Math.cos(yaw), sx = fz, sz = -fx;
+		int side = this.random.nextBoolean() ? 1 : -1;                       // which way the balloon went over
+		int planks = net.minecraft.core.block.Blocks.PLANKS_OAK.id(), slab = net.minecraft.core.block.Blocks.SLAB_PLANKS_OAK.id();
+		int fence = net.minecraft.core.block.Blocks.FENCE_PLANKS_OAK.id(), wool = net.minecraft.core.block.Blocks.WOOL.id();
+		int web = net.minecraft.core.block.Blocks.COBWEB.id(), fire = net.minecraft.core.block.Blocks.FIRE.id();
+		int skin = Flaying.stitchedSkin != null ? Flaying.stitchedSkin.id() : wool;
+		for (int a = -2; a <= 2; a++) for (int b = 0; b <= 1; b++)               // the gondola, smashed, its floor in pieces
+			if (this.random.nextInt(4) != 0) put(fx, fz, sx, sz, a, b * side, 0, (a + b) % 2 == 0 ? planks : slab, 0);
+		put(fx, fz, sx, sz, 3, 0, 0, planks, 0); put(fx, fz, sx, sz, 3, 0, 1, fence, 0);   // the bow, stood up out of it
+		put(fx, fz, sx, sz, -3, 0, 0, fence, 0); put(fx, fz, sx, sz, -3, 0, 1, fence, 0);  // the propeller in the earth
+		for (int a = -5; a <= 4; a++) for (int b = 2; b <= 5; b++) {             // the balloon, gone over to the side
+			int r = this.random.nextInt(10);
+			if (r < 4) put(fx, fz, sx, sz, a, b * side, 0, skin, 0);
+			else if (r == 4 && a <= -3) put(fx, fz, sx, sz, a, b * side, 0, wool, 14);   // the red of its tail
+			else if (r == 5 && this.random.nextInt(3) == 0) put(fx, fz, sx, sz, a, b * side, 0, web, 0);   // the rope net, tangled
+		}
+		for (int b = -1; b <= 1; b += 2)                                       // the lanterns: smashed, alight
+			if (this.random.nextInt(10) < 7) put(fx, fz, sx, sz, 4, b, 0, fire, 0);
+	}
+
+	/** One block of the wreck at (along, across) the way it faced, on the ground there (+up), if there's room. */
+	private void put(double fx, double fz, double sx, double sz, int a, int b, int up, int id, int meta) {
+		int x = MathHelper.floor(this.x + fx * a + sx * b), z = MathHelper.floor(this.z + fz * a + sz * b);
+		int y = this.world.getHeightValue(x, z) + up;
+		if (y < 1 || y > 250) return;
+		int below = this.world.getBlockId(x, y - 1, z);
+		net.minecraft.core.block.Block<?> bb = net.minecraft.core.block.Blocks.getBlock(below);
+		if (up == 0 && (bb == null || !bb.getMaterial().isSolid() || bb.getMaterial().isLiquid())) return;
+		int here = this.world.getBlockId(x, y, z);
+		net.minecraft.core.block.Block<?> hb = net.minecraft.core.block.Blocks.getBlock(here);
+		if (here != 0 && (hb == null || !hb.getMaterial().isReplaceable())) return;
+		this.world.setBlockAndMetadataWithNotify(x, y, z, id, meta);
+	}
+
+	/** The pilot, and the jumper if he's still aboard, climb out of the wreck - hurt, unless it came down in water. */
+	private void crew(boolean water) {
+		int n = hasJumper && bungee == null ? 2 : 1;
+		for (int i = 0; i < n; i++) {
+			MobCultist c = new MobCultist(this.world);
+			c.setRank(MobCultist.ACOLYTE);
+			double a = this.random.nextDouble() * Math.PI * 2.0;
+			double cx = this.x + Math.cos(a) * 2.0, cz = this.z + Math.sin(a) * 2.0;
+			c.setPos(cx, water ? this.y : this.world.getHeightValue(MathHelper.floor(cx), MathHelper.floor(cz)) + 0.5, cz);
+			if (!water) c.setHealthRaw(Math.max(4, c.getMaxHealth() / 2));
+			if (persistentSpawn) c.setPersistent();
+			this.world.entityJoinedWorld(c);
+		}
 	}
 
 	private double groundBelow() {
@@ -127,7 +233,13 @@ public class MobBlimp extends MobFlying implements Enemy {
 		swingO = swing; swing += (Math.max(-0.28F, Math.min(0.28F, accel * 22.0F)) - swing) * 0.1F;
 		climbO = climb; climb += (Math.max(-0.4F, Math.min(0.4F, (float) (this.y - this.yo) * 8.0F)) - climb) * 0.1F;
 		propO = prop; prop += (accel < -0.004F ? -1.0F : 1.0F) * (0.22F + (float) Math.abs(fwd) * 3.0F) * (sinking() ? 0.4F : 1.0F);
+		crashO = crash; crash = crashing() ? Math.min(1.0F, crash + 0.04F) : 0.0F;
 		if (this.world.isClientSide) return;
+		if (crashing()) { fall(); return; }
+		if (sinking() && !fled) {                                          // holed: it turns for home, limping
+			fled = true; if (bungee != null) bungee.cut();
+			startRetreat(); returning = false;
+		}
 		int want = !hasJumper ? GONE : bungee == null ? SEATED
 			: bungee.state() == MobBungee.MARK && bungee.stateTime() < MobBungee.MARK_TIME - 30 ? SEATED
 			: bungee.showing() ? GONE : STANDING;
@@ -149,6 +261,7 @@ public class MobBlimp extends MobFlying implements Enemy {
 
 	@Override
 	protected void updateAI() {
+		if (crashing()) return;                                            // nobody's flying it now: see fall()
 		this.tryToDespawn();
 		if (bungeeCd > 0) bungeeCd--;
 		if (comeBack > 0) comeBack--;
@@ -159,7 +272,7 @@ public class MobBlimp extends MobFlying implements Enemy {
 		double ground = updateLevel();
 		switch (mode) {
 			case PATROL: {
-				if (target != null && hasJumper && comeBack <= 0) { startCircle(0.6 + this.random.nextDouble()); break; }
+				if (target != null && hasJumper && comeBack <= 0 && !sinking()) { startCircle(0.6 + this.random.nextDouble()); break; }
 				if (returning) {                                              // back to where it last hunted, and look about there
 					returning = false; wanderT = 400;
 					wanderX = huntX + (this.random.nextDouble() - 0.5) * 12.0; wanderZ = huntZ + (this.random.nextDouble() - 0.5) * 12.0;
@@ -269,7 +382,11 @@ public class MobBlimp extends MobFlying implements Enemy {
 		double ty2 = Math.min(240.0, ty), close = this.y - groundBelow();
 		double wantY = Math.max(close < 8.0 ? -0.0 : -0.05, Math.min(close < 8.0 ? 0.14 : 0.09, (ty2 - this.y) * 0.035));
 		this.yd += (wantY - this.yd) * 0.12 + this.yd * 0.02;               // (and a little to cover the air's drag on it)
-		if (sinking()) this.yd = Math.min(this.yd, -0.03);                  // losing height, smoking
+		if (sinking()) {                                                      // losing height, smoking - but it
+			this.yd = Math.min(this.yd, -0.03);                                // fights to stay off the ground
+			if (close < 3.5) this.yd = Math.max(this.yd, 0.01);
+			this.xd *= 0.97; this.zd *= 0.97;
+		}
 		return dh;
 	}
 
@@ -281,6 +398,7 @@ public class MobBlimp extends MobFlying implements Enemy {
 		float speed = (float) Math.abs(lastFwd);
 		if (--propT <= 0) {
 			propT = 20;
+			if (sinking() && this.random.nextInt(3) == 0) { propT = 10 + this.random.nextInt(20); return; }   // missing, coughing
 			float pitch = (sinking() ? 0.6F : 0.78F) + Math.min(speed, 0.3F) * 2.0F + this.random.nextFloat() * 0.04F;
 			this.world.playSoundAtEntity(null, this, "btavillagers:blimp_prop", 3.8F, pitch);
 		}
@@ -367,7 +485,12 @@ public class MobBlimp extends MobFlying implements Enemy {
 	public boolean hurt(Entity attacker, int damage, DamageType type) {
 		if (attacker instanceof MobCultist || attacker instanceof MobBlimp) return false;
 		if (type == DamageType.FIRE) damage *= 2;                          // hides and tar: it burns
-		if (type == DamageType.FALL) return false;
+		if (type == DamageType.FALL || crashing()) return false;
+		if (damage >= this.getHealth()) {                                  // the killing blow: it doesn't die up there,
+			super.hurt(attacker, this.getHealth() - 1, type);               // it comes down
+			startCrash();
+			return true;
+		}
 		return super.hurt(attacker, damage, type);
 	}
 
@@ -407,6 +530,8 @@ public class MobBlimp extends MobFlying implements Enemy {
 		tag.putBoolean("BlimpKeep", persistentSpawn);
 		tag.putBoolean("BlimpLifted", lifted);
 		tag.putBoolean("BlimpJumper", hasJumper);
+		tag.putBoolean("BlimpCrash", crashing());
+		tag.putBoolean("BlimpFled", fled);
 	}
 
 	@Override
@@ -415,6 +540,8 @@ public class MobBlimp extends MobFlying implements Enemy {
 		persistentSpawn = tag.getBoolean("BlimpKeep");
 		lifted = tag.getBoolean("BlimpLifted");
 		hasJumper = !tag.containsKey("BlimpJumper") || tag.getBoolean("BlimpJumper");
+		if (tag.getBoolean("BlimpCrash")) { this.entityData.set(DATA_CRASH, (byte) 1); spin = 3.0F; }
+		fled = tag.getBoolean("BlimpFled");
 	}
 
 	public boolean hasJumper() { return hasJumper; }
