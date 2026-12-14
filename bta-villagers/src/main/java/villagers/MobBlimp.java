@@ -280,7 +280,6 @@ public class MobBlimp extends MobFlying implements Enemy {
 			this.world.playSoundAtEntity(null, this, "btavillagers:blimp_prop", 3.8F, pitch);
 		}
 	}
-	}
 
 	/** The highest ground under it and ahead of it, so it climbs before a hill, not into it. */
 	private double groundAhead() {
