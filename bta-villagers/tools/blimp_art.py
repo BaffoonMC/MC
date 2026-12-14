@@ -4,11 +4,11 @@ A balloon of hides of every shade sewn edge to edge under a rope net, swept red 
 and elevators that turn, and slung under
 it a dark wooden gondola - an open boat with a deck, a bench and a ship's wheel - with a pointed bow, an iron keel,
 two lanterns at the front, a propeller at the stern, a trapdoor in its floor for the bungee acolyte
-and the cult's banner hanging off its side. An acolyte sits at the wheel; another, the jumper, sits on a bench at the
+and the cult's banner hanging off its side. An acolyte in a leather flying cap and goggles sits at the wheel; another, the jumper, sits on a bench at the
 back with a coil of rope, waiting his turn at the trapdoor (MobBungee). Front is -z.
 
 Built from the mod's own textures: the hides from the stitched-skin block, wood and rope from the Apostle's
-plank and rope, the pilot from the acolyte skin, the banner's mark off an acolyte's robe.
+plank and rope, the pilot from the acolyte skin (his robe dyed brown leather, a flying cap and harness), the banner's mark off an acolyte's robe.
 
     python3 tools/blimp_art.py -> models/entity/blimp.geo.json, textures/entity/blimp.png,
                                   textures/entity/bungee.png, textures/item/egg_blimp.png
@@ -165,11 +165,28 @@ cube('propeller', (-0.6, -4, 39), (1.2, 24, 1.2), 'plank'); cube('propeller', (-
 V = 960
 PX, PY, PZ = 0, -3, -8                                                       # his hips on the bench, at y 9
 def pcube(b, o, s, uv, inflate=0.0): cube(b, (PX + o[0], PY + o[1], PZ + o[2]), s, 'pilot', inflate, (uv[0], V + uv[1]))
+PU = 64                                                                      # his skin: the acolyte's, robe dyed brown leather, at (64, V)
+def pcube(b, o, s, uv, inflate=0.0): cube(b, (PX + o[0], PY + o[1], PZ + o[2]), s, 'pilot', inflate, (PU + uv[0], V + uv[1]))
+def gear(b, o, s, paint): cube(b, (PX + o[0], PY + o[1], PZ + o[2]), s, paint)
 pcube('pilot', (-4, 12, -3), (8, 12, 6), (16, 20)); pcube('pilot', (-4, 6, -3), (8, 18, 6), (0, 38), 0.5)
 pcube('pilotHead', (-4, 24, -4), (8, 10, 8), (0, 0)); pcube('pilotHead', (-1, 23, -6), (2, 4, 2), (24, 0))
 pcube('pilotHead', (-4, 24, -4), (8, 10, 8), (32, 0), 0.55)
 pcube('pilotRArm', (-8, 10, -2), (4, 12, 4), (44, 46)); pcube('pilotLArm', (4, 10, -2), (4, 12, 4), (44, 46))
 pcube('pilotRLeg', (-4, 0, -2), (4, 12, 4), (0, 22)); pcube('pilotLLeg', (0, 0, -2), (4, 12, 4), (0, 22))
+# his flying kit: a leather cap with fleece trim, ear flaps and the cult's red band, goggles pushed up,
+# a harness over the robe, and gloves on the wheel
+gear('pilotHead', (-4.9, 29, -4.9), (9.8, 5.9, 9.8), 'leather'); gear('pilotHead', (-5, 28.6, -5), (10, 0.9, 10), 'fleece')
+gear('pilotHead', (-4.9, 24, 3.4), (9.8, 5, 0.6), 'leather')                  # the cap's back, down over the hood
+for x in (-5.4, 4.8): gear('pilotHead', (x, 24.5, -3), (0.6, 5, 5), 'leather')   # ear flaps
+gear('pilotHead', (-5, 30.2, -5), (10, 1, 10), 'redband')
+gear('pilotHead', (-5.05, 32.2, -5.05), (10.1, 1.4, 10.1), 'strap')
+for x in (-3.6, 0.6):
+    gear('pilotHead', (x, 31.6, -5.9), (3, 2.6, 1), 'brass'); gear('pilotHead', (x + 0.5, 32.1, -6.05), (2, 1.6, 0.3), 'lens')
+for x in (-3.2, 2.0): gear('pilot', (x, 13, -3.9), (1.2, 11.9, 7.8), 'strap')   # shoulder straps, front and back
+gear('pilot', (-4.9, 17, -4.0), (9.8, 1, 8), 'strap'); gear('pilot', (-4.9, 13, -3.9), (9.8, 1.2, 7.8), 'strap')
+gear('pilot', (-1, 16.7, -4.4), (2, 2, 0.5), 'brass')
+for b, x in (('pilotRArm', -8), ('pilotLArm', 4)):
+    gear(b, (x - 0.35, 9.65, -2.35), (4.7, 4.6, 4.7), 'strap'); gear(b, (x - 0.6, 14.2, -2.6), (5.2, 1.6, 5.2), 'strap')
 for c in CUBES:                                                              # the balloon rides a little higher, clear of the pilot's hood
     if c[0] == 'balloon': c[1][1] += 6
 # the jumper: a second acolyte, built standing on the trapdoor's back edge facing the bow; the game sits him on the
@@ -208,7 +225,21 @@ BONES = [
 # ---------- pack and paint ----------
 TW, TH = 512, 1024
 sheet = np.zeros((TH, TW, 4), np.uint8)
-PAINT = {'sail': SAIL, 'trap': TRAP, 'hide': HIDE, 'cloth': CLOTH, 'rope': ROPE, 'hull': HULL, 'plank': PLANK, 'iron': IRON, 'glow': GLOW}
+def _brown(t):
+    t = t.copy(); r, g, b = (t[..., i].astype(int) for i in range(3))
+    red = (t[..., 3] > 0) & (r > 60) & (r > g * 1.5) & (r > b * 1.5)
+    l = (np.maximum(np.maximum(r, g), b) + np.minimum(np.minimum(r, g), b)) / 510.0 * 1.05
+    l = np.clip(l, 0, 1); c = (1 - np.abs(2 * l - 1)) * 0.42                     # hue 27 deg, saturation 0.42, same lightness
+    base = np.stack([l + c / 2, l + c / 2 - c * 0.55, l - c / 2], -1)
+    t[red, :3] = np.clip(base[red] * 255, 0, 255).astype(np.uint8); return t
+PILOT = _brown(CULT)
+LEATHER = proc([(112, 74, 46), (102, 66, 40), (122, 82, 52)], 41, lambda x, y, c: (84, 54, 34) if y % 7 == 0 else None)
+FLEECE = proc([(214, 206, 188), (200, 192, 174), (226, 218, 200)], 42)
+REDBAND = proc([(140, 30, 28), (126, 24, 24), (152, 36, 32)], 43)
+STRAP = proc([(66, 42, 28), (58, 36, 24), (74, 48, 32)], 44, lambda x, y, c: (46, 28, 18) if x % 6 == 0 else None)
+BRASS = proc([(186, 140, 52), (170, 126, 44), (204, 158, 64)], 45)
+LENS = proc([(96, 150, 140), (86, 138, 130), (110, 164, 152)], 46)
+PAINT = {'leather': LEATHER, 'fleece': FLEECE, 'redband': REDBAND, 'strap': STRAP, 'brass': BRASS, 'lens': LENS, 'sail': SAIL, 'trap': TRAP, 'hide': HIDE, 'cloth': CLOTH, 'rope': ROPE, 'hull': HULL, 'plank': PLANK, 'iron': IRON, 'glow': GLOW}
 x = y = row = 0
 order = sorted(range(len(CUBES)), key=lambda i: -(math.ceil(CUBES[i][2][2]) + math.ceil(CUBES[i][2][1])))   # tallest first: shelves pack tight
 for i in order:
@@ -232,7 +263,8 @@ for i in order:
     CUBES[i][5] = (u, v)
     x += rw; row = max(row, rh)
 assert y + row <= V, 'blimp parts run into the pilot skin area (%d)' % (y + row)
-sheet[V:V + 64, 0:64] = CULT
+sheet[V:V + 64, 0:64] = CULT                                                 # the jumper
+sheet[V:V + 64, PU:PU + 64] = PILOT
 for bn in BONES:
     cs = [{'origin': o, 'size': s, 'uv': list(uv), **({'inflate': inf} if inf else {})} for (b, o, s, p, inf, uv) in CUBES if b == bn['name']]
     if cs: bn['cubes'] = cs
