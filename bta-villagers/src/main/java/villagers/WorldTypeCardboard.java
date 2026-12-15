@@ -11,7 +11,8 @@ import net.minecraft.core.world.type.WorldType;
 /** The Cardboard: open to a purple sky, always the same soft light, no floor - fall off and you're gone. */
 public class WorldTypeCardboard extends WorldType {
 	public WorldTypeCardboard(String languageKey) {
-		super(Properties.of(languageKey).withNoFloor().withNoAurora().bounds(0, 255, 0));
+		super(Properties.of(languageKey).brightnessRamp(net.minecraft.core.world.type.overworld.WorldTypeOverworld.createLightRamp())
+			.withNoFloor().withNoAurora().bounds(0, 255, 0));   // (the lighting table must be set: the game has none to fall back on)
 	}
 
 	private static Biome biome() { return Cardboard.biome != null ? Cardboard.biome : Biomes.OVERWORLD_PLAINS; }
