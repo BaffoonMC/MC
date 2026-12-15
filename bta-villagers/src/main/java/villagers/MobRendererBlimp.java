@@ -107,6 +107,16 @@ public class MobRendererBlimp extends MobRenderer<MobBlimp> {
 			if (jh != null) { jh.rotY = MathHelper.sin(t * 0.017F + 2.0F) * 0.7F * (1.0F - u); jh.rotX = 0.15F + 0.5F * u; }
 		}
 		if (helm != null) helm.rotZ = MathHelper.sin(t * 0.021F) * 0.5F;                         // a hand on the wheel, steering
+		// yours, with a chest put in: the chest where the bench was, its lid up while you're looking in
+		boolean chest = mob.owned() && mob.hasChest();
+		BoneTransform bench = model.getTransform("bench"), cb = model.getTransform("chest"), cl = model.getTransform("chestLid");
+		if (bench != null) bench.visible = !chest;
+		if (cb != null) cb.visible = chest;
+		if (cl != null) {
+			cl.visible = chest;
+			float l = mob.lidO + (mob.lid - mob.lidO) * partialTick;
+			cl.rotX = -1.15F * l * l * (3.0F - 2.0F * l);
+		}
 		if (mob.owned()) {                                                                        // yours: you're at the wheel
 			BoneTransform root = model.getTransform("root");
 			if (root != null) root.posY = 2.0;                                                    // its keel on the ground, not in it

@@ -149,7 +149,17 @@ for (x0, x1, z0, z1) in ((-8, 8, -30, -4), (-8, 8, 8, 30), (-8, -6, -4, 8), (6, 
 cube('gondola', (-9, 3, -10), (18, 5, 4), 'hull'); cube('gondola', (-9.5, 8, -10.5), (19, 1, 5), 'plank')
 cube('gondola', (-1, 3, -25), (2, 16, 2), 'hull')                            # the helm's post, just in front of the wheel
 cube('gondola', (-0.5, 17.5, -23.2), (1, 1, 0.6), 'iron')                    # its axle, through to the hub
-cube('gondola', (-9, 3, 11), (18, 5, 4), 'hull'); cube('gondola', (-9.5, 8, 10.5), (19, 1, 5), 'plank')   # a bench at the back, for the jumper
+cube('bench', (-9, 3, 11), (18, 5, 4), 'hull'); cube('bench', (-9.5, 8, 10.5), (19, 1, 5), 'plank')   # a bench at the back, for the jumper
+# yours: a chest in place of the bench (hidden until you put one in): oak boards, iron bands, a latch facing the wheel;
+# its lid hinged along the back
+CH_X, CH_Y0, CH_Y1, CH_Z0, CH_Z1 = 7, 3, 13, 8, 22
+cube('chest', (-CH_X, CH_Y0, CH_Z0), (2 * CH_X, CH_Y1 - CH_Y0, CH_Z1 - CH_Z0), 'chestwood')
+cube('chest', (-CH_X - 0.25, CH_Y0, CH_Z0 + 2), (2 * CH_X + 0.5, CH_Y1 - CH_Y0, 1), 'iron')
+cube('chest', (-CH_X - 0.25, CH_Y0, CH_Z1 - 3), (2 * CH_X + 0.5, CH_Y1 - CH_Y0, 1), 'iron')
+cube('chestLid', (-CH_X, CH_Y1, CH_Z0), (2 * CH_X, 4, CH_Z1 - CH_Z0), 'chestwood')
+cube('chestLid', (-CH_X - 0.25, CH_Y1, CH_Z0 + 2), (2 * CH_X + 0.5, 4.25, 1), 'iron')
+cube('chestLid', (-CH_X - 0.25, CH_Y1, CH_Z1 - 3), (2 * CH_X + 0.5, 4.25, 1), 'iron')
+cube('chestLid', (-1, CH_Y1 - 2, CH_Z0 - 0.5), (2, 4, 0.5), 'iron')                # the latch
 cube('helm', (-5, 22.4, -22.4), (10, 1.2, 1.2), 'plank'); cube('helm', (-5, 12.4, -22.4), (10, 1.2, 1.2), 'plank')   # the wheel's rim...
 cube('helm', (-5.6, 12.4, -22.4), (1.2, 11.2, 1.2), 'plank'); cube('helm', (4.4, 12.4, -22.4), (1.2, 11.2, 1.2), 'plank')
 cube('helm', (-5, 17.4, -22.2), (10, 1.2, 0.8), 'hull'); cube('helm', (-0.6, 12.4, -22.2), (1.2, 11, 0.8), 'hull')   # ...its spokes
@@ -212,6 +222,9 @@ BONES = [
     {'name': 'propeller', 'parent': 'gondola', 'pivot': [0, 8, 40]},
     {'name': 'helm', 'parent': 'gondola', 'pivot': [0, 18, -22]},
     {'name': 'hatch', 'parent': 'gondola', 'pivot': [-5, 0, 2]},
+    {'name': 'bench', 'parent': 'gondola', 'pivot': [0, 3, 13]},
+    {'name': 'chest', 'parent': 'gondola', 'pivot': [0, CH_Y0, 15]},
+    {'name': 'chestLid', 'parent': 'chest', 'pivot': [0, CH_Y1, CH_Z1]},
     {'name': 'pilot', 'parent': 'gondola', 'pivot': [PX, PY + 12, PZ]},
     {'name': 'pilotHead', 'parent': 'pilot', 'pivot': [PX, PY + 24, PZ]},
     {'name': 'pilotRArm', 'parent': 'pilot', 'pivot': [PX - 5, PY + 22, PZ], 'rotation': [-80, 8, 0]},
@@ -243,7 +256,8 @@ STRAP = proc([(66, 42, 28), (58, 36, 24), (74, 48, 32)], 44, lambda x, y, c: (46
 BRASS = proc([(186, 140, 52), (170, 126, 44), (204, 158, 64)], 45)
 LENS = proc([(96, 150, 140), (86, 138, 130), (110, 164, 152)], 46)
 SACKT = proc([(150, 122, 84), (138, 110, 74), (160, 132, 92)], 47, lambda x, y, c: (118, 94, 62) if x % 3 == 0 or y % 3 == 0 else None)
-PAINT = {'sack': SACKT, 'leather': LEATHER, 'fleece': FLEECE, 'redband': REDBAND, 'strap': STRAP, 'brass': BRASS, 'lens': LENS, 'sail': SAIL, 'trap': TRAP, 'hide': HIDE, 'cloth': CLOTH, 'rope': ROPE, 'hull': HULL, 'plank': PLANK, 'iron': IRON, 'glow': GLOW}
+CHESTWOOD = proc([(164, 124, 74), (152, 114, 66), (174, 134, 82), (144, 106, 60)], 48, lambda x, y, c: (104, 74, 40) if y % 5 == 4 else None)
+PAINT = {'chestwood': CHESTWOOD, 'sack': SACKT, 'leather': LEATHER, 'fleece': FLEECE, 'redband': REDBAND, 'strap': STRAP, 'brass': BRASS, 'lens': LENS, 'sail': SAIL, 'trap': TRAP, 'hide': HIDE, 'cloth': CLOTH, 'rope': ROPE, 'hull': HULL, 'plank': PLANK, 'iron': IRON, 'glow': GLOW}
 x = y = row = 0
 order = sorted(range(len(CUBES)), key=lambda i: -(math.ceil(CUBES[i][2][2]) + math.ceil(CUBES[i][2][1])))   # tallest first: shelves pack tight
 for i in order:

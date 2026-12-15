@@ -1,6 +1,7 @@
 package villagers;
 
 import com.mojang.nbt.tags.CompoundTag;
+import net.minecraft.core.block.Blocks;
 import net.minecraft.core.entity.Entity;
 import net.minecraft.core.entity.Mob;
 import net.minecraft.core.entity.MobFlying;
@@ -83,6 +84,7 @@ public class MobBlimp extends MobFlying implements Enemy {
 		this.entityData.define(DATA_JUMPER, (byte) SEATED, Byte.class);
 		this.entityData.define(DATA_CRASH, (byte) 0, Byte.class);
 		this.entityData.define(DATA_OWNED, (byte) 0, Byte.class);
+		this.entityData.define(DATA_CHEST, (byte) 0, Byte.class);
 	}
 
 	// ------------------------------------------------------------------ yours: hatched from a wool egg, flown by you
@@ -108,10 +110,83 @@ public class MobBlimp extends MobFlying implements Enemy {
 		this.entityData.set(DATA_JUMPER, (byte) GONE);
 	}
 
-	/** Right-click it to climb aboard; sneak to get off. */
+	// ------------------------------------------------------------------ the chest at the back, where the jumper's bench was
+	/** Synced: no chest (0), a chest (1), or a chest with someone looking into it, its lid up (2). */
+	private static final int DATA_CHEST = 20;
+	/** What's in it (server side). */
+	public final BlimpChest chest = new BlimpChest(this);
+	/** The chest that was put in it, given back when the blimp's lost. */
+	private ItemStack chestItem;
+	/** Client side: how far up its lid is. */
+	public float lid, lidO;
+	/** Where it is, around the blimp's middle (blocks): behind it, either side, and up from its keel. */
+	private static final double CHEST_BACK0 = 0.4, CHEST_BACK1 = 1.5, CHEST_SIDE = 0.55, CHEST_Y0 = 0.2, CHEST_Y1 = 1.3;
+
+	public boolean hasChest() { return this.entityData.getByte(DATA_CHEST) != 0; }
+	public boolean chestOpen() { return this.entityData.getByte(DATA_CHEST) == 2; }
+
+	private static boolean isChest(ItemStack s) {
+		if (s == null) return false;
+		int id = s.itemID;
+		return id == Blocks.CHEST_PLANKS_OAK.id() || id == Blocks.CHEST_PLANKS_OAK_PAINTED.id()
+			|| id == Blocks.CHEST_LEGACY.id() || id == Blocks.CHEST_LEGACY_PAINTED.id();
+	}
+
+	/** Is this one (you, aboard) looking at the chest? A ray from your eyes against its box, turned with the blimp. */
+	public boolean lookingAtChest(Entity p) {
+		if (p == null) return false;
+		double yaw = Math.toRadians(this.yRot), fx = -Math.sin(yaw), fz = Math.cos(yaw);   // its bow, and its right
+		double ly = Math.toRadians(p.yRot), lp = Math.toRadians(p.xRot);
+		double dx = -Math.sin(ly) * Math.cos(lp), dy = -Math.sin(lp), dz = Math.cos(ly) * Math.cos(lp);
+		double ex = p.x - this.x, ey = p.y + p.getHeadHeight() - this.y, ez = p.z - this.z;
+		// into its own frame: back (astern), side, up
+		double o0 = -(ex * fx + ez * fz), o1 = ex * fz - ez * fx, o2 = ey;
+		double d0 = -(dx * fx + dz * fz), d1 = dx * fz - dz * fx, d2 = dy;
+		double[] o = {o0, o1, o2}, d = {d0, d1, d2}, lo = {CHEST_BACK0, -CHEST_SIDE, CHEST_Y0}, hi = {CHEST_BACK1, CHEST_SIDE, CHEST_Y1};
+		double t0 = 0.0, t1 = 4.0;
+		for (int k = 0; k < 3; k++) {
+			if (Math.abs(d[k]) < 1e-9) { if (o[k] < lo[k] || o[k] > hi[k]) return false; continue; }
+			double a = (lo[k] - o[k]) / d[k], b = (hi[k] - o[k]) / d[k];
+			if (a > b) { double q = a; a = b; b = q; }
+			t0 = Math.max(t0, a); t1 = Math.min(t1, b);
+			if (t0 > t1) return false;
+		}
+		return true;
+	}
+
+	/**
+	 * Aboard yours, your clicks go past it to the world (to dig, build, fight from the gondola), except when you're
+	 * looking back at the chest: then they're on the blimp, to open it (or, with a chest in your hand, to put one in).
+	 */
+	@Override
+	public boolean passesThroughRiderTargeting(ItemStack held) {
+		if (!owned()) return super.passesThroughRiderTargeting(held);
+		return !lookingAtChest(this.passenger);
+	}
+
+	/**
+	 * Right-click it to climb aboard; sneak to get off. With a chest in your hand, right-click it to put the chest in
+	 * at the back, where the bench was; then, aboard, look back at it and right-click to open it - or from the
+	 * ground, sneak and right-click.
+	 */
 	@Override
 	public boolean interact(Player player) {
 		if (!owned()) return super.interact(player);
+		ItemStack held = player.inventory.getCurrentItem();
+		if (!hasChest() && isChest(held) && (this.passenger == null || this.passenger == player)) {
+			if (!this.world.isClientSide) {
+				chestItem = new ItemStack(held.itemID, 1, held.getMetadata());
+				this.entityData.set(DATA_CHEST, (byte) 1);
+				held.consumeItem(player);
+				if (held.stackSize <= 0) player.inventory.setItem(player.inventory.getCurrentSlot(), null);
+				this.world.playSoundAtEntity(null, this, "random.door_close", 1.0F, 0.8F);
+			}
+			return true;
+		}
+		if (hasChest() && (this.passenger == player || player.isSneaking())) {
+			if (!this.world.isClientSide) player.displayChestScreen(chest, this.x, this.y, this.z);
+			return true;
+		}
 		if (this.passenger != null && this.passenger != player) return true;
 		if (!this.world.isClientSide && this.passenger == null) player.startRiding(this);
 		return true;
@@ -353,6 +428,14 @@ public class MobBlimp extends MobFlying implements Enemy {
 		if (engine > 0.08F) prop += (accel < -0.004F ? -1.0F : 1.0F) * (0.22F + (float) Math.abs(fwd) * 3.0F) * (sinking() ? 0.4F : 1.0F) * engine;
 		else prop += ((float) (Math.floor(prop / Math.PI) * Math.PI + Math.PI / 2.0) - prop) * 0.15F;
 		crashO = crash; crash = crashing() ? Math.min(1.0F, crash + 0.04F) : 0.0F;
+		lidO = lid; lid = chestOpen() ? Math.min(1.0F, lid + 0.12F) : Math.max(0.0F, lid - 0.12F);
+		if (!this.world.isClientSide && hasChest()) {                      // the lid up while someone's looking in
+			boolean open = this.tickCount - chest.lastLooked < 3;
+			if (open != chestOpen()) {
+				this.entityData.set(DATA_CHEST, (byte) (open ? 2 : 1));
+				this.world.playSoundAtEntity(null, this, open ? "random.door_open" : "random.door_close", 0.8F, 0.85F + this.random.nextFloat() * 0.1F);
+			}
+		}
 		if (this.world.isClientSide) return;
 		if (crashing()) { fall(); return; }
 		if (owned()) {                                                   // yours: no crew, no hatch, no hunting
@@ -654,6 +737,11 @@ public class MobBlimp extends MobFlying implements Enemy {
 	@Override
 	protected void dropDeathItems() {
 		int x = MathHelper.floor(this.x), y = MathHelper.floor(this.y), z = MathHelper.floor(this.z);
+		if (hasChest()) {                                                  // the chest and all that was in it
+			chest.spill();
+			this.world.dropItem(x, y, z, chestItem != null ? chestItem : new ItemStack(Blocks.CHEST_PLANKS_OAK, 1));
+			chestItem = null; this.entityData.set(DATA_CHEST, (byte) 0);
+		}
 		this.world.dropItem(x, y, z, new ItemStack(Items.LEATHER, 3 + this.random.nextInt(4)));
 		this.world.dropItem(x, y, z, new ItemStack(Items.STRING, 2 + this.random.nextInt(4)));
 		if (Flaying.villagerSkin != null && this.random.nextInt(2) == 0) this.world.dropItem(x, y, z, new ItemStack(Flaying.villagerSkin, 1 + this.random.nextInt(2)));
@@ -671,6 +759,11 @@ public class MobBlimp extends MobFlying implements Enemy {
 		tag.putBoolean("BlimpCrash", crashing());
 		tag.putBoolean("BlimpFled", fled);
 		tag.putBoolean("BlimpOwned", owned());
+		tag.putBoolean("BlimpChest", hasChest());
+		if (hasChest()) {
+			chest.save(tag);
+			if (chestItem != null) tag.put("BlimpChestItem", chestItem.writeToNBT(new CompoundTag()));
+		}
 	}
 
 	@Override
@@ -682,6 +775,11 @@ public class MobBlimp extends MobFlying implements Enemy {
 		if (tag.getBoolean("BlimpCrash")) { this.entityData.set(DATA_CRASH, (byte) 1); spin = 3.0F; }
 		fled = tag.getBoolean("BlimpFled");
 		if (tag.getBoolean("BlimpOwned")) setOwned();
+		if (tag.getBoolean("BlimpChest")) {
+			this.entityData.set(DATA_CHEST, (byte) 1);
+			chest.load(tag);
+			if (tag.containsKey("BlimpChestItem")) chestItem = ItemStack.readItemStackFromNbt(tag.getCompound("BlimpChestItem"));
+		}
 	}
 
 	public boolean hasJumper() { return hasJumper; }
