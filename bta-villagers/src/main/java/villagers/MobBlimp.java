@@ -82,7 +82,88 @@ public class MobBlimp extends MobFlying implements Enemy {
 		this.entityData.define(DATA_HATCH, (byte) 0, Byte.class);
 		this.entityData.define(DATA_JUMPER, (byte) SEATED, Byte.class);
 		this.entityData.define(DATA_CRASH, (byte) 0, Byte.class);
+		this.entityData.define(DATA_OWNED, (byte) 0, Byte.class);
 	}
+
+	// ------------------------------------------------------------------ yours: hatched from a wool egg, flown by you
+	/** Synced: a blimp of your own (wool balloon, no crew, no cult): it hunts nothing and goes where you steer it. */
+	private static final int DATA_OWNED = 19;
+	/** Where you sit (the pilot's seat): blocks forward of its middle, and the seat's height for a rider's feet. */
+	private static final double SEAT_FWD = 0.5, SEAT_Y = 0.3125;
+	/** Its top speed under you (blocks a tick), and how fast it climbs and comes down. */
+	private static final double OWN_V = 0.3, OWN_CLIMB = 0.12;
+	private int inFwd; private boolean inUp; private float riderYaw, riderPitch;
+
+	public boolean owned() { return this.entityData.getByte(DATA_OWNED) != 0; }
+
+	public void setOwned() {
+		this.entityData.set(DATA_OWNED, (byte) 1);
+		hasJumper = false; lifted = true; persistentSpawn = true;
+		this.entityData.set(DATA_JUMPER, (byte) GONE);
+	}
+
+	/** Right-click it to climb aboard; sneak to get off. */
+	@Override
+	public boolean interact(Player player) {
+		if (!owned()) return super.interact(player);
+		if (this.passenger != null && this.passenger != player) return true;
+		if (!this.world.isClientSide && this.passenger == null) player.startRiding(this);
+		return true;
+	}
+
+	/**
+	 * You in the pilot's seat at the wheel. And your keys: whatever you pressed shows as your motion this tick (the
+	 * game moves a rider by its keys, then asks its vehicle where to put it), so read it here, before it's zeroed.
+	 */
+	@Override
+	public void positionRider() {
+		Entity p = this.passenger;
+		if (p == null) return;
+		if (!owned()) { super.positionRider(); return; }
+		if (p instanceof Player) {
+			double ly = Math.toRadians(p.yRot), f = p.xd * -Math.sin(ly) + p.zd * Math.cos(ly);
+			inFwd = f > 0.002 ? 1 : f < -0.002 ? -1 : 0;
+			inUp = ((Player) p).isJumping();
+			riderYaw = p.yRot; riderPitch = p.xRot;
+		}
+		double yaw = Math.toRadians(this.yRot), fx = -Math.sin(yaw), fz = Math.cos(yaw), h = SEAT_Y + p.getRidingHeight();
+		p.setPos(this.x + fx * SEAT_FWD, this.y + h, this.z + fz * SEAT_FWD);
+		p.xo = this.xo + fx * SEAT_FWD; p.yo = this.yo + h; p.zo = this.zo + fz * SEAT_FWD;   // moving with it, no judder
+		p.xd = p.yd = p.zd = 0;
+		p.fallDistance = 0;
+	}
+
+	/** It turns to where you look, so it mustn't turn your look with it (or it would chase it round forever). */
+	@Override public float getYRotDelta() { return owned() ? 0.0F : super.getYRotDelta(); }
+	@Override public float getXRotDelta() { return owned() ? 0.0F : super.getXRotDelta(); }
+
+	/**
+	 * Flying it: it swings round to where you look; forward to drive it on (it speeds up and slows like a ship, with
+	 * the same momentum), back to brake and creep astern; jump to climb; and going forward, look down to bring it down
+	 * and up to climb. Nobody aboard, it slows and holds its height.
+	 */
+	private void pilotBy() {
+		double yaw = Math.toRadians(this.yRot), fx = -Math.sin(yaw), fz = Math.cos(yaw);
+		double fwd = this.xd * fx + this.zd * fz, side = this.xd * fz - this.zd * fx;
+		double wantV = 0, wantY = 0;
+		if (this.passenger instanceof Player) {
+			float diff = MathHelper.wrapDegrees(riderYaw - this.yRot);
+			if (inFwd != 0 || Math.abs(fwd) > 0.03) {
+				float turn = 2.4F + 2.0F * (float) Math.max(0.0, 1.0 - Math.abs(fwd) / 0.2);
+				this.yRot += Math.max(-turn, Math.min(turn, diff));
+			}
+			wantV = inFwd > 0 ? OWN_V * Math.max(0.25, Math.cos(Math.toRadians(diff))) : inFwd < 0 ? -0.06 : 0.0;
+			if (inUp) wantY = OWN_CLIMB;
+			else if (inFwd > 0 && Math.abs(riderPitch) > 12.0F) wantY = Math.max(-OWN_CLIMB, Math.min(OWN_CLIMB, -(riderPitch - Math.signum(riderPitch) * 12.0F) / 40.0F * OWN_CLIMB));
+		}
+		this.yBodyRot = this.yRot;
+		double a = fwd * 0.099 + (wantV - fwd) * 0.12;
+		a = Math.max(-0.024, Math.min(0.03, a));
+		this.xd += fx * a - fz * side * 0.32; this.zd += fz * a + fx * side * 0.32;
+		if (sinking()) { wantY = Math.min(wantY, -0.03); this.xd *= 0.97; this.zd *= 0.97; }   // holed: it won't stay up
+		this.yd += (wantY - this.yd) * 0.15 + this.yd * 0.02;
+	}
+
 
 	public int jumper() { return this.entityData.getByte(DATA_JUMPER); }
 
@@ -101,7 +182,7 @@ public class MobBlimp extends MobFlying implements Enemy {
 	@Override public boolean isPushable() { return false; }
 
 	public void setPersistent() { persistentSpawn = true; }
-	@Override protected boolean canDespawn() { return !persistentSpawn && bungee == null; }
+	@Override protected boolean canDespawn() { return !persistentSpawn && bungee == null && !owned(); }
 	public boolean sinking() { return this.getHealth() <= this.getMaxHealth() / 3 || crashing(); }
 
 	/** At night, now and then, under open sky, and never two in the same stretch of sky. */
@@ -155,8 +236,9 @@ public class MobBlimp extends MobFlying implements Enemy {
 		AABBd under = new AABBd(this.x - 2.5, this.y - 1.0, this.z - 2.5, this.x + 2.5, this.y + 3.0, this.z + 2.5);
 		for (Entity e : this.world.getEntitiesWithinAABBExcludingEntity(this, under))
 			if (e instanceof Mob && !(e instanceof MobCultist)) e.hurt(this, 8, DamageType.BLAST);
+		if (this.passenger != null) this.ejectRider();                    // thrown clear as it hits
 		if (!water) wreck();
-		crew(water);
+		if (!owned()) crew(water);
 		this.remove();
 		dropDeathItems();
 	}
@@ -173,8 +255,8 @@ public class MobBlimp extends MobFlying implements Enemy {
 		put(fx, fz, sx, sz, -3, 0, 0, fence, 0); put(fx, fz, sx, sz, -3, 0, 1, fence, 0);  // the propeller in the earth
 		for (int a = -5; a <= 4; a++) for (int b = 2; b <= 5; b++) {             // the balloon, gone over to the side
 			int r = this.random.nextInt(10);
-			if (r < 3) put(fx, fz, sx, sz, a, b * side, 0, wool, 12);           // the brown of its hides, torn
-			else if (r == 4 && a <= -3) put(fx, fz, sx, sz, a, b * side, 0, wool, 14);   // the red of its tail
+			if (r < 3) put(fx, fz, sx, sz, a, b * side, 0, wool, owned() ? 0 : 12);   // the brown of its hides, torn (yours: white wool)
+			else if (r == 4 && a <= -3 && !owned()) put(fx, fz, sx, sz, a, b * side, 0, wool, 14);   // the red of its tail
 			else if (r == 5 && this.random.nextInt(3) == 0) put(fx, fz, sx, sz, a, b * side, 0, web, 0);   // the rope net, tangled
 		}
 		for (int b = -1; b <= 1; b += 2)                                       // the lanterns: smashed, alight
@@ -195,7 +277,6 @@ public class MobBlimp extends MobFlying implements Enemy {
 		this.world.setBlockAndMetadataWithNotify(x, y, z, id, meta);
 	}
 
-	/** The pilot, and the jumper if he's still aboard, climb out of the wreck - hurt, unless it came down in water. */
 	/** The crew: thrown out with the wreck, and dead where they land - the pilot, and the jumper if he was aboard. */
 	private void crew(boolean water) {
 		int n = hasJumper && bungee == null ? 2 : 1;
@@ -242,6 +323,12 @@ public class MobBlimp extends MobFlying implements Enemy {
 		crashO = crash; crash = crashing() ? Math.min(1.0F, crash + 0.04F) : 0.0F;
 		if (this.world.isClientSide) return;
 		if (crashing()) { fall(); return; }
+		if (owned()) {                                                   // yours: no crew, no hatch, no hunting
+			sounds();
+			if (sinking() && this.tickCount % 3 == 0)
+				this.world.spawnParticle("largesmoke", this.x + (this.random.nextDouble() - 0.5) * 2.0, this.y + 4.0, this.z + (this.random.nextDouble() - 0.5) * 2.0, 0, 0.05, 0, 0, false);
+			return;
+		}
 		if (sinking() && !fled) {                                          // holed: it turns for home, limping
 			fled = true; if (bungee != null) bungee.cut(true);                 // the rope goes, and him with it
 			startRetreat(); returning = false;
@@ -268,6 +355,7 @@ public class MobBlimp extends MobFlying implements Enemy {
 	@Override
 	protected void updateAI() {
 		if (crashing()) return;                                            // nobody's flying it now: see fall()
+		if (owned()) { pilotBy(); return; }
 		this.tryToDespawn();
 		if (bungeeCd > 0) bungeeCd--;
 		if (comeBack > 0) comeBack--;
@@ -498,6 +586,7 @@ public class MobBlimp extends MobFlying implements Enemy {
 	@Override
 	public boolean hurt(Entity attacker, int damage, DamageType type) {
 		if (attacker instanceof MobCultist || attacker instanceof MobBlimp) return false;
+		if (attacker != null && attacker == this.passenger) return false;   // not by the one flying it
 		if (type == DamageType.FIRE) damage *= 2;                          // hides and tar: it burns
 		if (type == DamageType.FALL || crashing()) return false;
 		if (damage >= this.getHealth()) {                                  // the killing blow: it doesn't die up there,
@@ -517,12 +606,14 @@ public class MobBlimp extends MobFlying implements Enemy {
 			for (int i = 0; i < 24; i++)
 				this.world.spawnParticle(i % 3 == 0 ? "explode" : "largesmoke", this.x + (this.random.nextDouble() - 0.5) * 4.0, this.y + 2.5 + this.random.nextDouble() * 3.0,
 					this.z + (this.random.nextDouble() - 0.5) * 4.0, 0, 0.1, 0, 0, false);
-			MobCultist pilot = new MobCultist(this.world);
+			MobCultist pilot = owned() ? null : new MobCultist(this.world);
+			if (pilot != null) {
 			pilot.setRank(MobCultist.ACOLYTE);
 			pilot.setPos(this.x, this.y + 0.5, this.z);
 			pilot.xd = (this.random.nextDouble() - 0.5) * 0.4; pilot.zd = (this.random.nextDouble() - 0.5) * 0.4;
 			this.world.entityJoinedWorld(pilot);
 			pilot.hurt(null, 1000, DamageType.FALL);
+			}
 		}
 		super.onDeath(attacker);
 	}
@@ -546,6 +637,7 @@ public class MobBlimp extends MobFlying implements Enemy {
 		tag.putBoolean("BlimpJumper", hasJumper);
 		tag.putBoolean("BlimpCrash", crashing());
 		tag.putBoolean("BlimpFled", fled);
+		tag.putBoolean("BlimpOwned", owned());
 	}
 
 	@Override
@@ -556,6 +648,7 @@ public class MobBlimp extends MobFlying implements Enemy {
 		hasJumper = !tag.containsKey("BlimpJumper") || tag.getBoolean("BlimpJumper");
 		if (tag.getBoolean("BlimpCrash")) { this.entityData.set(DATA_CRASH, (byte) 1); spin = 3.0F; }
 		fled = tag.getBoolean("BlimpFled");
+		if (tag.getBoolean("BlimpOwned")) setOwned();
 	}
 
 	public boolean hasJumper() { return hasJumper; }

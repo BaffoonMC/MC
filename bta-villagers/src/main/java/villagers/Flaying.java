@@ -56,7 +56,7 @@ public final class Flaying {
 	public static Block<BlockLogicFoamSkin> skinFlesh, skinBone, skinNight;
 	public static Block<net.minecraft.core.block.BlockLogic> foamStar;
 	public static Block<net.minecraft.core.block.BlockLogic> foamBone;
-	public static Item transporter, bloodPriestEgg, filthEgg, bearerEgg, apostleEgg, spheristNote, blimpEgg;
+	public static Item transporter, bloodPriestEgg, filthEgg, bearerEgg, apostleEgg, spheristNote, blimpEgg, woolBlimpEgg;
 	public static net.minecraft.core.world.biome.Biome foamBiome;
 	public static net.minecraft.core.world.type.WorldType foamType;
 	public static net.minecraft.core.world.Dimension foamDim;
@@ -229,6 +229,13 @@ public final class Flaying {
 				System.out.println("[btavillagers] SURGERY REGISTRATION FAILED: " + t);
 				t.printStackTrace();
 			}
+			{                                                             // a blimp of your own, wool, to fly (after every id above)
+				int last = blimpEgg.id;
+				for (Item it : new Item[]{Surgery.sedative, Surgery.gloves, Surgery.boneSaw, Surgery.suture, Surgery.orbitoclast})
+					if (it != null) last = Math.max(last, it.id);
+				woolBlimpEgg = new ItemMobEgg(M + ".egg_blimp_wool", M + ":item/egg_blimp_wool", freeItemId(last + 1),
+					w -> { MobBlimp b = new MobBlimp(w); b.setOwned(); return b; });
+			}
 			System.out.println("[btavillagers] foam blocks " + foamFlesh.id() + "/" + foamBone.id() + "/" + foamLumen.id() + ", transporter item " + transporter.id);
 			foamBiome = net.minecraft.core.world.biome.Biomes.register(M + ":foam", new BiomeFoam(M + ".foam"));
 			foamType = net.minecraft.core.world.type.WorldTypes.register(M + ":foam", new WorldTypeFoam("worldType." + M + ".foam"));
@@ -326,7 +333,7 @@ public final class Flaying {
 		java.util.List<net.minecraft.core.item.IItemConvertible> line = new java.util.ArrayList<>();
 		java.util.Collections.addAll(line, knife, carcassItem, cowCarcassItem, pigCarcassItem, sheepCarcassItem, meatHook, carcass, cowCarcass, pigCarcass,
 			sheepCarcass, cauldron, villagerSkin, fleshBlock, fleshEye, stitchedSkin, stitchedFace, blender, Surgery.table, Surgery.sedative, Surgery.gloves, Surgery.boneSaw, Surgery.suture, Surgery.orbitoclast, fleshPaste, cultEggs[0], cultEggs[1], cultEggs[2],
-			sphereEgg, sphereShard, transporter, bloodPriestEgg, filthEgg, bearerEgg, apostleEgg, blimpEgg, spheristNote, foamFlesh, foamBone, foamLumen, foamEye, foamStar, stew, fleshRaw, fleshCooked, beefRaw, beefCooked, muttonRaw, muttonCooked);
+			sphereEgg, sphereShard, transporter, bloodPriestEgg, filthEgg, bearerEgg, apostleEgg, blimpEgg, woolBlimpEgg, spheristNote, foamFlesh, foamBone, foamLumen, foamEye, foamStar, stew, fleshRaw, fleshCooked, beefRaw, beefCooked, muttonRaw, muttonCooked);
 		java.util.Collections.addAll(line, organ);
 		java.util.Collections.addAll(line, organCooked);
 		java.util.Collections.addAll(line, organRotten);

@@ -274,6 +274,25 @@ for bn in BONES:
 geo = {'format_version': '1.10.0', 'geometry.btavillagers.blimp': {'texturewidth': TW, 'textureheight': TH,
        'visible_bounds_width': 8, 'visible_bounds_height': 7, 'visible_bounds_offset': [0, 3, 0], 'bones': BONES}}
 
+def wool_sheet():
+    """the same blimp, yours: its balloon knitted from wool in long gores (cream, a darker seam between each), its fins
+    in plain canvas, for the one you hatch and fly yourself (blimp_wool.png; the cult's crew and banner aren't drawn)"""
+    rng = np.random.default_rng(71); n = 64
+    W = np.zeros((n, n, 4), np.uint8); W[..., 3] = 255
+    base = np.array((232, 226, 212)) + rng.integers(-6, 7, (n, n, 1))
+    yy, xx = np.mgrid[0:n, 0:n]
+    knit = ((xx % 4 == 0) & (yy % 2 == 0)) | ((xx % 4 == 2) & (yy % 2 == 1))       # the little Vs of a knit
+    base[knit] -= 18
+    base[(xx % 16) == 15] = (176, 160, 136); base[((xx % 16) == 0) & (yy % 3 == 0)] = (204, 190, 166)   # the gores' seams
+    W[..., :3] = np.clip(base, 0, 255)
+    C = proc([(196, 184, 156), (186, 174, 146), (206, 194, 166)], 72, lambda x, y, c: (160, 146, 118) if x % 6 == 0 else None)
+    out = sheet.copy()
+    for (b, o, sz, paint, inf, uv) in CUBES:
+        if paint not in ('hide', 'sail', 'banner'): continue
+        w, h, d = (int(math.ceil(v)) for v in sz); u, v = uv; rw, rh = 2 * (w + d), d + h
+        out[v:v + rh, u:u + rw] = tiled(W if paint == 'hide' else C, rw, rh)
+    return out
+
 def bungee_tex():
     """the bungee's extras: its rope (a strip at the left) and the sigil it marks on the ground (48x48 at x 16)"""
     T = np.zeros((64, 64, 4), np.uint8)
@@ -296,6 +315,8 @@ if __name__ == '__main__':
     Image.fromarray(sheet).save(os.path.join(RES, 'textures/entity/blimp.png'))
     Image.fromarray(bungee_tex()).save(os.path.join(RES, 'textures/entity/bungee.png'))
     Image.fromarray(ct.egg((150, 104, 90), (128, 24, 30), 17)).save(os.path.join(RES, 'textures/item/egg_blimp.png'))
+    Image.fromarray(wool_sheet()).save(os.path.join(RES, 'textures/entity/blimp_wool.png'))
+    Image.fromarray(ct.egg((230, 224, 208), (120, 92, 60), 18)).save(os.path.join(RES, 'textures/item/egg_blimp_wool.png'))
     mj = os.path.join(RES, 'models/entity/models.json'); m = json.load(open(mj))
     if 'blimp.geo.json' not in json.dumps(m):
         key = 'model_paths'; paths = m[key]

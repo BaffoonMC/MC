@@ -18,6 +18,7 @@ import org.useless.dragonfly.models.entity.StaticEntityModel;
  */
 @Environment(EnvType.CLIENT)
 public class MobRendererBlimp extends MobRenderer<MobBlimp> {
+	private static final String[] PILOT = {"pilot", "pilotHead", "pilotRArm", "pilotLArm", "pilotRLeg", "pilotLLeg"};
 	private static final String[] JUMPER = {"jumper", "jumperHead", "jumperRArm", "jumperLArm", "jumperRLeg", "jumperLLeg"};
 
 	public MobRendererBlimp() {
@@ -37,7 +38,7 @@ public class MobRendererBlimp extends MobRenderer<MobBlimp> {
 
 	@Override
 	public void loadEntityTexture(MobBlimp mob) {
-		this.renderDispatcher.textureManager.loadTexture("/assets/btavillagers/textures/entity/blimp.png").bind();
+		this.renderDispatcher.textureManager.loadTexture(mob.owned() ? "/assets/btavillagers/textures/entity/blimp_wool.png" : "/assets/btavillagers/textures/entity/blimp.png").bind();
 	}
 
 	@Override
@@ -106,6 +107,8 @@ public class MobRendererBlimp extends MobRenderer<MobBlimp> {
 			if (jh != null) { jh.rotY = MathHelper.sin(t * 0.017F + 2.0F) * 0.7F * (1.0F - u); jh.rotX = 0.15F + 0.5F * u; }
 		}
 		if (helm != null) helm.rotZ = MathHelper.sin(t * 0.021F) * 0.5F;                         // a hand on the wheel, steering
+		if (mob.owned())                                                                          // yours: you're at the wheel
+			for (String n : PILOT) { BoneTransform b = model.getTransform(n); if (b != null) b.visible = false; }
 		return model;
 	}
 
