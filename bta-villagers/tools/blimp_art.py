@@ -150,16 +150,13 @@ cube('gondola', (-9, 3, -10), (18, 5, 4), 'hull'); cube('gondola', (-9.5, 8, -10
 cube('gondola', (-1, 3, -25), (2, 16, 2), 'hull')                            # the helm's post, just in front of the wheel
 cube('gondola', (-0.5, 17.5, -23.2), (1, 1, 0.6), 'iron')                    # its axle, through to the hub
 cube('bench', (-9, 3, 11), (18, 5, 4), 'hull'); cube('bench', (-9.5, 8, 10.5), (19, 1, 5), 'plank')   # a bench at the back, for the jumper
-# yours: a chest in place of the bench (hidden until you put one in): oak boards, iron bands, a latch facing the wheel;
-# its lid hinged along the back
+# yours: a chest in place of the bench (hidden until you put one in), the shape of the game's own: a box of golden
+# wood with a dark frame round every edge, the lid a third of it, a silver latch on the front (toward the wheel)
+# that lifts with the lid, hinged along the back
 CH_X, CH_Y0, CH_Y1, CH_Z0, CH_Z1 = 7, 3, 13, 8, 22
-cube('chest', (-CH_X, CH_Y0, CH_Z0), (2 * CH_X, CH_Y1 - CH_Y0, CH_Z1 - CH_Z0), 'chestwood')
-cube('chest', (-CH_X - 0.25, CH_Y0, CH_Z0 + 2), (2 * CH_X + 0.5, CH_Y1 - CH_Y0, 1), 'iron')
-cube('chest', (-CH_X - 0.25, CH_Y0, CH_Z1 - 3), (2 * CH_X + 0.5, CH_Y1 - CH_Y0, 1), 'iron')
-cube('chestLid', (-CH_X, CH_Y1, CH_Z0), (2 * CH_X, 4, CH_Z1 - CH_Z0), 'chestwood')
-cube('chestLid', (-CH_X - 0.25, CH_Y1, CH_Z0 + 2), (2 * CH_X + 0.5, 4.25, 1), 'iron')
-cube('chestLid', (-CH_X - 0.25, CH_Y1, CH_Z1 - 3), (2 * CH_X + 0.5, 4.25, 1), 'iron')
-cube('chestLid', (-1, CH_Y1 - 2, CH_Z0 - 0.5), (2, 4, 0.5), 'iron')                # the latch
+cube('chest', (-CH_X, CH_Y0, CH_Z0), (2 * CH_X, CH_Y1 - CH_Y0, CH_Z1 - CH_Z0), 'chestbox')
+cube('chestLid', (-CH_X, CH_Y1, CH_Z0), (2 * CH_X, 5, CH_Z1 - CH_Z0), 'chestbox')
+cube('chestLid', (-1, CH_Y1 - 2, CH_Z0 - 1), (2, 4, 1), 'latch')
 cube('helm', (-5, 22.4, -22.4), (10, 1.2, 1.2), 'plank'); cube('helm', (-5, 12.4, -22.4), (10, 1.2, 1.2), 'plank')   # the wheel's rim...
 cube('helm', (-5.6, 12.4, -22.4), (1.2, 11.2, 1.2), 'plank'); cube('helm', (4.4, 12.4, -22.4), (1.2, 11.2, 1.2), 'plank')
 cube('helm', (-5, 17.4, -22.2), (10, 1.2, 0.8), 'hull'); cube('helm', (-0.6, 12.4, -22.2), (1.2, 11, 0.8), 'hull')   # ...its spokes
@@ -256,8 +253,13 @@ STRAP = proc([(66, 42, 28), (58, 36, 24), (74, 48, 32)], 44, lambda x, y, c: (46
 BRASS = proc([(186, 140, 52), (170, 126, 44), (204, 158, 64)], 45)
 LENS = proc([(96, 150, 140), (86, 138, 130), (110, 164, 152)], 46)
 SACKT = proc([(150, 122, 84), (138, 110, 74), (160, 132, 92)], 47, lambda x, y, c: (118, 94, 62) if x % 3 == 0 or y % 3 == 0 else None)
-CHESTWOOD = proc([(164, 124, 74), (152, 114, 66), (174, 134, 82), (144, 106, 60)], 48, lambda x, y, c: (104, 74, 40) if y % 5 == 4 else None)
-PAINT = {'chestwood': CHESTWOOD, 'sack': SACKT, 'leather': LEATHER, 'fleece': FLEECE, 'redband': REDBAND, 'strap': STRAP, 'brass': BRASS, 'lens': LENS, 'sail': SAIL, 'trap': TRAP, 'hide': HIDE, 'cloth': CLOTH, 'rope': ROPE, 'hull': HULL, 'plank': PLANK, 'iron': IRON, 'glow': GLOW}
+CHESTWOOD = proc([(176, 128, 56), (166, 120, 50), (186, 138, 64), (158, 112, 46)], 48, lambda x, y, c: (136, 94, 38) if (y + (x // 7) * 2) % 6 == 5 else None)
+CH_EDGE = (46, 32, 18)
+LATCH = np.zeros((8, 8, 4), np.uint8); LATCH[...] = (206, 208, 212, 255); LATCH[2:6, 2:6, :3] = (172, 174, 180)
+def boxfaces(u, v, w, h, d):
+    """a cube's six faces on the sheet (box UV): top, bottom, then round the sides"""
+    return [(u + d, v, w, d), (u + d + w, v, w, d), (u, v + d, d, h), (u + d, v + d, w, h), (u + d + w, v + d, d, h), (u + 2 * d + w, v + d, w, h)]
+PAINT = {'chestbox': CHESTWOOD, 'latch': LATCH, 'sack': SACKT, 'leather': LEATHER, 'fleece': FLEECE, 'redband': REDBAND, 'strap': STRAP, 'brass': BRASS, 'lens': LENS, 'sail': SAIL, 'trap': TRAP, 'hide': HIDE, 'cloth': CLOTH, 'rope': ROPE, 'hull': HULL, 'plank': PLANK, 'iron': IRON, 'glow': GLOW}
 x = y = row = 0
 order = sorted(range(len(CUBES)), key=lambda i: -(math.ceil(CUBES[i][2][2]) + math.ceil(CUBES[i][2][1])))   # tallest first: shelves pack tight
 for i in order:
@@ -269,6 +271,11 @@ for i in order:
     u, v = x, y
     if paint in PAINT:
         sheet[v:v + rh, u:u + rw] = tiled(PAINT[paint], rw, rh)
+        if paint in ('chestbox', 'latch'):                                 # a dark frame round every face
+            for (fu, fv, fw, fh) in boxfaces(u, v, w, h, d):
+                if fw <= 0 or fh <= 0: continue
+                f = sheet[fv:fv + fh, fu:fu + fw]
+                f[[0, -1], :, :3] = CH_EDGE if paint == 'chestbox' else (70, 72, 78); f[:, [0, -1], :3] = CH_EDGE if paint == 'chestbox' else (70, 72, 78)
         if paint == 'glow':                                                # an iron frame round the light
             sheet[v + d:v + d + h, u:u + rw][[0, -1], :, :3] = (60, 62, 70)
             for k in range(0, rw, d or 1): sheet[v + d:v + d + h, u + k, :3] = (60, 62, 70)
