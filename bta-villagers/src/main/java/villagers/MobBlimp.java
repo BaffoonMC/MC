@@ -89,7 +89,7 @@ public class MobBlimp extends MobFlying implements Enemy {
 	/** Synced: a blimp of your own (wool balloon, no crew, no cult): it hunts nothing and goes where you steer it. */
 	private static final int DATA_OWNED = 19;
 	/** Where you sit (the pilot's seat): blocks forward of its middle, and the seat's height for a rider's feet. */
-	private static final double SEAT_FWD = 0.5, SEAT_Y = 0.3125;
+	private static final double SEAT_FWD = 0.65, SEAT_Y = 0.3125;     // a little nearer the wheel than his seat, to reach it
 	/** Its top speed under you (blocks a tick), and how fast it climbs and comes down. */
 	private static final double OWN_V = 0.3, OWN_CLIMB = 0.12;
 	private int inFwd; private boolean inUp; private float riderYaw, riderPitch;
@@ -126,11 +126,23 @@ public class MobBlimp extends MobFlying implements Enemy {
 			inUp = ((Player) p).isJumping();
 			riderYaw = p.yRot; riderPitch = p.xRot;
 		}
-		double yaw = Math.toRadians(this.yRot), fx = -Math.sin(yaw), fz = Math.cos(yaw), h = SEAT_Y + p.getRidingHeight();
-		p.setPos(this.x + fx * SEAT_FWD, this.y + h, this.z + fz * SEAT_FWD);
-		p.xo = this.xo + fx * SEAT_FWD; p.yo = this.yo + h; p.zo = this.zo + fz * SEAT_FWD;   // moving with it, no judder
+		placeRider();
+	}
+
+	/**
+	 * In the seat, exactly: where it is now, and (so the game, drawing everything between last tick and this, draws you
+	 * moving with it) where the seat was last tick, from where it was then and the way it faced then. Done again at
+	 * the end of its own move each tick, so whichever of you the world moves first, you never trail it.
+	 */
+	private void placeRider() {
+		Entity p = this.passenger;
+		if (p == null) return;
+		double yaw = Math.toRadians(this.yRot), yawO = Math.toRadians(this.yRotO), h = SEAT_Y + p.getRidingHeight();
+		p.setPos(this.x - Math.sin(yaw) * SEAT_FWD, this.y + h, this.z + Math.cos(yaw) * SEAT_FWD);
+		p.xo = this.xo - Math.sin(yawO) * SEAT_FWD; p.yo = this.yo + h; p.zo = this.zo + Math.cos(yawO) * SEAT_FWD;
 		p.xd = p.yd = p.zd = 0;
 		p.fallDistance = 0;
+		if (p instanceof Mob) { Mob m = (Mob) p; m.yBodyRot = this.yRot; m.yBodyRotO = this.yRotO; }   // sat facing the wheel
 	}
 
 	/** It turns to where you look, so it mustn't turn your look with it (or it would chase it round forever). */
@@ -304,6 +316,7 @@ public class MobBlimp extends MobFlying implements Enemy {
 	@Override
 	public void tick() {
 		super.tick();
+		if (owned()) placeRider();                                       // after its move: see placeRider
 		hatchO = hatch;                                                   // the trapdoor swings: open fast, shut a little slower
 		hatch = hatchOpen() ? Math.min(1.0F, hatch + 0.2F) : Math.max(0.0F, hatch - 0.14F);
 		int j = jumper();
