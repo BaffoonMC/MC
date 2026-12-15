@@ -147,12 +147,13 @@ for (x0, x1, z0, z1) in ((-8, 8, -30, -4), (-8, 8, 8, 30), (-8, -6, -4, 8), (6, 
     cube('gondola', (x0, -2, z0), (x1 - x0, 2, z1 - z0), 'iron')
 # a bench across the middle for the pilot, and the helm in front of him
 cube('gondola', (-9, 3, -10), (18, 5, 4), 'hull'); cube('gondola', (-9.5, 8, -10.5), (19, 1, 5), 'plank')
-cube('gondola', (-1, 3, -23), (2, 14, 2), 'hull')                            # the helm's post
+cube('gondola', (-1, 3, -25), (2, 16, 2), 'hull')                            # the helm's post, just in front of the wheel
+cube('gondola', (-0.5, 17.5, -23.2), (1, 1, 0.6), 'iron')                    # its axle, through to the hub
 cube('gondola', (-9, 3, 11), (18, 5, 4), 'hull'); cube('gondola', (-9.5, 8, 10.5), (19, 1, 5), 'plank')   # a bench at the back, for the jumper
 cube('helm', (-5, 22.4, -22.4), (10, 1.2, 1.2), 'plank'); cube('helm', (-5, 12.4, -22.4), (10, 1.2, 1.2), 'plank')   # the wheel's rim...
 cube('helm', (-5.6, 12.4, -22.4), (1.2, 11.2, 1.2), 'plank'); cube('helm', (4.4, 12.4, -22.4), (1.2, 11.2, 1.2), 'plank')
 cube('helm', (-5, 17.4, -22.2), (10, 1.2, 0.8), 'hull'); cube('helm', (-0.6, 12.4, -22.2), (1.2, 11, 0.8), 'hull')   # ...its spokes
-cube('helm', (-1, 16.4, -22.8), (2, 2, 1.6), 'iron')
+cube('helm', (-1, 17, -22.8), (2, 2, 1.6), 'iron')                         # the hub, on the axle (the wheel turns about it)
 for (x, z) in ((-10.5, -24), (9.5, -24), (-10.5, 23), (9.5, 23)):            # hangers up to the net
     cube('gondola', (x, 14, z), (1, 42, 1), 'rope')   # up into the balloon, so they stay in it as it swings
 for x in (-8, 8):                                                            # lanterns at the bow
