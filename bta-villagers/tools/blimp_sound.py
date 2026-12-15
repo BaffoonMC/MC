@@ -44,21 +44,34 @@ def haul(d=1.8):
         x[i:i + n] += ds.bp(creak, 300, 2600) * np.sin(np.pi * tt / tt[-1]) * 0.8
     return x * ds.env(len(t), 0.02, 0.2)
 
-def prop(d=1.6):
+LOOP = 2.0            # the propeller's loop, in seconds at pitch 1: ten beats. MobBlimp restarts it every LOOP / pitch
+TAIL = 0.12           # each copy runs this much past the loop, fading out while the next fades in over the same sound
+
+def _per(x, lo=None, hi=None):
+    """filtered as one turn of a loop (through the FFT), so its end runs straight into its start"""
+    X = np.fft.rfft(x); f = np.fft.rfftfreq(len(x), 1 / SR); g = np.ones_like(f)
+    if lo: g *= 1 / np.sqrt(1 + (lo / np.maximum(f, 1e-3)) ** 4)
+    if hi: g *= 1 / np.sqrt(1 + (f / hi) ** 4)
+    return np.fft.irfft(X * g, len(x))
+
+def prop():
     """the propeller, close to: wooden blades whupping round five times a second, each beat a soft push of air with a
-    knock of the hub in it, over the low thrum; played over and over, overlapping, pitched up the faster it goes"""
-    t = ds.t_(d); x = np.zeros(len(t)); per = int(SR / 5.0)
-    for k in range(int(d * 5) + 1):
-        i = k * per; n = min(int(0.17 * SR), len(t) - i)
-        if n <= 0: break
-        tt = np.arange(n) / SR; e = np.sin(np.pi * np.minimum(tt / 0.17, 1)) ** 2
-        air = ds.bp(rng.standard_normal(n), 90, 520) * e * 1.2                        # the whup
-        knock = np.sin(2 * np.pi * 118 * tt) * np.exp(-tt / 0.018) * 0.5                 # the hub, wood on iron
-        x[i:i + n] += air + knock
+    knock of the hub in it, over the low thrum. One seamless loop of LOOP seconds (every part of it repeats a whole
+    number of times in it), then TAIL more of the same, faded: MobBlimp starts each copy as the last one's loop ends,
+    so the copies overlap only in their tails, where they are the same sound, and the beat never doubles or dips."""
+    rng = np.random.default_rng(23)                                              # its own, so the other sounds stay as they were
+    n = int(LOOP * SR); t = np.arange(n) / SR; beats = int(LOOP * 5); per = n // beats
+    air_src = _per(rng.standard_normal(n), 90, 520); x = np.zeros(n)
+    for k in range(beats):
+        m = int(0.17 * SR); tt = np.arange(m) / SR; idx = (k * per + np.arange(m)) % n
+        e = np.sin(np.pi * np.minimum(tt / 0.17, 1)) ** 2 * (0.9 + 0.2 * rng.random())
+        x[idx] += air_src[idx] * e * 1.2 + np.sin(2 * np.pi * 118 * tt) * np.exp(-tt / 0.018) * 0.5   # the whup, and the hub
     thrum = (np.sin(2 * np.pi * 47 * t) * 0.35 + np.sin(2 * np.pi * 94 * t) * 0.12) * (0.6 + 0.4 * np.sin(2 * np.pi * 5 * t) ** 2)
-    return ds.lp(x + thrum, 1100) * ds.env(len(t), 0.25, 0.45)
+    loop = _per(x + thrum, None, 1100)
+    m = int(TAIL * SR); out = np.concatenate([loop, loop[:m]])
+    out[:m] *= np.linspace(0, 1, m); out[-m:] *= np.linspace(1, 0, m)           # the copies' crossfade (they are in phase)
+    return out
 
 if __name__ == '__main__':
-    ds.write('prop', prop())
-    ds.write('hum', hum()); ds.write('zip', zip_()); ds.write('haul', haul())
+    ds.write('hum', hum()); ds.write('zip', zip_()); ds.write('haul', haul()); ds.write('prop', prop())
     print('blimp sounds written')

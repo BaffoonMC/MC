@@ -54,7 +54,8 @@ public class MobBlimp extends MobFlying implements Enemy {
 	/** Client side: how far open the trapdoor is (0 shut, 1 open), and how far up the jumper is (0 sat, 1 stood). */
 	public float hatch, hatchO, up, upO;
 	private int lastJumper;
-	private int propT, crashT;
+	private int crashT;
+	private float propLeft, propPitch;
 	private boolean fled;
 	private float spin;
 	/** Client side: how far gone it is, falling - the balloon folding, the gondola swinging up. */
@@ -390,18 +391,23 @@ public class MobBlimp extends MobFlying implements Enemy {
 	}
 
 	/**
-	 * What you hear of it: the propeller's whup, over and over, pitched up the faster it goes and down as it sinks;
-	 * heard from about 60 blocks off, before you see it.
+	 * What you hear of it: the propeller's whup, one seamless loop played end to end, pitched up the faster it goes and
+	 * down as it sinks; heard from about 60 blocks off, before you see it. Each copy is started as the last one's loop
+	 * runs out (kept to the fraction of a tick, so it doesn't drift), so the beat neither doubles nor dips.
 	 */
 	private void sounds() {
 		float speed = (float) Math.abs(lastFwd);
-		if (--propT <= 0) {
-			propT = 20;
-			if (sinking() && this.random.nextInt(3) == 0) { propT = 10 + this.random.nextInt(20); return; }   // missing, coughing
-			float pitch = (sinking() ? 0.6F : 0.78F) + Math.min(speed, 0.3F) * 2.0F + this.random.nextFloat() * 0.04F;
-			this.world.playSoundAtEntity(null, this, "btavillagers:blimp_prop", 3.8F, pitch);
-		}
+		float want = (sinking() ? 0.6F : 0.78F) + Math.min(speed, 0.3F) * 2.0F;
+		propPitch = propPitch == 0 ? want : propPitch + (want - propPitch) * 0.05F;  // eases, so the beat speeds up and slows down
+		propLeft = Math.max(propLeft - 1, -5);
+		if (propLeft > 0) return;
+		if (sinking() && this.random.nextInt(3) == 0) { propLeft += 10 + this.random.nextInt(20); return; }   // missing, coughing
+		this.world.playSoundAtEntity(null, this, "btavillagers:blimp_prop", 3.8F, propPitch);
+		propLeft += PROP_LOOP / propPitch;      // the next copy starts as this one's loop ends: they overlap only in the tail
 	}
+
+	/** blimp_prop's loop, in ticks at pitch 1 (tools/blimp_sound.py: LOOP = 2.0 s, ten beats, then a 0.12 s tail). */
+	private static final float PROP_LOOP = 40.0F;
 
 	/**
 	 * The height it must clear, its flight level: the highest ground (trees and all) in a broad swathe around it and
