@@ -39,11 +39,13 @@ public abstract class PlayerLocalMixin {
 		if (!Travel.pending) return;
 		Travel.pending = false;
 		PlayerLocal self = (PlayerLocal) (Object) this;
-		if (Flaying.foamDim == null || self.world == null || self.world.isClientSide || !self.isAlive()) return;
+		Dimension to = Travel.pendingTo != null ? Travel.pendingTo : Flaying.foamDim;
+		if (to == null || self.world == null || self.world.isClientSide || !self.isAlive()) return;
 		Minecraft mc = Minecraft.getMinecraft();
-		boolean inFoam = self.dimension == Flaying.foamDim.id;
-		int target = inFoam ? Dimension.OVERWORLD.id : Flaying.foamDim.id;
-		Travel.leaving(self, inFoam);
+		boolean there = self.dimension == to.id;                           // used where it goes: home again
+		boolean away = self.dimension != Dimension.OVERWORLD.id;
+		int target = there ? Dimension.OVERWORLD.id : to.id;
+		Travel.leaving(self, away);
 		mc.sndManager.playSound("portal.travel", SoundCategory.WORLD_SOUNDS, 1.0F, 0.6F);
 		mc.usePortal(target, DyeColor.RED);
 	}

@@ -252,6 +252,12 @@ public final class Flaying {
 				}
 			}
 			System.out.println("[btavillagers] Foam dimension " + (foamDim == null ? "NOT registered" : "registered as " + foamDim.id));
+			try {                                                         // the Cardboard (after everything else: no id moves)
+				Cardboard.register(M, blockId + 13, (woolBlimpEgg != null ? woolBlimpEgg.id : blimpEgg.id) + 1, Flaying::freeBlockId, Flaying::freeItemId);
+			} catch (Throwable t) {
+				System.out.println("[btavillagers] CARDBOARD REGISTRATION FAILED: " + t);
+				t.printStackTrace();
+			}
 		} catch (Throwable t) {
 			System.out.println("[btavillagers] FOAM REGISTRATION FAILED: " + t);
 			t.printStackTrace();
@@ -333,7 +339,7 @@ public final class Flaying {
 		java.util.List<net.minecraft.core.item.IItemConvertible> line = new java.util.ArrayList<>();
 		java.util.Collections.addAll(line, knife, carcassItem, cowCarcassItem, pigCarcassItem, sheepCarcassItem, meatHook, carcass, cowCarcass, pigCarcass,
 			sheepCarcass, cauldron, villagerSkin, fleshBlock, fleshEye, stitchedSkin, stitchedFace, blender, Surgery.table, Surgery.sedative, Surgery.gloves, Surgery.boneSaw, Surgery.suture, Surgery.orbitoclast, fleshPaste, cultEggs[0], cultEggs[1], cultEggs[2],
-			sphereEgg, sphereShard, transporter, bloodPriestEgg, filthEgg, bearerEgg, apostleEgg, blimpEgg, woolBlimpEgg, spheristNote, foamFlesh, foamBone, foamLumen, foamEye, foamStar, stew, fleshRaw, fleshCooked, beefRaw, beefCooked, muttonRaw, muttonCooked);
+			sphereEgg, sphereShard, transporter, bloodPriestEgg, filthEgg, bearerEgg, apostleEgg, blimpEgg, woolBlimpEgg, spheristNote, foamFlesh, foamBone, foamLumen, foamEye, foamStar, Cardboard.slip, Cardboard.boxTan, Cardboard.boxLight, Cardboard.boxPink, Cardboard.boxLabel, Cardboard.plain, stew, fleshRaw, fleshCooked, beefRaw, beefCooked, muttonRaw, muttonCooked);
 		java.util.Collections.addAll(line, organ);
 		java.util.Collections.addAll(line, organCooked);
 		java.util.Collections.addAll(line, organRotten);

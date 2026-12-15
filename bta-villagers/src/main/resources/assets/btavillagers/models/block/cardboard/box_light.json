@@ -1,0 +1,9 @@
+{
+ "parent": "minecraft:block/cube_bottom_top",
+ "textures": {
+  "top": "btavillagers:block/cardboard_light_top",
+  "bottom": "btavillagers:block/cardboard_light_bottom",
+  "side": "btavillagers:block/cardboard_light_side",
+  "particle": "btavillagers:block/cardboard_light_side"
+ }
+}

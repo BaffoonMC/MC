@@ -14,29 +14,40 @@ import net.minecraft.core.world.World;
 public final class Travel {
 	private Travel() {}
 
-	/** Set by the transporter, consumed by the player's next tick. */
+	/** Set by the transporter (or the packing slip), consumed by the player's next tick. */
 	public static volatile boolean pending;
+	/** Where that one goes: the Foam, or the Cardboard. Used again inside it, it brings you home. */
+	public static volatile Dimension pendingTo;
 	private static long lastUse;
 	/** Where the player last left the Overworld from (this session only). */
 	private static double[] home;
 
-	public static boolean request() {
+	public static boolean request() { return request(Flaying.foamDim); }
+
+	public static boolean request(Dimension to) {
 		long now = System.currentTimeMillis();
-		if (now - lastUse < 1500) return false;
+		if (now - lastUse < 1500 || to == null) return false;
 		lastUse = now;
+		pendingTo = to;
 		pending = true;
 		return true;
 	}
 
-	public static void leaving(Entity e, boolean fromFoam) {
-		if (!fromFoam) home = new double[]{e.x, e.y, e.z};
+	/** Leaving the Overworld: remember where from, to come back to it. */
+	public static void leaving(Entity e, boolean fromAway) {
+		if (!fromAway) home = new double[]{e.x, e.y, e.z};
 	}
+
+	static boolean ours(Dimension d) { return d != null && (d == Flaying.foamDim || d == Cardboard.dim); }
 
 	/** Called in place of the vanilla portal search. Returns true if it handled the arrival. */
 	public static boolean arrive(World world, Entity e, Dimension from, Dimension to) {
-		if (Flaying.foamDim == null || (from != Flaying.foamDim && to != Flaying.foamDim)) return false;
+		if (!ours(from) && !ours(to)) return false;
 		try {
-			if (to == Flaying.foamDim) {
+			if (to == Cardboard.dim) {                                      // posted: on top of a pile of boxes
+				double[] at = Cardboard.landing(world.getRandomSeed(), e.x, e.z);
+				e.moveTo(at[0], at[1] + e.heightOffset + 0.01, at[2], e.yRot, 0.0F);
+			} else if (to == Flaying.foamDim) {
 				Foam.Cell c = Foam.cellAt(world.getRandomSeed(), MathHelper.floor(e.x), MathHelper.floor(e.z));
 				int x = c.x + 5, z = c.z;                       // a few steps off the centre line, clear of the sun
 				int y = c.y - 4;
@@ -53,7 +64,7 @@ public final class Travel {
 			e.xd = e.yd = e.zd = 0;
 			e.fallDistance = 0;
 		} catch (Throwable t) {
-			System.out.println("[btavillagers] Foam arrival failed: " + t);
+			System.out.println("[btavillagers] arrival failed: " + t);
 		}
 		return true;
 	}
