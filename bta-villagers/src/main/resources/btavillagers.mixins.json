@@ -35,6 +35,7 @@
     "client.MobRendererBipedKneelMixin",
     "client.MobRendererBipedHelmMixin",
     "client.EntityCameraBlimpMixin",
+    "client.HudComponentVehicleHealthBarMixin",
     "client.RenderGlobalMixin",
     "client.MobRendererDeathMixin",
     "client.FogManagerMixin"
