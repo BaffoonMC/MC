@@ -23,7 +23,7 @@ import org.joml.primitives.AABBd;
  *
  * It flies like a ship, not a fly: it turns, then the propeller drives it the way it faces - momentum, wide turns, a
  * reverse thrust to stop - and it looks ahead to climb before hills. Hunting, it makes up its mind as it goes: it
- * circles you once or twice first, sometimes makes a pass straight over without stopping, then comes in, slows, stops
+ * swings part way round you first (or comes straight in), sometimes makes a pass straight over without stopping, then comes in, slows, stops
  * with the hatch over you and drops. Miss, and it often goes again at once; get someone, and it pulls away, idles off
  * at a distance a while, and comes back for more. Kill its jumper and it has no one left to drop. At dawn it climbs
  * away and is gone.
@@ -34,7 +34,7 @@ import org.joml.primitives.AABBd;
 public class MobBlimp extends MobFlying implements Enemy {
 	private static final double CRUISE = 24.0;                     // above its flight level (see updateLevel)
 	/** Top speeds (blocks a tick): idling about, circling you, coming in, pulling away, leaving. */
-	private static final double PATROL_V = 0.14, CIRCLE_V = 0.23, APPROACH_V = 0.25, RETREAT_V = 0.23, LEAVE_V = 0.2;
+	private static final double PATROL_V = 0.14, CIRCLE_V = 0.27, APPROACH_V = 0.27, RETREAT_V = 0.23, LEAVE_V = 0.2;
 	/** What it's doing. */
 	private static final int PATROL = 0, CIRCLE = 1, APPROACH = 2, HOLD = 3, RETREAT = 4, LEAVE = 5;
 	/** What came of a drop (MobBungee tells it). */
@@ -272,7 +272,10 @@ public class MobBlimp extends MobFlying implements Enemy {
 		double ground = updateLevel();
 		switch (mode) {
 			case PATROL: {
-				if (target != null && hasJumper && comeBack <= 0 && !sinking()) { startCircle(0.6 + this.random.nextDouble()); break; }
+				if (target != null && hasJumper && comeBack <= 0 && !sinking()) {       // a look round first, or (one time in three) straight in
+					if (this.random.nextInt(3) == 0) { setMode(APPROACH); feint = false; } else startCircle(0.25 + this.random.nextDouble() * 0.35);
+					break;
+				}
 				if (returning) {                                              // back to where it last hunted, and look about there
 					returning = false; wanderT = 400;
 					wanderX = huntX + (this.random.nextDouble() - 0.5) * 12.0; wanderZ = huntZ + (this.random.nextDouble() - 0.5) * 12.0;
@@ -285,12 +288,12 @@ public class MobBlimp extends MobFlying implements Enemy {
 				fly(wanderX, wanderZ, ground + CRUISE, PATROL_V, false);
 				break;
 			}
-			case CIRCLE: {                                                    // round you, getting a look, a lap or two
+			case CIRCLE: {                                                    // part way round you, getting a look
 				if (target == null) { setMode(PATROL); break; }
 				double ang = Math.atan2(this.z - target.z, this.x - target.x);
 				if (modeT > 1) circled += Math.abs(MathHelper.wrapDegrees((float) Math.toDegrees(ang - lastAng)));
 				lastAng = ang;
-				double lead = ang + circleDir * 0.55, r = 13.0;
+				double lead = ang + circleDir * 0.6, r = 11.0;
 				fly(target.x + Math.cos(lead) * r, target.z + Math.sin(lead) * r, Math.max(ground + CRUISE - 6.0, target.y + 16.0), CIRCLE_V, false);
 				if (circled >= circleLaps * 360.0) { feint = this.random.nextInt(5) == 0; setMode(APPROACH); }
 				break;
@@ -301,7 +304,7 @@ public class MobBlimp extends MobFlying implements Enemy {
 				if (feint) {                                                  // straight over, not stopping, and round again
 					double yaw = Math.toRadians(this.yRot), fx = -Math.sin(yaw), fz = Math.cos(yaw);
 					fly(target.x + fx * 16.0, target.z + fz * 16.0, ty, APPROACH_V * 1.05, false);
-					if ((this.x - target.x) * fx + (this.z - target.z) * fz > 8.0 || modeT > 200) startCircle(0.4 + this.random.nextDouble() * 0.5);
+					if ((this.x - target.x) * fx + (this.z - target.z) * fz > 8.0 || modeT > 200) startCircle(0.2 + this.random.nextDouble() * 0.25);
 					break;
 				}
 				double yaw = Math.toRadians(this.yRot);                        // bring the hatch, not the middle, over them
@@ -309,7 +312,7 @@ public class MobBlimp extends MobFlying implements Enemy {
 				double d = fly(ax, az, ty, APPROACH_V, true);
 				double v = Math.sqrt(this.xd * this.xd + this.zd * this.zd);
 				if (d < 1.8 && v < 0.07 && bungeeCd <= 0) dropBungee();
-				else if (modeT > 400) startCircle(0.5);
+				else if (modeT > 300) startCircle(0.3);
 				break;
 			}
 			case RETREAT: {                                                   // off a way, idling, then back to hunting
@@ -369,7 +372,7 @@ public class MobBlimp extends MobFlying implements Enemy {
 		if (dh > 0.5) {
 			float want = (float) (Math.atan2(dz, dx) * 180.0 / Math.PI) - 90.0F;
 			diff = MathHelper.wrapDegrees(want - this.yRot);
-			float turn = 2.6F + 2.4F * (float) Math.max(0.0, 1.0 - Math.abs(fwd) / 0.2);   // tighter when slow
+			float turn = 3.6F + 3.0F * (float) Math.max(0.0, 1.0 - Math.abs(fwd) / 0.2);   // tighter when slow
 			this.yRot += Math.max(-turn, Math.min(turn, diff));
 		}
 		this.yBodyRot = this.yRot;
@@ -456,7 +459,7 @@ public class MobBlimp extends MobFlying implements Enemy {
 		if (!hasJumper) { startRetreat(); return; }
 		if (!target.onGround || !clearDown(target)) {                       // under a roof, or not on the ground: look again
 			bungeeCd = 40;
-			if (++blocked >= 3) startRetreat(); else startCircle(0.5 + this.random.nextDouble() * 0.5);
+			if (++blocked >= 3) startRetreat(); else startCircle(0.3 + this.random.nextDouble() * 0.3);
 			return;
 		}
 		double groundY = target.bb.minY;
