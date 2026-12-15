@@ -150,13 +150,15 @@ cube('gondola', (-9, 3, -10), (18, 5, 4), 'hull'); cube('gondola', (-9.5, 8, -10
 cube('gondola', (-1, 3, -25), (2, 16, 2), 'hull')                            # the helm's post, just in front of the wheel
 cube('gondola', (-0.5, 17.5, -23.2), (1, 1, 0.6), 'iron')                    # its axle, through to the hub
 cube('bench', (-9, 3, 11), (18, 5, 4), 'hull'); cube('bench', (-9.5, 8, 10.5), (19, 1, 5), 'plank')   # a bench at the back, for the jumper
-# yours: a chest in place of the bench (hidden until you put one in), the shape of the game's own: a box of golden
-# wood with a dark frame round every edge, the lid a third of it, a silver latch on the front (toward the wheel)
-# that lifts with the lid, hinged along the back
-CH_X, CH_Y0, CH_Y1, CH_Z0, CH_Z1 = 7, 3, 13, 8, 22
-cube('chest', (-CH_X, CH_Y0, CH_Z0), (2 * CH_X, CH_Y1 - CH_Y0, CH_Z1 - CH_Z0), 'chestbox')
-cube('chestLid', (-CH_X, CH_Y1, CH_Z0), (2 * CH_X, 5, CH_Z1 - CH_Z0), 'chestbox')
-cube('chestLid', (-1, CH_Y1 - 2, CH_Z0 - 1), (2, 4, 1), 'latch')
+# yours: a chest in place of the bench (hidden until you put one in): the game's own chest, a full block of it, the
+# lid its top seven rows (the seam and the whole latch drawn on its front lift with it), hinged along the back. Its faces
+# sit at fixed places on the sheet (CHEST_UV) laid out like any box: MobRendererBlimp paints the game's own chest
+# textures (block/chest/planks: top, side, front) over them at run time, so it's the chest you have, texture
+# pack and all; what's drawn here is only a stand-in, in our own pixels, if those can't be read.
+CH_X, CH_Y0, CH_Y1, CH_Y2, CH_Z0, CH_Z1 = 8, 3, 12, 19, 8, 24
+CHEST_UV = {'body': (0, 512), 'lid': (0, 544)}
+cube('chest', (-CH_X, CH_Y0, CH_Z0), (2 * CH_X, CH_Y1 - CH_Y0, CH_Z1 - CH_Z0), 'chestuv', uv=CHEST_UV['body'])
+cube('chestLid', (-CH_X, CH_Y1, CH_Z0), (2 * CH_X, CH_Y2 - CH_Y1, CH_Z1 - CH_Z0), 'chestuv', uv=CHEST_UV['lid'])
 cube('helm', (-5, 22.4, -22.4), (10, 1.2, 1.2), 'plank'); cube('helm', (-5, 12.4, -22.4), (10, 1.2, 1.2), 'plank')   # the wheel's rim...
 cube('helm', (-5.6, 12.4, -22.4), (1.2, 11.2, 1.2), 'plank'); cube('helm', (4.4, 12.4, -22.4), (1.2, 11.2, 1.2), 'plank')
 cube('helm', (-5, 17.4, -22.2), (10, 1.2, 0.8), 'hull'); cube('helm', (-0.6, 12.4, -22.2), (1.2, 11, 0.8), 'hull')   # ...its spokes
@@ -255,11 +257,27 @@ LENS = proc([(96, 150, 140), (86, 138, 130), (110, 164, 152)], 46)
 SACKT = proc([(150, 122, 84), (138, 110, 74), (160, 132, 92)], 47, lambda x, y, c: (118, 94, 62) if x % 3 == 0 or y % 3 == 0 else None)
 CHESTWOOD = proc([(176, 128, 56), (166, 120, 50), (186, 138, 64), (158, 112, 46)], 48, lambda x, y, c: (136, 94, 38) if (y + (x // 7) * 2) % 6 == 5 else None)
 CH_EDGE = (46, 32, 18)
-LATCH = np.zeros((8, 8, 4), np.uint8); LATCH[...] = (206, 208, 212, 255); LATCH[2:6, 2:6, :3] = (172, 174, 180)
-def boxfaces(u, v, w, h, d):
-    """a cube's six faces on the sheet (box UV): top, bottom, then round the sides"""
-    return [(u + d, v, w, d), (u + d + w, v, w, d), (u, v + d, d, h), (u + d, v + d, w, h), (u + d + w, v + d, d, h), (u + 2 * d + w, v + d, w, h)]
-PAINT = {'chestbox': CHESTWOOD, 'latch': LATCH, 'sack': SACKT, 'leather': LEATHER, 'fleece': FLEECE, 'redband': REDBAND, 'strap': STRAP, 'brass': BRASS, 'lens': LENS, 'sail': SAIL, 'trap': TRAP, 'hide': HIDE, 'cloth': CLOTH, 'rope': ROPE, 'hull': HULL, 'plank': PLANK, 'iron': IRON, 'glow': GLOW}
+def chest_faces():
+    """the stand-in chest, our own pixels: golden boards in a dark frame; the sides with the lid's seam six rows
+    down, the front with a latch across it, the inside dark"""
+    def face():
+        f = CHESTWOOD[:16, :16].copy(); f[[0, -1], :, :3] = CH_EDGE; f[:, [0, -1], :3] = CH_EDGE; return f
+    top, side = face(), face(); side[5, :, :3] = CH_EDGE
+    front = side.copy(); front[2:6, 7:9, :3] = (206, 208, 212); front[2, 7:9, :3] = (70, 72, 78); front[5, 7:9, :3] = (150, 152, 158)
+    inside = face(); inside[1:15, 1:15, :3] = (22, 15, 9)
+    return {'top': top, 'side': side, 'front': front, 'inside': inside}
+
+def paint_chest(sheet, F):
+    """the chest's faces onto its places on the sheet, as box UV lays them out: the body (16 x 9 x 16) the inside on
+    top and the sides' lower nine rows; the lid (16 x 7 x 16) the top and the sides' upper seven. The same layout the
+    renderer paints the game's textures into."""
+    for part, (u, v) in CHEST_UV.items():
+        h = 9 if part == 'body' else 7; rows = slice(7, 16) if part == 'body' else slice(0, 7)
+        sheet[v:v + 16, u + 16:u + 32] = F['inside'] if part == 'body' else F['top']        # top
+        sheet[v:v + 16, u + 32:u + 48] = F['top']                                          # bottom
+        for k, name in enumerate(('side', 'front', 'side', 'side')):                       # east, north (the front: -z), west, south
+            sheet[v + 16:v + 16 + h, u + 16 * k:u + 16 * k + 16] = F[name][rows]
+PAINT = {'sack': SACKT, 'leather': LEATHER, 'fleece': FLEECE, 'redband': REDBAND, 'strap': STRAP, 'brass': BRASS, 'lens': LENS, 'sail': SAIL, 'trap': TRAP, 'hide': HIDE, 'cloth': CLOTH, 'rope': ROPE, 'hull': HULL, 'plank': PLANK, 'iron': IRON, 'glow': GLOW}
 x = y = row = 0
 order = sorted(range(len(CUBES)), key=lambda i: -(math.ceil(CUBES[i][2][2]) + math.ceil(CUBES[i][2][1])))   # tallest first: shelves pack tight
 for i in order:
@@ -271,11 +289,6 @@ for i in order:
     u, v = x, y
     if paint in PAINT:
         sheet[v:v + rh, u:u + rw] = tiled(PAINT[paint], rw, rh)
-        if paint in ('chestbox', 'latch'):                                 # a dark frame round every face
-            for (fu, fv, fw, fh) in boxfaces(u, v, w, h, d):
-                if fw <= 0 or fh <= 0: continue
-                f = sheet[fv:fv + fh, fu:fu + fw]
-                f[[0, -1], :, :3] = CH_EDGE if paint == 'chestbox' else (70, 72, 78); f[:, [0, -1], :3] = CH_EDGE if paint == 'chestbox' else (70, 72, 78)
         if paint == 'glow':                                                # an iron frame round the light
             sheet[v + d:v + d + h, u:u + rw][[0, -1], :, :3] = (60, 62, 70)
             for k in range(0, rw, d or 1): sheet[v + d:v + d + h, u + k, :3] = (60, 62, 70)
@@ -288,6 +301,8 @@ for i in order:
     CUBES[i][5] = (u, v)
     x += rw; row = max(row, rh)
 assert y + row <= V, 'blimp parts run into the pilot skin area (%d)' % (y + row)
+assert y + row <= CHEST_UV['body'][1], 'blimp parts run into the chest (%d)' % (y + row)
+paint_chest(sheet, chest_faces())
 sheet[V:V + 64, 0:64] = sn.skin64()                                          # the jumper, in the snatcher's burlap
 sheet[V:V + 64, PU:PU + 64] = PILOT
 for bn in BONES:

@@ -120,7 +120,7 @@ public class MobBlimp extends MobFlying implements Enemy {
 	/** Client side: how far up its lid is. */
 	public float lid, lidO;
 	/** Where it is, around the blimp's middle (blocks): behind it, either side, and up from its keel. */
-	private static final double CHEST_BACK0 = 0.4, CHEST_BACK1 = 1.5, CHEST_SIDE = 0.55, CHEST_Y0 = 0.2, CHEST_Y1 = 1.3;
+	private static final double CHEST_BACK0 = 0.45, CHEST_BACK1 = 1.55, CHEST_SIDE = 0.6, CHEST_Y0 = 0.2, CHEST_Y1 = 1.45;
 
 	public boolean hasChest() { return this.entityData.getByte(DATA_CHEST) != 0; }
 	public boolean chestOpen() { return this.entityData.getByte(DATA_CHEST) == 2; }

@@ -5,7 +5,15 @@ import net.fabricmc.api.Environment;
 import net.minecraft.client.render.entity.MobRenderer;
 import net.minecraft.client.render.renderer.GLRenderer;
 import net.minecraft.core.util.helper.MathHelper;
+import net.minecraft.client.render.TextureManager;
+import net.minecraft.client.render.texture.Texture;
+import net.minecraft.client.render.texture.TextureBuffered;
 import org.joml.primitives.AABBd;
+
+import java.awt.AlphaComposite;
+import java.awt.Graphics2D;
+import java.awt.RenderingHints;
+import java.awt.image.BufferedImage;
 import org.joml.primitives.AABBdc;
 import org.useless.dragonfly.models.entity.BoneTransform;
 import org.useless.dragonfly.models.entity.StaticEntityModel;
@@ -38,7 +46,77 @@ public class MobRendererBlimp extends MobRenderer<MobBlimp> {
 
 	@Override
 	public void loadEntityTexture(MobBlimp mob) {
+		if (mob.owned()) {
+			Texture t = woolWithChest();
+			if (t != null && t.bind()) return;
+		}
 		this.renderDispatcher.textureManager.loadTexture(mob.owned() ? "/assets/btavillagers/textures/entity/blimp_wool.png" : "/assets/btavillagers/textures/entity/blimp.png").bind();
+	}
+
+	// ---------------------------------------------------------------- the chest, in the game's own chest textures
+	private static final String CHEST_DIR = "/assets/minecraft/textures/block/chest/planks/";
+	/** Where its faces go on the sheet (tools/blimp_art.py CHEST_UV): the body's box, then the lid's. */
+	private static final int BODY_U = 0, BODY_V = 512, LID_U = 0, LID_V = 544;
+	private static TextureBuffered woolChest;
+	private static boolean woolChestTried;
+
+	/**
+	 * Your blimp's sheet with the chest at the back painted in the game's own chest textures (its top, side and
+	 * front, read through the texture packs, so it's the chest you see everywhere else), made once. The game's
+	 * pixels never leave the game: they're read from it here, at run time. If they can't be had, the sheet's own
+	 * stand-in chest is drawn instead.
+	 */
+	private Texture woolWithChest() {
+		if (woolChestTried) return woolChest;
+		woolChestTried = true;
+		try {
+			TextureManager tm = this.renderDispatcher.textureManager;
+			BufferedImage out = withChest(tm::getImage);
+			if (out == null) return null;
+			TextureBuffered t = tm.loadBufferedTexture(out);
+			t.init();
+			woolChest = t;
+		} catch (Throwable e) {
+			woolChest = null;
+		}
+		return woolChest;
+	}
+
+	/** The wool sheet with the chest's faces painted in from the game's chest textures, or null if any can't be read. */
+	static BufferedImage withChest(java.util.function.Function<String, BufferedImage> get) {
+		BufferedImage base = get.apply("/assets/btavillagers/textures/entity/blimp_wool.png");
+		BufferedImage top = face(get.apply(CHEST_DIR + "top.png")), side = face(get.apply(CHEST_DIR + "side.png")),
+			front = face(get.apply(CHEST_DIR + "front.png"));
+		if (base == null || top == null || side == null || front == null) return null;
+		BufferedImage inside = new BufferedImage(16, 16, BufferedImage.TYPE_INT_ARGB);   // looking in: its rim, dark within
+		Graphics2D gi = inside.createGraphics(); gi.drawImage(top, 0, 0, null); gi.dispose();
+		for (int y = 1; y < 15; y++) for (int x = 1; x < 15; x++) inside.setRGB(x, y, 0xFF16100A);
+		BufferedImage out = new BufferedImage(base.getWidth(), base.getHeight(), BufferedImage.TYPE_INT_ARGB);
+		Graphics2D g = out.createGraphics();
+		g.drawImage(base, 0, 0, null);
+		box(g, BODY_U, BODY_V, 9, 7, inside, top, side, front);          // the body: the lower nine rows of the sides
+		box(g, LID_U, LID_V, 7, 0, top, top, side, front);                // the lid: the top seven (the seam, and the latch whole)
+		g.dispose();
+		return out;
+	}
+
+	/** A face at 16 x 16 (a texture pack's may be finer). */
+	private static BufferedImage face(BufferedImage im) {
+		if (im == null) return null;
+		BufferedImage f = new BufferedImage(16, 16, BufferedImage.TYPE_INT_ARGB);
+		Graphics2D g = f.createGraphics();
+		g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_NEAREST_NEIGHBOR);
+		g.drawImage(im, 0, 0, 16, 16, null); g.dispose();
+		return f;
+	}
+
+	/** One 16-wide box's faces, as box UV lays them out: top and bottom, then east, north (its front), west, south. */
+	private static void box(Graphics2D g, int u, int v, int h, int row0, BufferedImage up, BufferedImage down, BufferedImage side, BufferedImage front) {
+		g.setComposite(AlphaComposite.Src);
+		g.drawImage(up, u + 16, v, null);
+		g.drawImage(down, u + 32, v, null);
+		BufferedImage[] round = {side, front, side, side};
+		for (int k = 0; k < 4; k++) g.drawImage(round[k].getSubimage(0, row0, 16, h), u + 16 * k, v + 16, null);
 	}
 
 	@Override
