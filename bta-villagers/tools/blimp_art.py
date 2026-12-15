@@ -276,7 +276,7 @@ geo = {'format_version': '1.10.0', 'geometry.btavillagers.blimp': {'texturewidth
 
 def wool_sheet():
     """the same blimp, yours: its balloon knitted from wool in long gores (cream, a darker seam between each), its fins
-    in plain canvas, for the one you hatch and fly yourself (blimp_wool.png; the cult's crew and banner aren't drawn)"""
+    in plain canvas, no banner, for the one you hatch and fly yourself (blimp_wool.png; the cult's crew and banner aren't drawn)"""
     rng = np.random.default_rng(71); n = 64
     W = np.zeros((n, n, 4), np.uint8); W[..., 3] = 255
     base = np.array((232, 226, 212)) + rng.integers(-6, 7, (n, n, 1))
@@ -291,6 +291,7 @@ def wool_sheet():
         if paint not in ('hide', 'sail', 'banner'): continue
         w, h, d = (int(math.ceil(v)) for v in sz); u, v = uv; rw, rh = 2 * (w + d), d + h
         out[v:v + rh, u:u + rw] = tiled(W if paint == 'hide' else C, rw, rh)
+        if paint == 'banner': out[v:v + rh, u:u + rw, 3] = 0              # no banner on yours (it'd hang through the ground)
     return out
 
 def bungee_tex():

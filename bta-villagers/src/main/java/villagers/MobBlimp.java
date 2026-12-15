@@ -89,12 +89,18 @@ public class MobBlimp extends MobFlying implements Enemy {
 	/** Synced: a blimp of your own (wool balloon, no crew, no cult): it hunts nothing and goes where you steer it. */
 	private static final int DATA_OWNED = 19;
 	/** Where you sit (the pilot's seat): blocks forward of its middle, and the seat's height for a rider's feet. */
-	private static final double SEAT_FWD = 0.65, SEAT_Y = 0.3125;     // a little nearer the wheel than his seat, to reach it
+	private static final double SEAT_FWD = 0.65, SEAT_Y = 0.4375;     // (yours is drawn 2 pixels up, its keel on the ground)     // a little nearer the wheel than his seat, to reach it
 	/** Its top speed under you (blocks a tick), and how fast it climbs and comes down. */
 	private static final double OWN_V = 0.3, OWN_CLIMB = 0.12;
 	private int inFwd; private boolean inUp; private float riderYaw, riderPitch;
 
 	public boolean owned() { return this.entityData.getByte(DATA_OWNED) != 0; }
+
+	/** How far its engine is running (1) or wound down (0): yours stops it on the ground. */
+	public float engine = 1.0F;
+
+	/** Yours, down on the ground and nobody climbing: parked - it doesn't turn or drive, it sits. */
+	public boolean parked() { return this.onGround && !(inUp && this.passenger instanceof Player); }
 
 	public void setOwned() {
 		this.entityData.set(DATA_OWNED, (byte) 1);
@@ -152,9 +158,16 @@ public class MobBlimp extends MobFlying implements Enemy {
 	/**
 	 * Flying it: it swings round to where you look; forward to drive it on (it speeds up and slows like a ship, with
 	 * the same momentum), back to brake and creep astern; jump to climb; and going forward, look down to bring it down
-	 * and up to climb. Nobody aboard, it slows and holds its height.
+	 * and up to climb; standing still, look straight down to come straight down. Nobody aboard, it slows and holds its
+	 * height. Down on the ground it's parked (see parked()): jump to take off.
 	 */
 	private void pilotBy() {
+		this.yBodyRot = this.yRot;
+		if (parked()) {                                                   // sat on its keel: it stays put, and stays down
+			this.xd *= 0.3; this.zd *= 0.3;
+			this.yd = -0.04;                                              // (pressed to the ground, so it knows it's on it)
+			return;
+		}
 		double yaw = Math.toRadians(this.yRot), fx = -Math.sin(yaw), fz = Math.cos(yaw);
 		double fwd = this.xd * fx + this.zd * fz, side = this.xd * fz - this.zd * fx;
 		double wantV = 0, wantY = 0;
@@ -166,6 +179,7 @@ public class MobBlimp extends MobFlying implements Enemy {
 			}
 			wantV = inFwd > 0 ? OWN_V * Math.max(0.25, Math.cos(Math.toRadians(diff))) : inFwd < 0 ? -0.06 : 0.0;
 			if (inUp) wantY = OWN_CLIMB;
+			else if (inFwd == 0 && riderPitch > 50.0F) wantY = -OWN_CLIMB * 0.7;    // looking straight down, not going anywhere: down it comes
 			else if (inFwd > 0 && Math.abs(riderPitch) > 12.0F) wantY = Math.max(-OWN_CLIMB, Math.min(OWN_CLIMB, -(riderPitch - Math.signum(riderPitch) * 12.0F) / 40.0F * OWN_CLIMB));
 		}
 		this.yBodyRot = this.yRot;
@@ -332,7 +346,12 @@ public class MobBlimp extends MobFlying implements Enemy {
 		bankO = bank; bank += (Math.max(-0.32F, Math.min(0.32F, turnRate * 0.1F)) - bank) * 0.12F;
 		swingO = swing; swing += (Math.max(-0.28F, Math.min(0.28F, accel * 22.0F)) - swing) * 0.1F;
 		climbO = climb; climb += (Math.max(-0.4F, Math.min(0.4F, (float) (this.y - this.yo) * 8.0F)) - climb) * 0.1F;
-		propO = prop; prop += (accel < -0.004F ? -1.0F : 1.0F) * (0.22F + (float) Math.abs(fwd) * 3.0F) * (sinking() ? 0.4F : 1.0F);
+		// yours, sat on the ground: the engine winds down and the propeller stops, its blades level (off the ground);
+		// jump and it starts up again
+		engine += ((owned() && parked() ? 0.0F : 1.0F) - engine) * 0.06F;
+		propO = prop;
+		if (engine > 0.08F) prop += (accel < -0.004F ? -1.0F : 1.0F) * (0.22F + (float) Math.abs(fwd) * 3.0F) * (sinking() ? 0.4F : 1.0F) * engine;
+		else prop += ((float) (Math.floor(prop / Math.PI) * Math.PI + Math.PI / 2.0) - prop) * 0.15F;
 		crashO = crash; crash = crashing() ? Math.min(1.0F, crash + 0.04F) : 0.0F;
 		if (this.world.isClientSide) return;
 		if (crashing()) { fall(); return; }
@@ -506,6 +525,7 @@ public class MobBlimp extends MobFlying implements Enemy {
 	 * runs out (kept to the fraction of a tick, so it doesn't drift), so the beat neither doubles nor dips.
 	 */
 	private void sounds() {
+		if (owned() && engine < 0.3F) { propLeft = 0; return; }           // engine off
 		float speed = (float) Math.abs(lastFwd);
 		float want = (sinking() ? 0.6F : 0.78F) + Math.min(speed, 0.3F) * 2.0F;
 		propPitch = propPitch == 0 ? want : propPitch + (want - propPitch) * 0.05F;  // eases, so the beat speeds up and slows down

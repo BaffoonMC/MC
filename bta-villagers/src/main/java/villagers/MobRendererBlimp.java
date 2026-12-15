@@ -108,6 +108,8 @@ public class MobRendererBlimp extends MobRenderer<MobBlimp> {
 		}
 		if (helm != null) helm.rotZ = MathHelper.sin(t * 0.021F) * 0.5F;                         // a hand on the wheel, steering
 		if (mob.owned()) {                                                                        // yours: you're at the wheel
+			BoneTransform root = model.getTransform("root");
+			if (root != null) root.posY = 2.0;                                                    // its keel on the ground, not in it
 			for (String n : PILOT) { BoneTransform b = model.getTransform(n); if (b != null) b.visible = false; }
 			if (helm != null) helm.rotZ = -bank * 3.0F;                                          // turned the way you steer
 			// and the gondola held level under the balloon (they hang from the same point: undo the balloon's lean on
