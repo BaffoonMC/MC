@@ -201,7 +201,10 @@ public class MobBungee extends MobCultist {
 	}
 
 	/** The rope's gone: it drops whoever it holds and falls, and fights on as an acolyte. */
-	public void cut() {
+	public void cut() { cut(false); }
+
+	/** ... or, if the blimp is going down with him on it (dead), falls dead. */
+	public void cut(boolean dead) {
 		if (this.passenger != null) this.ejectRider();
 		if (blimp != null) blimp.bungeeDone(this, MobBlimp.LOST);
 		blimp = null;
@@ -213,6 +216,7 @@ public class MobBungee extends MobCultist {
 		c.setHealthRaw(Math.max(1, this.getHealth()));
 		this.world.entityJoinedWorld(c);
 		this.remove();
+		if (dead) c.hurt(null, 1000, net.minecraft.core.util.helper.DamageType.FALL);
 	}
 
 	@Override

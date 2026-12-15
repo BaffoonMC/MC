@@ -29,7 +29,7 @@ import org.joml.primitives.AABBd;
  * away and is gone.
  *
  * Shoot it down: hurt badly it starts to sink, smoking, and when it dies the balloon bursts and the gondola comes down,
- * the pilot tumbling out. Fire does it double harm.
+ * the crew thrown out dead. Fire does it double harm.
  */
 public class MobBlimp extends MobFlying implements Enemy {
 	private static final double CRUISE = 24.0;                     // above its flight level (see updateLevel)
@@ -119,7 +119,7 @@ public class MobBlimp extends MobFlying implements Enemy {
 	private void startCrash() {
 		if (crashing()) return;
 		this.entityData.set(DATA_CRASH, (byte) 1);
-		if (bungee != null) { bungee.cut(); bungee = null; }
+		if (bungee != null) { bungee.cut(true); bungee = null; }        // the jumper goes down with it
 		crashT = 0; spin = (this.random.nextBoolean() ? 1.0F : -1.0F) * (2.5F + this.random.nextFloat() * 2.0F);
 		this.world.playSoundAtEntity(null, this, "btavillagers:body_thud", 3.0F, 0.45F);
 		this.world.playSoundAtEntity(null, this, "random.fizz", 3.0F, 0.5F);           // the air going out of it
@@ -196,6 +196,7 @@ public class MobBlimp extends MobFlying implements Enemy {
 	}
 
 	/** The pilot, and the jumper if he's still aboard, climb out of the wreck - hurt, unless it came down in water. */
+	/** The crew: thrown out with the wreck, and dead where they land - the pilot, and the jumper if he was aboard. */
 	private void crew(boolean water) {
 		int n = hasJumper && bungee == null ? 2 : 1;
 		for (int i = 0; i < n; i++) {
@@ -203,10 +204,15 @@ public class MobBlimp extends MobFlying implements Enemy {
 			c.setRank(MobCultist.ACOLYTE);
 			double a = this.random.nextDouble() * Math.PI * 2.0;
 			double cx = this.x + Math.cos(a) * 2.0, cz = this.z + Math.sin(a) * 2.0;
-			c.setPos(cx, water ? this.y : this.world.getHeightValue(MathHelper.floor(cx), MathHelper.floor(cz)) + 0.5, cz);
-			if (!water) c.setHealthRaw(Math.max(4, c.getMaxHealth() / 2));
-			if (persistentSpawn) c.setPersistent();
+			int gx = MathHelper.floor(cx), gz = MathHelper.floor(cz), gy = this.world.getHeightValue(gx, gz);
+			c.setPos(cx, water ? this.y : gy + 0.5, cz);
 			this.world.entityJoinedWorld(c);
+			c.hurt(null, 1000, DamageType.FALL);                                   // nobody walks away from it
+			try {                                                                  // and a stain where he hit (never worth losing the rest over)
+				if (!water && Flaying.bloodSplat != null && this.world.isAirBlock(gx, gy, gz)
+					&& this.world.isBlockNormalCube(new net.minecraft.core.world.pos.TilePos(gx, gy - 1, gz)))
+					this.world.setBlockWithNotify(gx, gy, gz, Flaying.bloodSplat.id());
+			} catch (RuntimeException ignored) {}
 		}
 	}
 
@@ -237,7 +243,7 @@ public class MobBlimp extends MobFlying implements Enemy {
 		if (this.world.isClientSide) return;
 		if (crashing()) { fall(); return; }
 		if (sinking() && !fled) {                                          // holed: it turns for home, limping
-			fled = true; if (bungee != null) bungee.cut();
+			fled = true; if (bungee != null) bungee.cut(true);                 // the rope goes, and him with it
 			startRetreat(); returning = false;
 		}
 		int want = !hasJumper ? GONE : bungee == null ? SEATED
@@ -505,8 +511,8 @@ public class MobBlimp extends MobFlying implements Enemy {
 	@Override
 	public void onDeath(Entity attacker) {
 		if (!this.world.isClientSide) {
-			if (bungee != null) bungee.cut();
-			// the balloon bursts; the pilot tumbles out of the gondola
+			if (bungee != null) bungee.cut(true);
+			// the balloon bursts; the pilot tumbles out of the gondola, dead
 			this.world.playSoundAtEntity(null, this, "btavillagers:body_thud", 2.5F, 0.5F);
 			for (int i = 0; i < 24; i++)
 				this.world.spawnParticle(i % 3 == 0 ? "explode" : "largesmoke", this.x + (this.random.nextDouble() - 0.5) * 4.0, this.y + 2.5 + this.random.nextDouble() * 3.0,
@@ -515,8 +521,8 @@ public class MobBlimp extends MobFlying implements Enemy {
 			pilot.setRank(MobCultist.ACOLYTE);
 			pilot.setPos(this.x, this.y + 0.5, this.z);
 			pilot.xd = (this.random.nextDouble() - 0.5) * 0.4; pilot.zd = (this.random.nextDouble() - 0.5) * 0.4;
-			if (persistentSpawn) pilot.setPersistent();
 			this.world.entityJoinedWorld(pilot);
+			pilot.hurt(null, 1000, DamageType.FALL);
 		}
 		super.onDeath(attacker);
 	}
