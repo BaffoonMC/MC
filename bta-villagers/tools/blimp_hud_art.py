@@ -1,5 +1,5 @@
-"""The blimp's health, shown as little blimps instead of hearts while you fly one (the game's vehicle health bar):
-a wool balloon over a brown gondola, every state the bar asks for, at the hearts' own 9x9.
+"""The blimp's health, shown as little wooden boards instead of hearts while you fly one (the game's vehicle health
+bar): two nailed planks of the gondola's wood, every state the bar asks for, at the hearts' own 9x9.
 
     python3 tools/blimp_hud_art.py -> textures/gui/sprites/hud/heart/vehicle/blimp/*.png
 """
@@ -8,29 +8,30 @@ import numpy as np
 from PIL import Image
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(HERE, '..', 'src/main/resources/assets/btavillagers/textures/gui/sprites/hud/heart/vehicle/blimp')
-O, D = (44, 30, 24, 255), (58, 46, 44, 200)                          # outline, the empty's dark inside
-W, S, H = (234, 228, 214, 255), (182, 166, 142, 255), (250, 248, 240, 255)   # wool, its seams, a highlight
-R, G, GD = (150, 118, 76, 255), (112, 74, 44, 255), (84, 54, 30, 255)          # rope, gondola, its shadow
-# the empty one: the whole silhouette, outlined, dark inside (the full sits in its middle 7x7)
-EMPTY = ["..#####..",
-         ".#ddddd#.",
+O, D = (40, 26, 16, 255), (52, 40, 34, 210)                          # outline, the empty's dark inside
+W, G, H = (164, 120, 72, 255), (132, 94, 54, 255), (196, 152, 98, 255)   # plank, its grain, the lit top edge
+S, B, N = (86, 56, 32, 255), (118, 82, 46, 255), (170, 172, 180, 255)    # the gap between the planks, the shadowed edge, nails
+# the empty one: a board's outline, dark inside (the full sits in its middle 7x7)
+EMPTY = [".#######.",
          "#ddddddd#",
          "#ddddddd#",
-         ".#ddddd#.",
-         "..#ddd#..",
-         "..#d.d#..",
-         ".#ddddd#.",
-         "..#####.."]
+         "#ddddddd#",
+         "#ddddddd#",
+         "#ddddddd#",
+         "#ddddddd#",
+         "#ddddddd#",
+         ".#######."]
+# two planks of the gondola's wood, grained, nailed at the ends
 FULL = [".........",
-        "..hwwww..",
-        ".wwswwsw.",
-        ".wwswwsw.",
-        "..wwwww..",
-        "...sss...",
-        "...r.r...",
-        "..ggggg..",
+        ".hhhhhhh.",
+        ".nwgwwnw.",
+        ".wwwwgww.",
+        ".sssssss.",
+        ".wgwwwww.",
+        ".nwwgwnw.",
+        ".bbbbbbb.",
         "........."]
-PAL = {'#': O, 'd': D, 'w': W, 's': S, 'h': H, 'r': R, 'g': G, '.': (0, 0, 0, 0)}
+PAL = {'#': O, 'd': D, 'w': W, 'g': G, 'h': H, 's': S, 'b': B, 'n': N, '.': (0, 0, 0, 0)}
 def img(rows): return np.array([[PAL[c] for c in r] for r in rows], np.uint8)
 def blink(a, k=0.55):
     b = a.copy(); m = b[..., 3] > 0; b[m, :3] = (b[m, :3] * (1 - k) + 255 * k).astype(np.uint8); return b
@@ -51,6 +52,6 @@ def main():
     for i, (n, a) in enumerate(out.items()):
         sheet.alpha_composite(Image.fromarray(empty).resize((36, 36), Image.NEAREST), (i * 40 + 2, 2))
         sheet.alpha_composite(Image.fromarray(a).resize((36, 36), Image.NEAREST), (i * 40 + 2, 2))
-    sheet.save('/tmp/death/blimp_hud_icons.png'); print('%d blimp health icons written' % len(out))
+    sheet.save('/tmp/death/blimp_hud_icons.png'); print('%d blimp health boards written' % len(out))
 if __name__ == '__main__':
     main()
