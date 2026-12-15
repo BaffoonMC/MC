@@ -111,14 +111,12 @@ public class MobBlimp extends MobFlying implements Enemy {
 	}
 
 	// ------------------------------------------------------------------ the chest at the back, where the jumper's bench was
-	/** Synced: no chest (0), a chest (1), or a chest with someone looking into it, its lid up (2). */
+	/** Synced: no chest (0), a chest (1), or a chest with someone looking into it (2). */
 	private static final int DATA_CHEST = 20;
 	/** What's in it (server side). */
 	public final BlimpChest chest = new BlimpChest(this);
 	/** The chest that was put in it, given back when the blimp's lost. */
 	private ItemStack chestItem;
-	/** Client side: how far up its lid is. */
-	public float lid, lidO;
 	/** Where it is, around the blimp's middle (blocks): behind it, either side, and up from its keel. */
 	private static final double CHEST_BACK0 = 0.45, CHEST_BACK1 = 1.55, CHEST_SIDE = 0.6, CHEST_Y0 = 0.2, CHEST_Y1 = 1.45;
 
@@ -428,8 +426,7 @@ public class MobBlimp extends MobFlying implements Enemy {
 		if (engine > 0.08F) prop += (accel < -0.004F ? -1.0F : 1.0F) * (0.22F + (float) Math.abs(fwd) * 3.0F) * (sinking() ? 0.4F : 1.0F) * engine;
 		else prop += ((float) (Math.floor(prop / Math.PI) * Math.PI + Math.PI / 2.0) - prop) * 0.15F;
 		crashO = crash; crash = crashing() ? Math.min(1.0F, crash + 0.04F) : 0.0F;
-		lidO = lid; lid = chestOpen() ? Math.min(1.0F, lid + 0.12F) : Math.max(0.0F, lid - 0.12F);
-		if (!this.world.isClientSide && hasChest()) {                      // the lid up while someone's looking in
+		if (!this.world.isClientSide && hasChest()) {                      // a creak as someone opens it, and as they shut it
 			boolean open = this.tickCount - chest.lastLooked < 3;
 			if (open != chestOpen()) {
 				this.entityData.set(DATA_CHEST, (byte) (open ? 2 : 1));

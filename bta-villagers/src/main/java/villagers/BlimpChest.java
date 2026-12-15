@@ -11,7 +11,7 @@ import net.minecraft.core.player.inventory.container.Container;
 /**
  * The chest at the back of your blimp, where the jumper's bench was: a chest's worth (27 slots), opened with the
  * game's own chest screen. It keeps a note of when it was last looked into (the open screen asks every tick whether
- * it's still good), so the blimp can show its lid up while it's open.
+ * it's still good), so the blimp knows when it's opened and shut.
  */
 public class BlimpChest implements Container {
 	public static final int SIZE = 27;
