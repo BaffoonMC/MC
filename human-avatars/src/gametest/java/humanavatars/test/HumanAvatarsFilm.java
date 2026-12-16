@@ -30,6 +30,8 @@ public class HumanAvatarsFilm implements FabricClientGameTest {
 			try (InputStream in = c.getResourceManager().open(TestSkins.SKIN)) {
 				NativeImage img = NativeImage.read(in);
 				c.getTextureManager().register(TestSkins.SKIN_IN_MEMORY, new DynamicTexture(() -> "humanavatars test skin", img));
+			} catch (java.io.IOException e) {
+				System.out.println("[humanavatars-film] could not load the test skin: " + e);
 			}
 			TestSkins.active = true;
 		});
