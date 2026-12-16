@@ -28,6 +28,9 @@ public abstract class EquipmentLayerRendererMixin {
 				HumanAvatars.armor = false;
 			}
 		}
+		// elytra (and anything else not shaped here) still moves with the body's dip, lean and turn
+		boolean pushed = model instanceof net.minecraft.client.model.object.equipment.ElytraModel && HumanRender.followBody(state, poseStack);
 		original.call(collector, model, state, poseStack, renderType, light, overlay, tint, uv, outline);
+		if (pushed) poseStack.popPose();
 	}
 }

@@ -44,19 +44,61 @@ public final class Parts {
 	/** Bones a mesh may blend towards (the neck leans on the body). */
 	public static final class Bones { public static final int HEAD = 0, BODY = 1; }
 
+	// ---------------------------------------------------------------- the shapes, shared by the body, its shells and its 3D pixels
+
+	static Shape headShape(Box geo, float s, float g) {
+		float r = 2.0f * s + g * 0.6f;
+		return new Shape.RoundBox(geo, r, r + 0.35f * s, 1.45f * s + g * 0.5f, r,
+			0.00f, 0.97f, 0.97f, 0.97f,
+			0.45f, 1.00f, 1.00f, 1.02f,
+			0.80f, 0.98f, 1.00f, 0.98f,
+			1.00f, 0.91f, 0.97f, 0.92f);
+	}
+
+	static Shape bodyShape(Box geo, float g) {
+		return new Shape.RoundBox(geo, 1.3f + g, 1.1f + g * 0.5f, 0.9f + g * 0.5f, 1.45f + g,
+			0.00f, 1.00f, 1.00f, 1.00f,
+			0.22f, 1.00f, 1.09f, 1.02f,
+			0.45f, 0.96f, 1.05f, 1.00f,
+			0.68f, 0.89f, 0.98f, 0.98f,
+			0.88f, 0.95f, 1.00f, 1.05f,
+			1.00f, 0.96f, 0.98f, 1.02f);
+	}
+
+	static Shape armShape(Box geo, float W, float D, float k, float g) {
+		return new Shape.RoundBox(geo, W / 2 * 0.84f + g, 1.9f * k + g * 0.5f, 0.9f * k, D / 2 * 0.84f + g,
+			0.00f, 0.98f, 0.98f, 0.98f,
+			0.14f, 0.99f, 1.00f, 1.00f,
+			0.36f, 0.88f, 0.95f, 0.90f,
+			0.56f, 0.76f, 0.80f, 0.80f,
+			0.70f, 0.82f, 0.86f, 0.85f,
+			1.00f, 0.66f, 0.72f, 0.72f);
+	}
+
+	static Shape palmShape(Box geo, float pt, float k, float g) {
+		return new Shape.RoundBox(geo, pt / 2 * 0.8f + g, 0.75f * k, 0.7f * k, 0.95f * k + g,
+			0.00f, 0.84f, 0.86f, 0.86f,
+			0.45f, 1.00f, 1.00f, 1.00f,
+			1.00f, 0.96f, 1.00f, 1.00f);
+	}
+
+	static Shape legShape(Box geo, float W, float D, float k, float g) {
+		return new Shape.RoundBox(geo, W / 2 * 0.88f + g, 1.6f * k + g * 0.5f, 0.7f * k, D / 2 * 0.88f + g,
+			0.00f, 1.00f, 1.00f, 1.00f,
+			0.20f, 1.01f, 1.02f, 1.02f,
+			0.46f, 0.90f, 0.95f, 0.90f,
+			0.57f, 0.86f, 0.96f, 0.84f,
+			0.72f, 0.88f, 0.90f, 1.00f,
+			1.00f, 0.70f, 0.76f, 0.74f);
+	}
+
 	// ---------------------------------------------------------------- head
 
 	private static void head(MeshBuilder mb, CubeData c, boolean neck) {
 		Box base = Box.of(c);
 		float g = c.grow, s = base.w() / 8f;
 		Box geo = base.grow(g);
-		float r = 2.0f * s + g * 0.6f;
-		Shape shape = new Shape.RoundBox(geo, r, r + 0.35f * s, 1.45f * s + g * 0.5f, r,
-			0.00f, 0.97f, 0.97f, 0.97f,
-			0.45f, 1.00f, 1.00f, 1.02f,
-			0.80f, 0.98f, 1.00f, 0.98f,
-			1.00f, 0.91f, 0.97f, 0.92f);
-		mb.box(geo, shape, c, MeshBuilder.texBox(geo, base), MeshBuilder.NONE, ALL, null, null, 0);
+		mb.box(geo, headShape(geo, s, g), c, MeshBuilder.texBox(geo, base), MeshBuilder.NONE, ALL, null, null, 0);
 		if (!neck || base.h() < 6) return;
 		float cx = base.cx(), cz = base.cz();
 		float nw = base.w() * 0.22f, nd = base.d() * 0.21f;
@@ -79,14 +121,7 @@ public final class Parts {
 		Box base = Box.of(c);
 		float g = c.grow;
 		Box geo = base.grow(g);
-		Shape shape = new Shape.RoundBox(geo, 1.3f + g, 1.1f + g * 0.5f, 0.9f + g * 0.5f, 1.45f + g,
-			0.00f, 1.00f, 1.00f, 1.00f,
-			0.22f, 1.00f, 1.09f, 1.02f,
-			0.45f, 0.96f, 1.05f, 1.00f,
-			0.68f, 0.89f, 0.98f, 0.98f,
-			0.88f, 0.95f, 1.00f, 1.05f,
-			1.00f, 0.96f, 0.98f, 1.02f);
-		mb.box(geo, shape, c, MeshBuilder.texBox(geo, base), MeshBuilder.NONE, ALL, null, null, 0);
+		mb.box(geo, bodyShape(geo, g), c, MeshBuilder.texBox(geo, base), MeshBuilder.NONE, ALL, null, null, 0);
 	}
 
 	// ---------------------------------------------------------------- arm and hand
@@ -102,13 +137,7 @@ public final class Parts {
 
 		float limbEnd = role == Role.ARM_ARMOR ? wristY + 0.25f * k : wristY + 0.1f * k;
 		Box limbGeo = base.y(top, limbEnd).grow(g);
-		Shape limb = new Shape.RoundBox(limbGeo, W / 2 * 0.84f + g, 1.9f * k + g * 0.5f, 0.9f * k, D / 2 * 0.84f + g,
-			0.00f, 0.98f, 0.98f, 0.98f,
-			0.14f, 0.99f, 1.00f, 1.00f,
-			0.36f, 0.88f, 0.95f, 0.90f,
-			0.56f, 0.76f, 0.80f, 0.80f,
-			0.70f, 0.82f, 0.86f, 0.85f,
-			1.00f, 0.66f, 0.72f, 0.72f);
+		Shape limb = armShape(limbGeo, W, D, k, g);
 		MeshBuilder.Weights elbow = (x, y, z, w) -> w.add(jE, smoothstep(elbowY - 1.3f * k, elbowY + 1.3f * k, y));
 		mb.box(limbGeo, limb, c, MeshBuilder.texBox(limbGeo, base.y(top, limbEnd)), elbow, ALL, null, null, 0);
 		if (role == Role.ARM_ARMOR) return;
@@ -117,10 +146,7 @@ public final class Parts {
 		float pt = W * 0.48f, pw = D * 0.72f;
 		float palmTop = top + 0.82f * L, palmBot = top + L - 0.05f * k;
 		Box palmGeo = new Box(cx - pt / 2, palmTop, cz - pw / 2, cx + pt / 2, palmBot, cz + pw / 2).grow(g);
-		Shape palm = new Shape.RoundBox(palmGeo, pt / 2 * 0.8f + g, 0.75f * k, 0.7f * k, 0.95f * k + g,
-			0.00f, 0.84f, 0.86f, 0.86f,
-			0.45f, 1.00f, 1.00f, 1.00f,
-			1.00f, 0.96f, 1.00f, 1.00f);
+		Shape palm = palmShape(palmGeo, pt, k, g);
 		mb.box(palmGeo, palm, c, MeshBuilder.texBox(palmGeo, base.y(wristY, base.y1)), forearm, ALL, null, null, 0);
 		if (role != Role.ARM || lod >= 2) return;
 
@@ -182,19 +208,18 @@ public final class Parts {
 
 		float limbEnd = role == Role.LEG_LEGGINGS ? top + 0.93f * L : ankleY + 0.15f * k;
 		Box limbGeo = base.y(top, limbEnd).grow(g);
-		Shape limb = new Shape.RoundBox(limbGeo, W / 2 * 0.88f + g, 1.6f * k + g * 0.5f, 0.7f * k, D / 2 * 0.88f + g,
-			0.00f, 1.00f, 1.00f, 1.00f,
-			0.20f, 1.01f, 1.02f, 1.02f,
-			0.46f, 0.90f, 0.95f, 0.90f,
-			0.57f, 0.86f, 0.96f, 0.84f,
-			0.72f, 0.88f, 0.90f, 1.00f,
-			1.00f, 0.70f, 0.76f, 0.74f);
+		Shape limb = legShape(limbGeo, W, D, k, g);
 		MeshBuilder.Weights legW = (x, y, z, w) -> w.add(jK, smoothstep(kneeY - 1.4f * k, kneeY + 1.4f * k, y))
 			.add(jA, smoothstep(ankleY - 0.5f * k, ankleY + 0.3f * k, y));
 		mb.box(limbGeo, limb, c, MeshBuilder.texBox(limbGeo, base.y(top, limbEnd)), legW, ALL, null, null, 0);
 		if (role == Role.LEG_LEGGINGS) return;
+		foot(mb, c, role == Role.LEG ? g : g * 0.6f, jK, jA, ankleY);
+	}
 
-		float fg = role == Role.LEG ? g : g * 0.6f;
+	private static void foot(MeshBuilder mb, CubeData c, float fg, int jK, int jA, float ankleY) {
+		Box base = Box.of(c);
+		float W = base.w(), D = base.d(), L = base.h(), top = base.y0, cx = base.cx(), cz = base.cz();
+		float k = L / 12f;
 		float fwid = W * 0.93f, zToe = cz - D / 2 - 2.4f * (D / 4), zHeel = cz + D / 2 - 0.1f * k;
 		float fTop = top + 0.83f * L, fBot = base.y1;
 		Box footGeo = new Box(cx - fwid / 2, fTop, zToe, cx + fwid / 2, fBot, zHeel).grow(fg);
@@ -215,6 +240,53 @@ public final class Parts {
 		};
 		MeshBuilder.Weights footW = (x, y, z, w) -> w.add(jK, 1).add(jA, 1);
 		mb.box(footGeo, foot, c, shoe, footW, ALL, null, null, 0);
+	}
+
+	// ---------------------------------------------------------------- the 3D overlay
+
+	/** How far the 3D pixels stand out: on the head (hair, hats), and elsewhere. */
+	public static final float LIFT_HEAD = 0.85f, LIFT_BODY = 0.5f, SINK = 0.12f;
+
+	/**
+	 * The skin's outer layer as small 3D blocks, one per solid pixel, standing on the smooth body and bending with
+	 * it. The feet keep a thin shell (their colours come from several faces at once). Only for the outer-layer roles.
+	 */
+	public static RestMesh buildVoxels(Role role, boolean right, CubeData c, Pixels px) {
+		if (c.empty()) return RestMesh.EMPTY;
+		MeshBuilder mb = new MeshBuilder(STEP[0]);
+		Box base = Box.of(c);
+		float W = base.w(), D = base.d(), L = base.h(), top = base.y0, cx = base.cx(), cz = base.cz();
+		float k = L / 12f;
+		switch (role) {
+			case HEAD_SHELL -> mb.voxels(base, headShape(base, base.w() / 8f, 0), c, base, MeshBuilder.NONE, ALL, px, LIFT_HEAD, SINK);
+			case BODY -> mb.voxels(base, bodyShape(base, 0), c, base, MeshBuilder.NONE, ALL, px, LIFT_BODY, SINK);
+			case ARM_SLEEVE -> {
+				float wristY = top + 0.85f * L, elbowY = top + 0.52f * L;
+				int jE = mb.joint(new Joint(cx, elbowY, cz, 1, 0, 0, right ? Angles.ELBOW_R : Angles.ELBOW_L, 1));
+				MeshBuilder.Weights elbow = (x, y, z, w) -> w.add(jE, smoothstep(elbowY - 1.3f * k, elbowY + 1.3f * k, y));
+				float limbEnd = wristY + 0.1f * k;
+				Box limbGeo = base.y(top, limbEnd);
+				mb.voxels(limbGeo, armShape(limbGeo, W, D, k, 0), c, base.y(top, limbEnd), elbow, ALL & ~bit(PY), px, LIFT_BODY, SINK);
+				float pt = W * 0.48f, pw = D * 0.72f;
+				float palmTop = top + 0.82f * L, palmBot = top + L - 0.05f * k;
+				Box palmGeo = new Box(cx - pt / 2, palmTop, cz - pw / 2, cx + pt / 2, palmBot, cz + pw / 2);
+				MeshBuilder.Weights forearm = (x, y, z, w) -> w.add(jE, 1);
+				mb.voxels(palmGeo, palmShape(palmGeo, pt, k, 0), c, base.y(wristY, base.y1), forearm, ALL & ~bit(NY), px, LIFT_BODY * 0.7f, SINK);
+			}
+			case LEG_SHELL -> {
+				float kneeY = top + 0.5f * L, ankleY = top + 0.87f * L;
+				int jK = mb.joint(new Joint(cx, kneeY, cz, 1, 0, 0, right ? Angles.KNEE_R : Angles.KNEE_L, 1));
+				int jA = mb.joint(new Joint(cx, ankleY, cz - 0.1f * k, 1, 0, 0, right ? Angles.ANKLE_R : Angles.ANKLE_L, 1));
+				MeshBuilder.Weights legW = (x, y, z, w) -> w.add(jK, smoothstep(kneeY - 1.4f * k, kneeY + 1.4f * k, y))
+					.add(jA, smoothstep(ankleY - 0.5f * k, ankleY + 0.3f * k, y));
+				float limbEnd = ankleY + 0.15f * k;
+				Box limbGeo = base.y(top, limbEnd);
+				mb.voxels(limbGeo, legShape(limbGeo, W, D, k, 0), c, base.y(top, limbEnd), legW, ALL & ~bit(PY), px, LIFT_BODY, SINK);
+				foot(mb, c, c.grow * 0.6f, jK, jA, ankleY);
+			}
+			default -> { return build(role, right, c, 0); }
+		}
+		return mb.build(-1);
 	}
 
 	// ---------------------------------------------------------------- small helpers

@@ -9,5 +9,8 @@
 			"humanavatars.test.HumanAvatarsGameTest",
 			"humanavatars.test.HumanAvatarsFilm"
 		]
-	}
+	},
+	"mixins": [
+		"humanavatars-test.mixins.json"
+	]
 }

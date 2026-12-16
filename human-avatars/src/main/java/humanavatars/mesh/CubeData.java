@@ -114,6 +114,18 @@ public final class CubeData {
 		uv[1] = Math.max(rect[r + 1], Math.min(rect[r + 3], v));
 	}
 
+	/** The texture coordinate of a point on a face, without keeping it inside the face (for finding pixel edges). */
+	public void uvRaw(int face, float x, float y, float z, float[] uv) {
+		float hx = (x1 - x0) / 2, hy = (y1 - y0) / 2, hz = (z1 - z0) / 2;
+		float mx = (x0 + x1) / 2, my = (y0 + y1) / 2, mz = (z0 + z1) / 2;
+		float px = hx > 0 ? mx + (x - mx) * (hx + gx) / hx : x;
+		float py = hy > 0 ? my + (y - my) * (hy + gy) / hy : y;
+		float pz = hz > 0 ? mz + (z - mz) * (hz + gz) / hz : z;
+		int o = face * 8;
+		uv[0] = map[o] + map[o + 1] * px + map[o + 2] * py + map[o + 3] * pz;
+		uv[1] = map[o + 4] + map[o + 5] * px + map[o + 6] * py + map[o + 7] * pz;
+	}
+
 	private int fallback(int face) {
 		int opposite = face ^ 1;
 		if (has[opposite]) return opposite;

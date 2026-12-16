@@ -81,6 +81,40 @@ public final class HumanRender {
 		return r;
 	}
 
+	/** The 3D outer layer for a box, per skin (dropped when the skin's pixels are). */
+	private static final Map<humanavatars.mesh.Pixels, Map<ModelPart.Cube, Map<Integer, RestMesh>>> VOXELS = new WeakHashMap<>();
+
+	static RestMesh voxelMesh(ModelPart.Cube c, Role role, boolean right, humanavatars.mesh.Pixels px) {
+		Map<Integer, RestMesh> m = VOXELS.computeIfAbsent(px, k -> new java.util.IdentityHashMap<>()).computeIfAbsent(c, k -> new HashMap<>());
+		int key = role.ordinal() * 2 + (right ? 1 : 0);
+		RestMesh r = m.get(key);
+		if (r == null) {
+			try {
+				r = Parts.buildVoxels(role, right, cube(c), px);
+			} catch (RuntimeException e) {
+				HumanAvatars.LOG.warn("Human Avatars: could not build the 3D layer of a {} box: {}", role, e.toString());
+				r = Parts.build(role, right, cube(c), 1);
+			}
+			m.put(key, r);
+		}
+		return r;
+	}
+
+	/** An outer-layer box: as 3D pixels when they are known (close up), else as a thin shell. */
+	static void shell(Batch b, ModelPart part, float[] bone, Role role, boolean right, int lod, float[] angles, humanavatars.mesh.Pixels px) {
+		if (px == null || lod > 0) { add(b, part, bone, null, role, right, Math.max(lod, 1), angles); return; }
+		for (ModelPart.Cube c : cubes(part)) {
+			RestMesh m = voxelMesh(c, role, right, px);
+			if (m.vertexCount == 0) continue;
+			b.room(m.vertexCount * Skinner.STRIDE);
+			b.end = SKINNER.pose(m, bone, null, angles, b.buf, b.end);
+		}
+	}
+
+	static humanavatars.mesh.Pixels pixels(net.minecraft.resources.Identifier skin, int lod) {
+		return HumanAvatars.layer3d && lod == 0 ? SkinPixels.get(skin) : null;
+	}
+
 	static List<ModelPart.Cube> cubes(ModelPart p) {
 		return ((ModelPartAccess) (Object) p).humanavatars$cubes();
 	}
@@ -218,18 +252,19 @@ public final class HumanRender {
 		b.begin(tint, light, overlay, uv);
 		int lod = s.lod;
 		float[] a = s.angles;
+		humanavatars.mesh.Pixels px = state.skin != null ? pixels(state.skin.body().texturePath(), lod) : null;
 		if (model.head.visible) {
 			if (!model.head.skipDraw) add(b, model.head, s.head, s.body, Role.HEAD, false, lod, a);
-			if (shown(model.hat)) add(b, model.hat, place(s.head, model.hat), null, Role.HEAD_SHELL, false, Math.max(lod, 1), a);
+			if (shown(model.hat)) shell(b, model.hat, place(s.head, model.hat), Role.HEAD_SHELL, false, lod, a, px);
 		}
 		if (model.body.visible) {
 			if (!model.body.skipDraw) add(b, model.body, s.body, null, Role.BODY, false, lod, a);
-			if (shown(model.jacket)) add(b, model.jacket, place(s.body, model.jacket), null, Role.BODY, false, Math.max(lod, 1), a);
+			if (shown(model.jacket)) shell(b, model.jacket, place(s.body, model.jacket), Role.BODY, false, lod, a, px);
 		}
-		limb(b, model.rightArm, model.rightSleeve, s.rArm, Role.ARM, Role.ARM_SLEEVE, true, lod, a);
-		limb(b, model.leftArm, model.leftSleeve, s.lArm, Role.ARM, Role.ARM_SLEEVE, false, lod, a);
-		limb(b, model.rightLeg, model.rightPants, s.rLeg, Role.LEG, Role.LEG_SHELL, true, lod, a);
-		limb(b, model.leftLeg, model.leftPants, s.lLeg, Role.LEG, Role.LEG_SHELL, false, lod, a);
+		limb(b, model.rightArm, model.rightSleeve, s.rArm, Role.ARM, Role.ARM_SLEEVE, true, lod, a, px);
+		limb(b, model.leftArm, model.leftSleeve, s.lArm, Role.ARM, Role.ARM_SLEEVE, false, lod, a, px);
+		limb(b, model.rightLeg, model.rightPants, s.rLeg, Role.LEG, Role.LEG_SHELL, true, lod, a, px);
+		limb(b, model.leftLeg, model.leftPants, s.lLeg, Role.LEG, Role.LEG_SHELL, false, lod, a, px);
 		if (b.end == 0) return;
 		collector.submitCustomGeometry(poseStack, renderType, b);
 		if (outline != 0) {
@@ -245,10 +280,11 @@ public final class HumanRender {
 		}
 	}
 
-	private static void limb(Batch b, ModelPart part, ModelPart shell, float[] bone, Role inner, Role outer, boolean right, int lod, float[] a) {
+	private static void limb(Batch b, ModelPart part, ModelPart outerPart, float[] bone, Role inner, Role outer, boolean right, int lod, float[] a,
+	                         humanavatars.mesh.Pixels px) {
 		if (!part.visible) return;
 		if (!part.skipDraw) add(b, part, bone, null, inner, right, lod, a);
-		if (shown(shell)) add(b, shell, place(bone, shell), null, outer, right, Math.max(lod, 1), a);
+		if (shown(outerPart)) shell(b, outerPart, place(bone, outerPart), outer, right, lod, a, px);
 	}
 
 	/** The joint angles for this frame: the gait worked out in the model's setupAnim, or a relaxed stance. */
@@ -306,7 +342,7 @@ public final class HumanRender {
 
 	/** The arm and hand seen in first person. False leaves it to the game. */
 	public static boolean submitFirstPerson(PlayerModel model, ModelPart arm, PoseStack poseStack, SubmitNodeCollector collector,
-	                                        RenderType renderType, int light, int overlay, UvMapping uv) {
+	                                        RenderType renderType, int light, int overlay, UvMapping uv, net.minecraft.resources.Identifier skin) {
 		if (!HumanAvatars.firstPerson) return false;
 		boolean right = arm == model.rightArm;
 		if (!right && arm != model.leftArm) return false;
@@ -319,9 +355,62 @@ public final class HumanRender {
 		Batch b = batch(-7, right ? 0 : 1);
 		b.begin(-1, light, overlay, uv);
 		if (!arm.skipDraw) add(b, arm, bone, null, Role.ARM, right, 0, a);
-		if (shown(sleeve)) add(b, sleeve, place(bone, sleeve), null, Role.ARM_SLEEVE, right, 0, a);
+		if (shown(sleeve)) shell(b, sleeve, place(bone, sleeve), Role.ARM_SLEEVE, right, 0, a, pixels(skin, 0));
 		if (b.end == 0) return false;
 		collector.submitCustomGeometry(poseStack, renderType, b);
+		return true;
+	}
+
+	// ------------------------------------------------------------------ cape and elytra
+
+	private static final Map<ModelPart.Cube, RestMesh> CAPES = new WeakHashMap<>();
+	private static final float DEG = (float) (Math.PI / 180);
+
+	/** The soft cape, in place of the game's stiff board. False leaves it to the game. */
+	public static boolean submitCape(Model<?> model, Object state, PoseStack poseStack, SubmitNodeCollector collector,
+	                                 RenderType renderType, int light, int overlay, int outline) {
+		if (!HumanAvatars.softCape || !(model instanceof PlayerModel capeModel) || !(state instanceof AvatarRenderState st)) return false;
+		ModelPart body = capeModel.body;
+		if (!body.hasChild("cape")) return false;
+		ModelPart cape = body.getChild("cape");
+		List<ModelPart.Cube> cs = cubes(cape);
+		if (cs.isEmpty()) return false;
+		capeModel.setupAnim(st);
+		float[] bone = place(place(IDENTITY, capeModel.root()), body);
+		RestMesh m = CAPES.computeIfAbsent(cs.get(0), c -> humanavatars.mesh.Cape.build(cube(c)));
+		float swing = (6.0f + st.capeLean / 2.0f + st.capeFlap) * DEG;
+		float side = st.capeLean2 / 2.0f * DEG;
+		float ripple = 0.45f * Math.min(1, Math.max(0, st.walkAnimationSpeed));
+		Batch b = batch(st.id, 230);
+		b.begin(-1, light, overlay, null);
+		b.room(m.vertexCount * Skinner.STRIDE);
+		b.end = humanavatars.mesh.Cape.pose(m, bone, cape.x, cape.y, cape.z, swing, side, ripple, st.ageInTicks, b.buf, 0);
+		collector.submitCustomGeometry(poseStack, renderType, b);
+		if (outline != 0) {
+			RenderType o = renderType.outline().orElse(null);
+			if (o != null) {
+				Batch ob = batch(st.id, 231);
+				ob.begin(outline, light, overlay, null);
+				ob.room(b.end);
+				System.arraycopy(b.buf, 0, ob.buf, 0, b.end);
+				ob.end = b.end;
+				collector.submitCustomGeometry(poseStack, o, ob);
+			}
+		}
+		return true;
+	}
+
+	/** Moves the elytra with the body's dip, lean and turn from the walk. True if it pushed the pose (pop it after). */
+	public static boolean followBody(Object state, PoseStack poseStack) {
+		if (!HumanAvatars.enabled || !HumanAvatars.walk || !(state instanceof AvatarRenderState st) || !(state instanceof HumanState h)) return false;
+		Gait.Out g = h.humanavatars$gait();
+		if (g.drop == 0 && g.twist == 0 && g.lean == 0) return false;
+		float pivot = st.isCrouching ? 3.2f : 0;
+		poseStack.pushPose();
+		poseStack.translate(0, (pivot + g.drop) / 16f, 0);
+		if (g.twist != 0) poseStack.rotate(com.mojang.math.Axis.YP, g.twist);
+		if (g.lean != 0) poseStack.rotate(com.mojang.math.Axis.XP, g.lean);
+		poseStack.translate(0, -pivot / 16f, 0);
 		return true;
 	}
 
