@@ -230,3 +230,5 @@ item.btavillagers.blimp_gondola.name=Blimp Gondola
 item.btavillagers.blimp_gondola.desc=A small wooden gondola on ropes. Part of a blimp.
 item.btavillagers.blimp_engine.name=Blimp Engine
 item.btavillagers.blimp_engine.desc=Steel, iron and a spark of redstone, and a propeller. Part of a blimp.
+tile.btavillagers.box_portal.name=Box Portal
+tile.btavillagers.box_portal.desc=Something purple is turning in the bottom of it. Step in to be posted to the Cardboard.

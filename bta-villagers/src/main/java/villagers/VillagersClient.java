@@ -67,6 +67,7 @@ public class VillagersClient implements ClientModInitializer {
 				d.addDispatch(new BlockModelGeneric<>(Cardboard.boxPink, BlockModelDispatcher.loadDataModel(card + "box_pink")));
 				d.addDispatch(new BlockModelGeneric<>(Cardboard.boxLabel, BlockModelDispatcher.loadDataModel(card + "box_label")));
 				d.addDispatch(new BlockModelGeneric<>(Cardboard.plain, BlockModelDispatcher.loadDataModel(card + "plain")));
+				if (Cardboard.boxPortal != null) d.addDispatch(new BlockModelGeneric<>(Cardboard.boxPortal, BlockModelDispatcher.loadDataModel(card + "box_portal")));
 			}
 			if (Flaying.blender != null) d.addDispatch(new BlockModelBlender(Flaying.blender, Villagers.MOD_ID + ":block/blender/"));
 			if (Surgery.table != null) d.addDispatch(new BlockModelOperatingTable(Surgery.table, Villagers.MOD_ID + ":block/surgery/"));

@@ -19,6 +19,8 @@ public final class Travel {
 	/** Where that one goes: the Foam, or the Cardboard. Used again inside it, it brings you home. */
 	public static volatile Dimension pendingTo;
 	private static long lastUse;
+	/** When the player last arrived somewhere (ms): a box portal waits till they've stepped out of it. */
+	public static volatile long lastArrival;
 	/** Where the player last left the Overworld from (this session only). */
 	private static double[] home;
 
@@ -47,6 +49,7 @@ public final class Travel {
 			if (to == Cardboard.dim) {                                      // posted: on top of a pile of boxes
 				double[] at = Cardboard.landing(world.getRandomSeed(), e.x, e.z);
 				e.moveTo(at[0], at[1] + e.heightOffset + 0.01, at[2], e.yRot, 0.0F);
+				Cardboard.returnBox(world, at[0], at[1], at[2]);
 			} else if (to == Flaying.foamDim) {
 				Foam.Cell c = Foam.cellAt(world.getRandomSeed(), MathHelper.floor(e.x), MathHelper.floor(e.z));
 				int x = c.x + 5, z = c.z;                       // a few steps off the centre line, clear of the sun
@@ -63,6 +66,7 @@ public final class Travel {
 			}
 			e.xd = e.yd = e.zd = 0;
 			e.fallDistance = 0;
+			lastArrival = System.currentTimeMillis();
 		} catch (Throwable t) {
 			System.out.println("[btavillagers] arrival failed: " + t);
 		}

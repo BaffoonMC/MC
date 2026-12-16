@@ -330,6 +330,9 @@ public final class Flaying {
 		RecipeBuilder.Shaped(M, "ggg", "gig", "sRs").addInput('g', net.minecraft.core.block.Blocks.GLASS).addInput('i', Items.INGOT_IRON)
 			.addInput('s', Items.INGOT_STEEL).addInput('R', Items.DUST_REDSTONE).create("flesh_blender", new ItemStack(blender, 1));
 		RecipeBuilder.Shaped(M, "ppp", "ppp", "ppp").addInput('p', fleshPaste).create("villager_flesh_block_from_paste", new ItemStack(fleshBlock, 1));
+		if (Cardboard.boxPortal != null)                              // the box portal: an open box of paper, a purple dye in the bottom
+			RecipeBuilder.Shaped(M, "p p", "pdp", "ppp").addInput('p', Items.PAPER).addInput('d', new ItemStack(Items.DYE, 1, 5))
+				.create("box_portal", new ItemStack(Cardboard.boxPortal, 1));
 		if (blimpPlan != null && woolBlimpEgg != null) {             // a blimp of your own, from the cult's plan (it stays on the bench)
 			RecipeBuilder.Shaped(M, "www", "wsw", "www").addInput('w', net.minecraft.core.block.Blocks.WOOL).addInput('s', Items.STRING)
 				.create("blimp_envelope", new ItemStack(blimpEnvelope, 1));
@@ -364,7 +367,7 @@ public final class Flaying {
 		java.util.List<net.minecraft.core.item.IItemConvertible> line = new java.util.ArrayList<>();
 		java.util.Collections.addAll(line, knife, carcassItem, cowCarcassItem, pigCarcassItem, sheepCarcassItem, meatHook, carcass, cowCarcass, pigCarcass,
 			sheepCarcass, cauldron, villagerSkin, fleshBlock, fleshEye, stitchedSkin, stitchedFace, blender, Surgery.table, Surgery.sedative, Surgery.gloves, Surgery.boneSaw, Surgery.suture, Surgery.orbitoclast, fleshPaste, cultEggs[0], cultEggs[1], cultEggs[2],
-			sphereEgg, sphereShard, transporter, bloodPriestEgg, filthEgg, bearerEgg, apostleEgg, blimpEgg, woolBlimpEgg, blimpPlan, blimpEnvelope, blimpGondola, blimpEngine, spheristNote, foamFlesh, foamBone, foamLumen, foamEye, foamStar, Cardboard.slip, Cardboard.boxTan, Cardboard.boxLight, Cardboard.boxPink, Cardboard.boxLabel, Cardboard.plain, stew, fleshRaw, fleshCooked, beefRaw, beefCooked, muttonRaw, muttonCooked);
+			sphereEgg, sphereShard, transporter, bloodPriestEgg, filthEgg, bearerEgg, apostleEgg, blimpEgg, woolBlimpEgg, blimpPlan, blimpEnvelope, blimpGondola, blimpEngine, spheristNote, foamFlesh, foamBone, foamLumen, foamEye, foamStar, Cardboard.slip, Cardboard.boxTan, Cardboard.boxLight, Cardboard.boxPink, Cardboard.boxLabel, Cardboard.plain, Cardboard.boxPortal, stew, fleshRaw, fleshCooked, beefRaw, beefCooked, muttonRaw, muttonCooked);
 		java.util.Collections.addAll(line, organ);
 		java.util.Collections.addAll(line, organCooked);
 		java.util.Collections.addAll(line, organRotten);

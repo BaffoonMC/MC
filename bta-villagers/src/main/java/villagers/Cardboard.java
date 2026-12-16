@@ -23,6 +23,8 @@ public final class Cardboard {
 
 	public static Block<BlockLogic> boxTan, boxLight, boxPink, boxLabel, plain;
 	public static Item slip;
+	/** The box portal: an open box with the swirl in it (BlockLogicBoxPortal). */
+	public static Block<BlockLogicBoxPortal> boxPortal;
 	public static Biome biome;
 	public static WorldType type;
 	public static Dimension dim;
@@ -36,13 +38,16 @@ public final class Cardboard {
 		boxLabel = box(mod, "cardboard_box_label", "cardboard_label_side", b = freeBlock.applyAsInt(b + 1));
 		plain = box(mod, "cardboard", "cardboard_plain", b = freeBlock.applyAsInt(b + 1));
 		slip = new ItemPackingSlip(mod + ".packing_slip", mod + ":item/packing_slip", freeItem.applyAsInt(itemStart));
+		boxPortal = new BlockBuilder(mod).setHardness(0.5F).setResistance(0.5F).setFlammability(30, 60).setLuminance(9).setLightOpacity(0)
+			.setBlockSound(net.minecraft.core.sound.BlockSounds.CLOTH)
+			.build("box_portal", "box_portal_side", freeBlock.applyAsInt(plain.id() + 1), BlockLogicBoxPortal::new);
 		biome = net.minecraft.core.world.biome.Biomes.register(mod + ":cardboard", new BiomeCardboard(mod + ".cardboard"));
 		type = net.minecraft.core.world.type.WorldTypes.register(mod + ":cardboard", new WorldTypeCardboard("worldType." + mod + ".cardboard"));
 		Dimension d = new Dimension(mod + ".cardboard", Dimension.OVERWORLD, 1.0F, null, type);
 		for (int id = 3; id < 64; id++) {                             // the next free number (ids must stay contiguous)
 			try { Dimension.registerDimension(id, d); d.id = id; dim = d; break; } catch (IllegalArgumentException taken) {}
 		}
-		System.out.println("[btavillagers] Cardboard: blocks " + boxTan.id() + ".." + plain.id() + ", slip " + slip.id + ", dimension " + (dim == null ? "NOT registered" : dim.id));
+		System.out.println("[btavillagers] Cardboard: blocks " + boxTan.id() + ".." + plain.id() + ", box portal " + boxPortal.id() + ", slip " + slip.id + ", dimension " + (dim == null ? "NOT registered" : dim.id));
 	}
 
 	private static Block<BlockLogic> box(String mod, String name, String texture, int id) {
@@ -137,6 +142,22 @@ public final class Cardboard {
 	}
 
 	/** Somewhere to stand on arrival: the top of the island nearest the spot you left from (scaled in, like the Nether). */
+	/** A box portal home, a couple of steps from where you landed (if there isn't one near already). */
+	static void returnBox(net.minecraft.core.world.World w, double x, double y, double z) {
+		if (boxPortal == null) return;
+		int bx = net.minecraft.core.util.helper.MathHelper.floor(x), by = net.minecraft.core.util.helper.MathHelper.floor(y), bz = net.minecraft.core.util.helper.MathHelper.floor(z);
+		for (int dx = -4; dx <= 4; dx++) for (int dz = -4; dz <= 4; dz++) for (int dy = -2; dy <= 2; dy++)
+			if (w.getBlockId(bx + dx, by + dy, bz + dz) == boxPortal.id()) return;
+		int[][] tries = {{2, 0}, {0, 2}, {-2, 0}, {0, -2}, {2, 2}, {-2, -2}, {2, -2}, {-2, 2}};
+		for (int[] t : tries) {
+			int px = bx + t[0], pz = bz + t[1];
+			if (w.getBlockId(px, by, pz) == 0 && w.getBlockId(px, by + 1, pz) == 0 && w.isBlockNormalCube(px, by - 1, pz)) {
+				w.setBlockWithNotify(px, by, pz, boxPortal.id());
+				return;
+			}
+		}
+	}
+
 	static double[] landing(long seed, double fromX, double fromZ) {
 		int[] col = new int[160];
 		int x0 = (int) Math.floor(fromX / 8.0), z0 = (int) Math.floor(fromZ / 8.0);
