@@ -30,7 +30,7 @@ public class HumanAvatarsFilm implements FabricClientGameTest {
 			run(s, "weather clear");
 			run(s, "gamemode survival @a");
 			ctx.runOnClient(c -> {
-				c.options.hideGui = true;
+				hideHud(c);
 				c.options.fov().set(50);
 				c.options.setCameraType(CameraType.FIRST_PERSON);
 			});
@@ -106,6 +106,29 @@ public class HumanAvatarsFilm implements FabricClientGameTest {
 		for (int k = 0; k < perTick; k++) {
 			ctx.takeScreenshot(TestScreenshotOptions.of(String.format("film_%04d", frame++)).disableCounterPrefix().withDeltaTicks((float) k / perTick));
 		}
+	}
+
+	/** Hides the hotbar and hand (the game's F1), wherever this version keeps that switch. */
+	private static void hideHud(net.minecraft.client.Minecraft c) {
+		Object[] owners = {c.options, c, c.gui, c.gameRenderer};
+		for (Object o : owners) {
+			if (o == null) continue;
+			for (Class<?> k = o.getClass(); k != null && k != Object.class; k = k.getSuperclass()) {
+				for (java.lang.reflect.Field f : k.getDeclaredFields()) {
+					String n = f.getName().toLowerCase(java.util.Locale.ROOT);
+					if (f.getType() == boolean.class && n.contains("hide") && (n.contains("gui") || n.contains("hud"))) {
+						try {
+							f.setAccessible(true);
+							f.setBoolean(o, true);
+							System.out.println("[humanavatars-film] hid the HUD with " + k.getSimpleName() + "." + f.getName());
+							return;
+						} catch (Exception ignored) {
+						}
+					}
+				}
+			}
+		}
+		System.out.println("[humanavatars-film] found no switch to hide the HUD");
 	}
 
 	private void mark(String scene) {
