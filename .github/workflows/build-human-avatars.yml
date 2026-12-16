@@ -28,7 +28,8 @@ jobs:
               "#"*|"") ;;
               LIST\ *) echo "#### LIST ${line#LIST }"; unzip -Z1 "$JAR" | grep -E "${line#LIST }" | head -400 ;;
               FILE\ *) echo "#### FILE ${line#FILE }"; unzip -p "$JAR" "${line#FILE }" | head -c 6000; echo ;;
-              CODE\ *) set -- ${line#CODE }; echo "#### CODE $1 | $2"; javap -c -p -constants -cp "$JAR" "$1" 2>&1 | grep -E "$2" | cut -c1-240 | head -900 ;;
+              FULL\ *) echo "#### FULL ${line#FULL }"; javap -c -p -constants -cp "$JAR" "${line#FULL }" 2>&1 | cut -c1-240 | head -4000 ;;
+              CODE\ *) set -- ${line#CODE }; echo "#### CODE $1 | $2"; javap -c -p -constants -cp "$JAR" "$1" 2>&1 | grep -E "$2" | cut -c1-240 | head -2500 ;;
               *) set -- $line; echo "#### JAVAP $1 | ${2:-.}"; javap -p -cp "$JAR" "$1" 2>&1 | grep -E "${2:-.}" | head -400 ;;
             esac
           done < apidump.txt
