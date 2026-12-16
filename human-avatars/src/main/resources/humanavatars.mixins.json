@@ -2,6 +2,13 @@
 	"required": true,
 	"package": "humanavatars.mixin",
 	"compatibilityLevel": "JAVA_25",
-	"client": [],
-	"injectors": { "defaultRequire": 1 }
+	"client": [
+		"AvatarRendererMixin",
+		"AvatarRenderStateMixin",
+		"EquipmentLayerRendererMixin",
+		"LivingEntityRendererMixin",
+		"ModelPartAccess",
+		"PlayerModelMixin"
+	],
+	"injectors": { "defaultRequire": 0 }
 }
