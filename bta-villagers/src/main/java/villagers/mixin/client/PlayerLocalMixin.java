@@ -33,6 +33,12 @@ public abstract class PlayerLocalMixin {
 		try { villagers.VillageDread.tick((PlayerLocal) (Object) this); } catch (Throwable ignored) {}
 	}
 
+	/** In the Grid: seen from behind, sparks on arrival (GridView). */
+	@Inject(method = "onLivingUpdate", at = @At("HEAD"))
+	private void vil$gridView(CallbackInfo ci) {
+		try { villagers.GridView.tick((PlayerLocal) (Object) this); } catch (Throwable ignored) {}
+	}
+
 	/** The transporter's flag is honoured here, at the same point in the tick where a vanilla portal fires. */
 	@Inject(method = "onLivingUpdate", at = @At("HEAD"))
 	private void vil$transporter(CallbackInfo ci) {

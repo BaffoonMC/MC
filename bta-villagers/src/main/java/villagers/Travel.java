@@ -40,13 +40,15 @@ public final class Travel {
 		if (!fromAway) home = new double[]{e.x, e.y, e.z};
 	}
 
-	static boolean ours(Dimension d) { return d != null && (d == Flaying.foamDim || d == Cardboard.dim); }
+	static boolean ours(Dimension d) { return d != null && (d == Flaying.foamDim || d == Cardboard.dim || d == Grid.dim); }
 
 	/** Called in place of the vanilla portal search. Returns true if it handled the arrival. */
 	public static boolean arrive(World world, Entity e, Dimension from, Dimension to) {
 		if (!ours(from) && !ours(to)) return false;
 		try {
-			if (to == Cardboard.dim) {                                      // posted: on top of a pile of boxes
+			if (to == Grid.dim) {
+				Grid.arrive(e);
+			} else if (to == Cardboard.dim) {                                      // posted: on top of a pile of boxes
 				double[] at = Cardboard.landing(world.getRandomSeed(), e.x, e.z);
 				e.moveTo(at[0], at[1] + e.heightOffset + 0.01, at[2], e.yRot, 0.0F);
 				Cardboard.returnBox(world, at[0], at[1], at[2]);

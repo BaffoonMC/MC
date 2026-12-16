@@ -272,6 +272,13 @@ public final class Flaying {
 				System.out.println("[btavillagers] BLIMP PLAN REGISTRATION FAILED: " + t);
 				t.printStackTrace();
 			}
+			try {                                                         // the Grid (after everything else: no id moves)
+				Grid.register(M, (Cardboard.boxPortal != null ? Cardboard.boxPortal.id() : blockId + 20) + 1,
+					(blimpEngine != null ? blimpEngine.id : woolBlimpEgg.id) + 1, Flaying::freeBlockId, Flaying::freeItemId);
+			} catch (Throwable t) {
+				System.out.println("[btavillagers] GRID REGISTRATION FAILED: " + t);
+				t.printStackTrace();
+			}
 		} catch (Throwable t) {
 			System.out.println("[btavillagers] FOAM REGISTRATION FAILED: " + t);
 			t.printStackTrace();
@@ -330,6 +337,9 @@ public final class Flaying {
 		RecipeBuilder.Shaped(M, "ggg", "gig", "sRs").addInput('g', net.minecraft.core.block.Blocks.GLASS).addInput('i', Items.INGOT_IRON)
 			.addInput('s', Items.INGOT_STEEL).addInput('R', Items.DUST_REDSTONE).create("flesh_blender", new ItemStack(blender, 1));
 		RecipeBuilder.Shaped(M, "ppp", "ppp", "ppp").addInput('p', fleshPaste).create("villager_flesh_block_from_paste", new ItemStack(fleshBlock, 1));
+		if (Grid.glasses != null)                                     // 3D glasses: a red lens, a cyan one, a paper frame
+			RecipeBuilder.Shaped(M, "p p", "rpc").addInput('p', Items.PAPER).addInput('r', new ItemStack(Items.DYE, 1, 1)).addInput('c', new ItemStack(Items.DYE, 1, 6))
+				.create("glasses_3d", new ItemStack(Grid.glasses, 1));
 		if (Cardboard.boxPortal != null)                              // the box portal: an open box of paper, a purple dye in the bottom
 			RecipeBuilder.Shaped(M, "p p", "pdp", "ppp").addInput('p', Items.PAPER).addInput('d', new ItemStack(Items.DYE, 1, 5))
 				.create("box_portal", new ItemStack(Cardboard.boxPortal, 1));
@@ -367,7 +377,7 @@ public final class Flaying {
 		java.util.List<net.minecraft.core.item.IItemConvertible> line = new java.util.ArrayList<>();
 		java.util.Collections.addAll(line, knife, carcassItem, cowCarcassItem, pigCarcassItem, sheepCarcassItem, meatHook, carcass, cowCarcass, pigCarcass,
 			sheepCarcass, cauldron, villagerSkin, fleshBlock, fleshEye, stitchedSkin, stitchedFace, blender, Surgery.table, Surgery.sedative, Surgery.gloves, Surgery.boneSaw, Surgery.suture, Surgery.orbitoclast, fleshPaste, cultEggs[0], cultEggs[1], cultEggs[2],
-			sphereEgg, sphereShard, transporter, bloodPriestEgg, filthEgg, bearerEgg, apostleEgg, blimpEgg, woolBlimpEgg, blimpPlan, blimpEnvelope, blimpGondola, blimpEngine, spheristNote, foamFlesh, foamBone, foamLumen, foamEye, foamStar, Cardboard.slip, Cardboard.boxTan, Cardboard.boxLight, Cardboard.boxPink, Cardboard.boxLabel, Cardboard.plain, Cardboard.boxPortal, stew, fleshRaw, fleshCooked, beefRaw, beefCooked, muttonRaw, muttonCooked);
+			sphereEgg, sphereShard, transporter, bloodPriestEgg, filthEgg, bearerEgg, apostleEgg, blimpEgg, woolBlimpEgg, blimpPlan, blimpEnvelope, blimpGondola, blimpEngine, spheristNote, foamFlesh, foamBone, foamLumen, foamEye, foamStar, Cardboard.slip, Cardboard.boxTan, Cardboard.boxLight, Cardboard.boxPink, Cardboard.boxLabel, Cardboard.plain, Cardboard.boxPortal, Grid.glasses, stew, fleshRaw, fleshCooked, beefRaw, beefCooked, muttonRaw, muttonCooked);
 		java.util.Collections.addAll(line, organ);
 		java.util.Collections.addAll(line, organCooked);
 		java.util.Collections.addAll(line, organRotten);

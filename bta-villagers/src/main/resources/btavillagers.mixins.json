@@ -38,6 +38,7 @@
     "client.HudComponentVehicleHealthBarMixin",
     "client.RenderGlobalMixin",
     "client.MobRendererDeathMixin",
-    "client.FogManagerMixin"
+    "client.FogManagerMixin",
+    "client.MobRendererPlayerSmoothMixin"
   ]
 }
