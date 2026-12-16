@@ -37,8 +37,8 @@ jobs:
         if: success()
         run: |
           f=$(ls build/libs/*.jar | grep -v sources | head -1); echo "JARNAME=$(basename $f)"; echo "=====JARB64"; base64 -w 100 "$f"; echo "=====ENDJAR"
-      - name: Look at it in the game (client game test with screenshots)
-        if: success()
+      - name: Look at it in the game (client game test with screenshots; run by hand, or with [game test] in the commit message)
+        if: success() && (github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[game test]'))
         continue-on-error: true
         timeout-minutes: 25
         run: |
