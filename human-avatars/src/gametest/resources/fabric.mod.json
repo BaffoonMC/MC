@@ -5,6 +5,9 @@
 	"name": "Human Avatars test",
 	"environment": "*",
 	"entrypoints": {
-		"fabric-client-gametest": ["humanavatars.test.HumanAvatarsGameTest"]
+		"fabric-client-gametest": [
+			"humanavatars.test.HumanAvatarsGameTest",
+			"humanavatars.test.HumanAvatarsFilm"
+		]
 	}
 }

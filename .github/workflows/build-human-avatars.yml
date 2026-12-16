@@ -50,6 +50,21 @@ jobs:
           for f in $(find . -path '*screenshots*' -name '*.png' | sort); do
             echo "=====SHOT $(basename $f)"; (convert "$f" -resize '1280x720>' -quality 84 /tmp/s.jpg 2>/dev/null && base64 -w 100 /tmp/s.jpg) || base64 -w 100 "$f"; echo "=====ENDSHOT"
           done
+      - name: Film the walk in the game (only with [film] in the commit message)
+        if: success() && contains(github.event.head_commit.message, '[film]')
+        continue-on-error: true
+        timeout-minutes: 35
+        run: |
+          sudo apt-get update -qq > /dev/null && sudo apt-get install -y -qq xvfb mesa-vulkan-drivers libgl1-mesa-dri ffmpeg > /dev/null 2>&1 || true
+          HA_FILM=1 timeout 1800 xvfb-run -a -s "-screen 0 1280x720x24" ./gradlew runClientGameTest --no-daemon > /tmp/film.txt 2>&1 || echo "FILM RUN FAILED"
+          tail -5 /tmp/film.txt
+          grep -E "humanavatars-film|humanavatars\)|Exception|\[Render thread/ERROR\]" /tmp/film.txt | grep -v "^\s*at \|resource path" | cut -c1-300 | head -60
+          first=$(find . -path '*screenshots*' -name 'film_0000.png' | head -1)
+          if [ -n "$first" ]; then
+            dir=$(dirname "$first"); echo "frames: $(ls $dir | grep -c film_)"
+            ffmpeg -y -loglevel error -framerate 60 -i "$dir/film_%04d.png" -c:v libx264 -preset veryfast -crf 23 -pix_fmt yuv420p -movflags +faststart /tmp/film.mp4 && ls -la /tmp/film.mp4
+            echo "=====FILMB64"; base64 -w 100 /tmp/film.mp4; echo "=====ENDFILM"
+          fi
       - uses: actions/upload-artifact@v4
         with:
           name: human-avatars-jar

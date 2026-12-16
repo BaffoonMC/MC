@@ -15,6 +15,7 @@ import net.minecraft.client.CameraType;
 public class HumanAvatarsGameTest implements FabricClientGameTest {
 	@Override
 	public void runTest(ClientGameTestContext ctx) {
+		if (System.getenv("HA_FILM") != null) return;
 		ctx.getInput().resizeWindow(1280, 720);
 		try (TestSingleplayerContext sp = ctx.worldBuilder().create()) {
 			sp.getConnection().waitForChunksRender();
