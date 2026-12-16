@@ -19,8 +19,6 @@ public final class TestCamera {
 	public static volatile int mode = OFF;
 	/** The circle: its middle, radius and eye height (blocks), and the angle at the tick's start and per tick (radians). */
 	public static volatile double centreX, centreZ, radius, eyeY, angle, angleStep;
-	/** The fraction of a tick the next picture is taken at (the camera follows the player's drawn position). */
-	public static volatile float partial;
 	/** How far to the player's right (blocks), how high above the feet, and how far the camera looks down (degrees). */
 	public static volatile double side = 6.0, up = 1.05;
 	public static volatile float pitch = 4f;
@@ -31,13 +29,13 @@ public final class TestCamera {
 	private static int rotationArgs;
 	private static boolean looked;
 
-	public static void place(Camera camera) {
+	public static void place(Camera camera, float partialTicks) {
 		LocalPlayer p = Minecraft.getInstance().player;
 		if (p == null) return;
 		try {
 			find();
 			if (setPosition == null || setRotation == null) { failures++; return; }
-			float t = partial;
+			float t = partialTicks;
 			double cx, cy, cz;
 			float yaw;
 			if (mode == ORBIT) {

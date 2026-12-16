@@ -137,7 +137,6 @@ public class HumanAvatarsFilm implements FabricClientGameTest {
 
 	private void shots(ClientGameTestContext ctx, int perTick) {
 		for (int k = 0; k < perTick; k++) {
-			TestCamera.partial = (float) k / perTick;
 			ctx.takeScreenshot(TestScreenshotOptions.of(String.format("film_%04d", frame++)).disableCounterPrefix().withDeltaTicks((float) k / perTick));
 		}
 	}
