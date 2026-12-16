@@ -56,6 +56,7 @@ jobs:
         timeout-minutes: 35
         run: |
           sudo apt-get update -qq > /dev/null && sudo apt-get install -y -qq xvfb mesa-vulkan-drivers libgl1-mesa-dri ffmpeg > /dev/null 2>&1 || true
+          ./gradlew compileGametestJava --no-daemon > /tmp/compile.txt 2>&1 || { grep -B2 -A8 "error:" /tmp/compile.txt | head -80; tail -20 /tmp/compile.txt; }
           HA_FILM=1 timeout 1800 xvfb-run -a -s "-screen 0 1280x720x24" ./gradlew runClientGameTest --no-daemon > /tmp/film.txt 2>&1 || echo "FILM RUN FAILED"
           tail -5 /tmp/film.txt
           grep -E "humanavatars-film|humanavatars\)|Exception|\[Render thread/ERROR\]" /tmp/film.txt | grep -v "^\s*at \|resource path" | cut -c1-300 | head -60
