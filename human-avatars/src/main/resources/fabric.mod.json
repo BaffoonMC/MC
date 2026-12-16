@@ -1,0 +1,13 @@
+{
+	"schemaVersion": 1,
+	"id": "humanavatars",
+	"version": "${version}",
+	"name": "Human Avatars",
+	"description": "Every player is drawn as a smooth, rounded human body made from their own skin: hands with fingers, feet, bending elbows and knees, and a more natural walk.",
+	"authors": ["BaffoonMC"],
+	"license": "MIT",
+	"environment": "client",
+	"entrypoints": { "client": ["humanavatars.HumanAvatars"] },
+	"mixins": ["humanavatars.mixins.json"],
+	"depends": { "fabricloader": ">=0.20.1", "minecraft": "~26.3", "java": ">=25" }
+}

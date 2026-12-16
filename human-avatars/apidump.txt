@@ -1,0 +1,46 @@
+# class lists
+LIST ^net/minecraft/client/renderer/entity/(player/|LivingEntityRenderer|EntityRenderer\.|layers/(ItemInHand|PlayerItemInHand|HumanoidArmor|Equipment|Cape|Wings|CustomHead)|state/(Avatar|Player|Humanoid|LivingEntity|Entity|ArmedEntity))
+LIST ^net/minecraft/client/model/(HumanoidModel|player/|PlayerModel|Model\.|Model\$|EntityModel|ArmedModel|HeadedModel|geom/ModelPart|geom/PartPose|geom/ModelLayers)
+LIST ^net/minecraft/client/renderer/(SubmitNodeCollector|OrderedSubmitNodeCollector|SubmitNodeStorage|SubmitNodeCollection|feature/)
+LIST ^net/minecraft/client/renderer/(RenderType|rendertype/)
+LIST ^com/mojang/blaze3d/vertex/(VertexConsumer|PoseStack)
+# signatures
+net.minecraft.client.renderer.entity.LivingEntityRenderer
+net.minecraft.client.renderer.entity.EntityRenderer submit|extract|render|shouldRender|Model
+net.minecraft.client.renderer.entity.player.AvatarRenderer
+net.minecraft.client.renderer.entity.player.PlayerRenderer
+net.minecraft.client.renderer.entity.state.AvatarRenderState
+net.minecraft.client.renderer.entity.state.PlayerRenderState
+net.minecraft.client.renderer.entity.state.HumanoidRenderState
+net.minecraft.client.renderer.entity.state.ArmedEntityRenderState
+net.minecraft.client.renderer.entity.state.LivingEntityRenderState
+net.minecraft.client.renderer.entity.state.EntityRenderState
+net.minecraft.client.model.HumanoidModel
+net.minecraft.client.model.HumanoidModel$ArmPose
+net.minecraft.client.model.player.PlayerModel
+net.minecraft.client.model.PlayerModel
+net.minecraft.client.model.Model
+net.minecraft.client.model.EntityModel
+net.minecraft.client.model.ArmedModel
+net.minecraft.client.model.geom.ModelPart
+net.minecraft.client.model.geom.ModelPart$Cube
+net.minecraft.client.model.geom.ModelPart$Polygon
+net.minecraft.client.model.geom.ModelPart$Vertex
+net.minecraft.client.model.geom.PartPose
+net.minecraft.client.renderer.SubmitNodeCollector
+net.minecraft.client.renderer.OrderedSubmitNodeCollector
+net.minecraft.client.renderer.SubmitNodeCollector$CustomGeometryRenderer
+com.mojang.blaze3d.vertex.VertexConsumer
+com.mojang.blaze3d.vertex.PoseStack
+com.mojang.blaze3d.vertex.PoseStack$Pose
+net.minecraft.client.renderer.entity.layers.ItemInHandLayer
+net.minecraft.client.renderer.entity.layers.PlayerItemInHandLayer
+net.minecraft.client.renderer.entity.layers.HumanoidArmorLayer
+net.minecraft.client.renderer.entity.layers.EquipmentLayerRenderer submit|render
+# code
+CODE net.minecraft.client.renderer.entity.LivingEntityRenderer invoke|Method|public|protected|getfield|putfield
+CODE net.minecraft.client.renderer.entity.player.AvatarRenderer invoke|Method|public|protected|getfield|putfield
+CODE net.minecraft.client.model.HumanoidModel translateToHand|setupAnim|invoke|Method|public|protected
+CODE net.minecraft.client.renderer.entity.layers.ItemInHandLayer invoke|Method|public|protected
+CODE net.minecraft.client.renderer.entity.layers.HumanoidArmorLayer invoke|Method|public|protected
+CODE net.minecraft.client.renderer.feature.ModelFeatureRenderer invoke|Method|public|protected
