@@ -20,8 +20,8 @@ public abstract class TestSkinMixin {
 		if (!TestSkins.active) return;
 		ClientAsset.Texture body = new ClientAsset.ResourceTexture(entity instanceof LocalPlayer ? TestSkins.SKIN_IN_MEMORY : TestSkins.SKIN,
 			entity instanceof LocalPlayer ? TestSkins.SKIN_IN_MEMORY : TestSkins.SKIN);
-		ClientAsset.Texture cape = new ClientAsset.ResourceTexture(TestSkins.CAPE, TestSkins.CAPE);
+		ClientAsset.Texture cape = TestSkins.cape ? new ClientAsset.ResourceTexture(TestSkins.CAPE, TestSkins.CAPE) : null;
 		state.skin = PlayerSkin.insecure(body, cape, state.skin.elytra(), state.skin.model());
-		state.showCape = true;
+		state.showCape = TestSkins.cape;
 	}
 }

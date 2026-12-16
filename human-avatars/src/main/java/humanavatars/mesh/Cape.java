@@ -9,6 +9,8 @@ public final class Cape {
 	private Cape() {}
 
 	private static final int SAMPLES = 64;
+	/** The furthest the cloth bends from hanging straight down (radians). */
+	private static final float BEND = 1.2f;
 
 	/** The cape's box cut into a cloth grid (no joints: the drape is worked out per frame). */
 	public static RestMesh build(CubeData c) {
@@ -39,7 +41,9 @@ public final class Cape {
 		float ds = length / SAMPLES;
 		for (int i = 0; i <= SAMPLES; i++) {
 			float s = i * ds;
-			phi[i] = Math.max(-0.25f, Math.min(1.45f, swing * (0.3f + 1.4f * s / length)));
+			// the cloth's weight keeps the end from flying up: the bend eases off towards about 70 degrees
+			float raw = swing * (0.4f + 1.0f * s / length);
+			phi[i] = Math.max(-0.25f, BEND * (float) Math.tanh(raw / BEND));
 			if (i > 0) {
 				float a = (phi[i - 1] + phi[i]) / 2;
 				cy[i] = cy[i - 1] + (float) Math.cos(a) * ds;
