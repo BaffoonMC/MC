@@ -745,6 +745,7 @@ public class MobBlimp extends MobFlying implements Enemy {
 		if (Flaying.sphereShard != null && this.random.nextInt(3) == 0) this.world.dropItem(x, y, z, new ItemStack(Flaying.sphereShard, 1));
 		ItemStack note = ItemSpheristNote.random(this.random);
 		if (note != null) this.world.dropItem(x, y, z, note);
+		if (!owned() && Flaying.blimpPlan != null) this.world.dropItem(x, y, z, new ItemStack(Flaying.blimpPlan, 1));   // its plan, sealed
 	}
 
 	@Override

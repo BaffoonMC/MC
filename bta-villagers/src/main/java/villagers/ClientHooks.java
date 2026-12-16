@@ -47,6 +47,12 @@ public final class ClientHooks {
 		mc.displayScreen(new ScreenSpheristNote(which));
 	}
 
+	public static void openPlan() {
+		Minecraft mc = Minecraft.getMinecraft();
+		if (mc == null || mc.thePlayer == null) return;
+		mc.displayScreen(new ScreenBlimpPlan());
+	}
+
 	public static void setInhuman(boolean inhuman) {
 		Minecraft mc = Minecraft.getMinecraft();
 		if (mc != null && mc.thePlayer instanceof InhumanHolder) ((InhumanHolder) mc.thePlayer).vil$setInhuman(inhuman);

@@ -57,6 +57,8 @@ public final class Flaying {
 	public static Block<net.minecraft.core.block.BlockLogic> foamStar;
 	public static Block<net.minecraft.core.block.BlockLogic> foamBone;
 	public static Item transporter, bloodPriestEgg, filthEgg, bearerEgg, apostleEgg, spheristNote, blimpEgg, woolBlimpEgg;
+	/** The blimp plan (a downed cult blimp's) and the three parts it calls for. */
+	public static Item blimpPlan, blimpEnvelope, blimpGondola, blimpEngine;
 	public static net.minecraft.core.world.biome.Biome foamBiome;
 	public static net.minecraft.core.world.type.WorldType foamType;
 	public static net.minecraft.core.world.Dimension foamDim;
@@ -233,7 +235,7 @@ public final class Flaying {
 				int last = blimpEgg.id;
 				for (Item it : new Item[]{Surgery.sedative, Surgery.gloves, Surgery.boneSaw, Surgery.suture, Surgery.orbitoclast})
 					if (it != null) last = Math.max(last, it.id);
-				woolBlimpEgg = new ItemMobEgg(M + ".egg_blimp_wool", M + ":item/egg_blimp_wool", freeItemId(last + 1),
+				woolBlimpEgg = new ItemMobEgg(M + ".egg_blimp_wool", M + ":item/wool_blimp", freeItemId(last + 1),
 					w -> { MobBlimp b = new MobBlimp(w); b.setOwned(); return b; });
 			}
 			System.out.println("[btavillagers] foam blocks " + foamFlesh.id() + "/" + foamBone.id() + "/" + foamLumen.id() + ", transporter item " + transporter.id);
@@ -256,6 +258,18 @@ public final class Flaying {
 				Cardboard.register(M, blockId + 13, (woolBlimpEgg != null ? woolBlimpEgg.id : blimpEgg.id) + 1, Flaying::freeBlockId, Flaying::freeItemId);
 			} catch (Throwable t) {
 				System.out.println("[btavillagers] CARDBOARD REGISTRATION FAILED: " + t);
+				t.printStackTrace();
+			}
+			try {                                                         // the blimp plan and its parts (after the Cardboard: no id moves)
+				int pi = freeItemId((Cardboard.slip != null ? Cardboard.slip.id : woolBlimpEgg.id) + 1);
+				blimpPlan = new ItemBlimpPlan(M + ".blimp_plan", M + ":item/blimp_plan", pi);
+				blimpEnvelope = new Item(M + ".blimp_envelope", M + ":item/blimp_envelope", freeItemId(pi + 1));
+				blimpGondola = new Item(M + ".blimp_gondola", M + ":item/blimp_gondola", freeItemId(blimpEnvelope.id + 1));
+				blimpEngine = new Item(M + ".blimp_engine", M + ":item/blimp_engine", freeItemId(blimpGondola.id + 1));
+				blimpEngine.setMaxStackSize(16);
+				System.out.println("[btavillagers] blimp plan " + blimpPlan.id + ", parts " + blimpEnvelope.id + ".." + blimpEngine.id);
+			} catch (Throwable t) {
+				System.out.println("[btavillagers] BLIMP PLAN REGISTRATION FAILED: " + t);
 				t.printStackTrace();
 			}
 		} catch (Throwable t) {
@@ -316,6 +330,17 @@ public final class Flaying {
 		RecipeBuilder.Shaped(M, "ggg", "gig", "sRs").addInput('g', net.minecraft.core.block.Blocks.GLASS).addInput('i', Items.INGOT_IRON)
 			.addInput('s', Items.INGOT_STEEL).addInput('R', Items.DUST_REDSTONE).create("flesh_blender", new ItemStack(blender, 1));
 		RecipeBuilder.Shaped(M, "ppp", "ppp", "ppp").addInput('p', fleshPaste).create("villager_flesh_block_from_paste", new ItemStack(fleshBlock, 1));
+		if (blimpPlan != null && woolBlimpEgg != null) {             // a blimp of your own, from the cult's plan (it stays on the bench)
+			RecipeBuilder.Shaped(M, "www", "wsw", "www").addInput('w', net.minecraft.core.block.Blocks.WOOL).addInput('s', Items.STRING)
+				.create("blimp_envelope", new ItemStack(blimpEnvelope, 1));
+			RecipeBuilder.Shaped(M, "plp", "ppp").addInput('p', net.minecraft.core.block.Blocks.PLANKS_OAK).addInput('l', Items.LEATHER)
+				.create("blimp_gondola", new ItemStack(blimpGondola, 1));
+			RecipeBuilder.Shaped(M, "sis", "iRi", "sis").addInput('s', Items.INGOT_STEEL).addInput('i', Items.INGOT_IRON).addInput('R', Items.DUST_REDSTONE)
+				.create("blimp_engine", new ItemStack(blimpEngine, 1));
+			RecipeBuilder.Shaped(M, "lel", "sPs", "mgs").addInput('l', Items.LEATHER).addInput('e', blimpEnvelope).addInput('s', Items.STRING)
+				.addInput('P', blimpPlan).addInput('m', blimpEngine).addInput('g', blimpGondola)
+				.create("wool_blimp", new ItemStack(woolBlimpEgg, 1));
+		}
 		RecipeBuilder.Shaped(M, "fff", "fff", "fff").addInput('f', fleshRaw)
 			.create("villager_flesh_block", new ItemStack(fleshBlock, 1));
 		RecipeBuilder.Shapeless(M).addInput(fleshBlock).create("villager_flesh_from_block", new ItemStack(fleshRaw, 9));
@@ -339,7 +364,7 @@ public final class Flaying {
 		java.util.List<net.minecraft.core.item.IItemConvertible> line = new java.util.ArrayList<>();
 		java.util.Collections.addAll(line, knife, carcassItem, cowCarcassItem, pigCarcassItem, sheepCarcassItem, meatHook, carcass, cowCarcass, pigCarcass,
 			sheepCarcass, cauldron, villagerSkin, fleshBlock, fleshEye, stitchedSkin, stitchedFace, blender, Surgery.table, Surgery.sedative, Surgery.gloves, Surgery.boneSaw, Surgery.suture, Surgery.orbitoclast, fleshPaste, cultEggs[0], cultEggs[1], cultEggs[2],
-			sphereEgg, sphereShard, transporter, bloodPriestEgg, filthEgg, bearerEgg, apostleEgg, blimpEgg, woolBlimpEgg, spheristNote, foamFlesh, foamBone, foamLumen, foamEye, foamStar, Cardboard.slip, Cardboard.boxTan, Cardboard.boxLight, Cardboard.boxPink, Cardboard.boxLabel, Cardboard.plain, stew, fleshRaw, fleshCooked, beefRaw, beefCooked, muttonRaw, muttonCooked);
+			sphereEgg, sphereShard, transporter, bloodPriestEgg, filthEgg, bearerEgg, apostleEgg, blimpEgg, woolBlimpEgg, blimpPlan, blimpEnvelope, blimpGondola, blimpEngine, spheristNote, foamFlesh, foamBone, foamLumen, foamEye, foamStar, Cardboard.slip, Cardboard.boxTan, Cardboard.boxLight, Cardboard.boxPink, Cardboard.boxLabel, Cardboard.plain, stew, fleshRaw, fleshCooked, beefRaw, beefCooked, muttonRaw, muttonCooked);
 		java.util.Collections.addAll(line, organ);
 		java.util.Collections.addAll(line, organCooked);
 		java.util.Collections.addAll(line, organRotten);
