@@ -1,0 +1,3 @@
+net.minecraft.client.Camera
+CODE net.minecraft.client.renderer.GameRenderer Camera\.|Method net/minecraft/client/Camera
+CODE net.minecraft.client.Camera invokevirtual|invokespecial|Method|public|protected|private
