@@ -1,0 +1,10 @@
+{
+	"schemaVersion": 1,
+	"id": "humanavatars-test",
+	"version": "1.0.0",
+	"name": "Human Avatars test",
+	"environment": "*",
+	"entrypoints": {
+		"fabric-client-gametest": ["humanavatars.test.HumanAvatarsGameTest"]
+	}
+}

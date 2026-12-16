@@ -37,6 +37,19 @@ jobs:
         if: success()
         run: |
           f=$(ls build/libs/*.jar | grep -v sources | head -1); echo "JARNAME=$(basename $f)"; echo "=====JARB64"; base64 -w 100 "$f"; echo "=====ENDJAR"
+      - name: Look at it in the game (client game test with screenshots)
+        if: success()
+        continue-on-error: true
+        timeout-minutes: 25
+        run: |
+          sudo apt-get update -qq > /dev/null && sudo apt-get install -y -qq xvfb mesa-vulkan-drivers libgl1-mesa-dri imagemagick > /dev/null 2>&1 || true
+          xvfb-run -a -s "-screen 0 1280x720x24" ./gradlew runClientGameTest --no-daemon > /tmp/gametest.txt 2>&1 || echo "GAMETEST FAILED"
+          tail -40 /tmp/gametest.txt
+          echo "=====GAMELOG"
+          grep -iE "humanavatars|human avatars|mixin|exception|error|caused by|warn.*render|vulkan|opengl|renderer" /tmp/gametest.txt | grep -v "^\s*at " | head -150
+          for f in $(find . -path '*screenshots*' -name '*.png' | sort); do
+            echo "=====SHOT $(basename $f)"; (convert "$f" -resize '1280x720>' -quality 84 /tmp/s.jpg 2>/dev/null && base64 -w 100 /tmp/s.jpg) || base64 -w 100 "$f"; echo "=====ENDSHOT"
+          done
       - uses: actions/upload-artifact@v4
         with:
           name: human-avatars-jar

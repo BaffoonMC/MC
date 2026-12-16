@@ -6,8 +6,24 @@ version = "${project.version}+${project.minecraft_version}"
 dependencies {
 	minecraft "com.mojang:minecraft:${project.minecraft_version}"
 	implementation "net.fabricmc:fabric-loader:${project.loader_version}"
-	// Only to compile against; the mod itself does not need Fabric API at run time.
-	compileOnly "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
+	// For the in-game test only; the mod itself does not need Fabric API.
+	implementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
+}
+fabricApi {
+	configureTests {
+		createSourceSet = true
+		modId = "humanavatars-test"
+		enableGameTests = false
+		enableClientGameTests = true
+		eula = true
+	}
+}
+loom {
+	runs {
+		configureEach {
+			vmArg "-Dfabric.client.gametest.disableNetworkSynchronizer=true"
+		}
+	}
 }
 processResources {
 	def v = project.version
