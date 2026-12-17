@@ -38,6 +38,8 @@ public class VillageInit implements ModInitializer {
 			new net.minecraft.core.util.collection.NamespaceID(Villagers.MOD_ID, "sack_bearer"), MobSackBearer::new, "entity.btavillagers.sack_bearer.name");
 		net.minecraft.core.entity.EntityDispatcher.getInstance().addMapping(MobThrownHead.class,
 			new net.minecraft.core.util.collection.NamespaceID(Villagers.MOD_ID, "thrown_head"), MobThrownHead::new, "entity.btavillagers.thrown_head.name");
+		net.minecraft.core.entity.EntityDispatcher.getInstance().addMapping(MobBrainswell.class,
+			new net.minecraft.core.util.collection.NamespaceID(Villagers.MOD_ID, "brainswell"), MobBrainswell::new, "entity.btavillagers.brainswell.name");
 		cultSpawns();
 		Villagers.LOG.info("Villagers: " + VillagePieces.all().size() + " village pieces ready.");
 	}
@@ -55,6 +57,7 @@ public class VillageInit implements ModInitializer {
 				if (list == null || list.isEmpty()) continue;           // no monsters here (mushroom isles and the like)
 				list.add(new net.minecraft.core.entity.SpawnListEntry(MobCultist.class, 3));
 				list.add(new net.minecraft.core.entity.SpawnListEntry(MobBloodPriest.class, 1));   // rare, and always alone
+				list.add(new net.minecraft.core.entity.SpawnListEntry(MobBrainswell.class, 1));    // rare
 				list.add(new net.minecraft.core.entity.SpawnListEntry(MobBearer.class, 1));        // rarer still (see canSpawnHere), never without its rider
 				list.add(new net.minecraft.core.entity.SpawnListEntry(MobApostle.class, 1));       // rare, with a few acolytes at his back
 				list.add(new net.minecraft.core.entity.SpawnListEntry(MobBlimp.class, 1));         // rare, high up, one to a stretch of sky

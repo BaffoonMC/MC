@@ -19,7 +19,8 @@
     "/assets/btavillagers/models/entity/sack_bearer_hunchback.geo.json",
     "/assets/btavillagers/models/entity/sack_bearer_stout.geo.json",
     "/assets/btavillagers/models/entity/sack_bearer_lanky.geo.json",
-    "/assets/btavillagers/models/entity/thrown_head.geo.json"
+    "/assets/btavillagers/models/entity/thrown_head.geo.json",
+    "/assets/btavillagers/models/entity/brainswell.geo.json"
   ],
   "renderers": {
     "btavillagers:villager": {
