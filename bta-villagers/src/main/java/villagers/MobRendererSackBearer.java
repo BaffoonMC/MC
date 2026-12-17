@@ -20,6 +20,35 @@ public class MobRendererSackBearer extends MobRenderer<MobSackBearer> {
 	private static final String[] FORM = {"hunchback", "stout", "lanky"};
 	private static final BearerGait GAIT = new BearerGait();
 	private static final java.util.Map<Integer, long[]> SINCE = new java.util.WeakHashMap<>();
+	private static final java.util.Map<Integer, long[]> TOSS = new java.util.WeakHashMap<>();
+	private static final float[] PHASE = new float[2];
+
+	/** Which part of the throw it is in (0 none, 1 reaching, 2 holding, 3 following through) and how far into it, 0..1. */
+	private static float[] throwPhase(MobSackBearer mob) {
+		int p = mob.reaching() ? 1 : mob.holdingHead() ? 2 : mob.followingThrough() ? 3 : 0;
+		long[] s = TOSS.computeIfAbsent(mob.id, k -> new long[]{0, 0});
+		long now = System.nanoTime();
+		if (p != s[0]) { s[0] = p; s[1] = now; }
+		float secs = (now - s[1]) / 1.0E9F, len = p == 1 ? 0.6F : p == 2 ? 0.4F : 0.4F;
+		PHASE[0] = p; PHASE[1] = Math.min(1.0F, secs / len);
+		return PHASE;
+	}
+
+	/** Its throwing arm, on top of its hanging rest: up and back over its shoulder into the sack, held high, then hurled. */
+	private static float throwPose(MobSackBearer mob, long now) {
+		float[] ph = throwPhase(mob);
+		float k = ph[1], e = k * k * (3.0F - 2.0F * k);
+		switch ((int) ph[0]) {
+			case 1: return -4.0F * e;                                            // up, over and back down into the sack on its hump
+			case 2: return -4.0F + 1.0F * e;                                     // the head out, raised high over its head
+			case 3: {                                                            // hurled: fast over and down, then back
+				float swing = Math.min(1.0F, k / 0.25F);
+				float back = k < 0.25F ? 0.0F : (k - 0.25F) / 0.75F;
+				return (-3.0F + 2.3F * swing) * (1.0F - back * back * (3.0F - 2.0F * back));   // ends reaching out in front
+			}
+			default: return 0.0F;
+		}
+	}
 
 	public MobRendererSackBearer() {
 		super(1.3F);
@@ -79,8 +108,11 @@ public class MobRendererSackBearer extends MobRenderer<MobSackBearer> {
 		if (f == MobSackBearer.HUNCHBACK) {
 			// knuckle-walking: each arm swings with the opposite leg; both fists come up together to pound
 			float c = MathHelper.cos(limb * 0.45F);
-			if (ra != null) ra.rotX = -c * 0.45F * amt - 1.5F * raise;
+			float throwArm = throwPose(mob, now);
+			if (ra != null) ra.rotX = -c * 0.45F * amt * (throwArm == 0.0F ? 1.0F : 0.0F) - 1.5F * raise + throwArm;
 			if (la != null) la.rotX = c * 0.45F * amt - 1.5F * raise;
+			BoneTransform held = model.getTransform("held");                     // the head in its hand, once it is out
+			if (held != null) held.visible = mob.holdingHead() || mob.reaching() && throwPhase(mob)[1] > 0.6F;
 		} else {
 			if (ra != null) ra.rotX = g.armR - 1.9F * raise + MathHelper.sin(t * 0.05F) * 0.03F;
 			if (la != null) { la.rotX = g.armL; la.rotZ = g.armLRoll; }

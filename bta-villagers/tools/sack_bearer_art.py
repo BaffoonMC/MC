@@ -6,8 +6,10 @@ each built to a different shape, and each with a great sack on its back where th
   1 the Stout     - short and enormously broad, a barrel of a body on stumpy legs, its head sunk into its shoulders
   2 the Lanky     - tall and thin, long-legged and long-armed, its small head craned forward, the sack hanging off it
 
-The Stout and the Lanky carry a stake with a head on it, as the Bearer does; the Hunchback drags its fists.
-Skins: one per head (the Bearer's four) and, for the two with stakes, per head on the stake (four of those).
+The Stout and the Lanky carry a stake with a head on it, as the Bearer does; the Hunchback drags its fists, and pulls
+dead villagers' heads out of its sack to throw (the one in its hand is the 'held' bone; the flying one is
+MobThrownHead, drawn from thrown_head/N.png, the same four heads).
+Skins: one per head (the Bearer's four) and per head on the stake or in the hand (four of those).
 
     python3 tools/sack_bearer_art.py
 """
@@ -129,6 +131,11 @@ biped(F, leg_h=34, leg_w=5, leg_x=4, hips=((-7, 32, -4), (14, 9, 8)), torso=((-9
       shoulder=(11.5, 64), arm=(5, 38), fist=(7, 6), sack=((-8, 44, 5), (16, 20, 9)), knot=((-3, 63, 7), (6, 5, 6)),
       bands=(48, 57))
 FORMS.append(F)
+# the Hunchback's throwing hand: a head pulled out of the sack, gripped by the hair (shown only while it throws)
+F = FORMS[0]
+F.bone('held', 'rightArm', [-18, 13, 0])
+F.cube('held', (-22, 1, -4), (8, 10, 8), 'trophy')
+F.cube('held', (-19, 0, -6), (2, 4, 2), 'trophynose')
 for F in FORMS:
     if F.has_stake:
         F.hand = stake(F, hi=30 if F.name == 'stout' else 34)
@@ -182,7 +189,7 @@ if __name__ == '__main__':
         S, uvs, spots = sheet_for(F)
         json.dump(geo(F, uvs), open(os.path.join(RES, 'models/entity/sack_bearer_%s.geo.json' % F.name), 'w'), indent=1)
         for hi_, Hd in enumerate(ba.HEADS):
-            for ti, Tr in enumerate(TROPHIES if F.has_stake else [None]):
+            for ti, Tr in enumerate(TROPHIES):
                 sh = S.copy()
                 (fu, fv), (nu, nv) = spots['face'], spots['facenose']
                 sh[fv:fv + 18, fu:fu + 32] = Hd[0:18, 0:32]; sh[nv:nv + 6, nu:nu + 8] = Hd[0:6, 24:32]
@@ -192,3 +199,14 @@ if __name__ == '__main__':
                 Image.fromarray(sh).save(os.path.join(out, '%d_%d_%d.png' % (fi, hi_, ti)))
         print(F.name, 'hand', None if not F.has_stake else F.hand.round(2))
     Image.fromarray(ct.egg((172, 120, 108), (150, 128, 90), 13)).save(os.path.join(RES, 'textures/item/egg_sack_bearer.png'))
+    # the thrown heads: a villager's head and nose on a villager's sheet layout, nothing else
+    hd = os.path.join(RES, 'textures/entity/thrown_head'); os.makedirs(hd, exist_ok=True)
+    for i, Tr in enumerate(TROPHIES):
+        T = np.zeros((32, 64, 4), np.uint8); T[0:18, 0:32] = Tr[0:18, 0:32]; T[0:6, 24:32] = Tr[0:6, 24:32]
+        Image.fromarray(T).save(os.path.join(hd, '%d.png' % i))
+    geo_h = {'format_version': '1.10.0', 'geometry.btavillagers.thrown_head': {'texturewidth': 64, 'textureheight': 32,
+             'visible_bounds_width': 1, 'visible_bounds_height': 1, 'visible_bounds_offset': [0, 0.3, 0],
+             'bones': [{'name': 'head', 'pivot': [0, 5, 0], 'cubes': [
+                 {'origin': [-4, 0, -4], 'size': [8, 10, 8], 'uv': [0, 0]},
+                 {'origin': [-1, -1, -6], 'size': [2, 4, 2], 'uv': [24, 0]}]}]}}
+    json.dump(geo_h, open(os.path.join(RES, 'models/entity/thrown_head.geo.json'), 'w'), indent=1)

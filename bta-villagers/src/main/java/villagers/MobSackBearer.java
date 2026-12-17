@@ -12,11 +12,14 @@ import org.joml.primitives.AABBd;
 /**
  * Sack Bearers: more of the cult's stitched giants, made like the Bearer (tools/sack_bearer_art.py) but each to its
  * own shape, a great sack on its back where the Bearer has its saddle and no one riding it:
- *  - the Hunchback, bent double under its sack, dragging its fists - it pounds the ground with both;
+ *  - the Hunchback, bent double under its sack, dragging its fists - it pounds the ground with both, and from further
+ *    off it reaches back into its sack, pulls out a dead villager's head and hurls it at you (MobThrownHead);
  *  - the Stout, short and enormously broad, and the Lanky, tall and thin - both bring a stake down like the Bearer.
  * Each wears one of the Bearer's four heads, and the two with stakes carry one of four heads on them.
  *
- * Its form, head and trophy ride in synced bytes; bit 0 of the skin variant tells the renderer it is winding up.
+ * Its form, head and trophy ride in synced bytes (the Hunchback's "trophy" is the head in its hand, a new one each
+ * throw). The skin variant tells the renderer what it is doing: bit 0 winding up a blow; bit 1 reaching into its
+ * sack, bit 2 holding a head up ready, bit 3 following through after the throw.
  */
 public class MobSackBearer extends MobMonster {
 	public static final int FORMS = 3, HEADS = 4, TROPHIES = 4;
@@ -24,6 +27,10 @@ public class MobSackBearer extends MobMonster {
 	private static final int DATA_FORM = 16, DATA_HEAD = 17, DATA_TROPHY = 18;
 	private static final float[][] SIZE = {{2.0F, 2.8F}, {2.4F, 3.3F}, {1.4F, 4.4F}};
 	private static final int WIND = 14;
+	// the throw: reach back into the sack, pull a head out and hold it high, hurl it, follow through
+	private static final int REACH = 12, HOLD = REACH + 8, FOLLOW = HOLD + 8;
+	private int toss, tossCd = 50;
+	private Entity tossAt;
 	private int slam, sizedFor = -1;
 	private int lastStride = Integer.MIN_VALUE;
 
@@ -50,8 +57,11 @@ public class MobSackBearer extends MobMonster {
 
 	public int form() { return Math.floorMod(this.entityData.getByte(DATA_FORM), FORMS); }
 	public int headVariant() { return Math.floorMod(this.entityData.getByte(DATA_HEAD), HEADS); }
-	public int trophy() { return form() == HUNCHBACK ? 0 : Math.floorMod(this.entityData.getByte(DATA_TROPHY), TROPHIES); }
+	public int trophy() { return Math.floorMod(this.entityData.getByte(DATA_TROPHY), TROPHIES); }
 	public boolean windingUp() { return (this.getSkinVariant() & 1) != 0; }
+	public boolean reaching() { return (this.getSkinVariant() & 2) != 0; }
+	public boolean holdingHead() { return (this.getSkinVariant() & 4) != 0; }
+	public boolean followingThrough() { return (this.getSkinVariant() & 8) != 0; }
 
 	private void fitSize() {
 		int f = form();
@@ -88,18 +98,53 @@ public class MobSackBearer extends MobMonster {
 				this.world.playSoundAtEntity(null, this, "btavillagers:bearer_step", 0.7F + this.walkAnimSpeed * 0.6F, (form() == LANKY ? 1.1F : 0.9F) + this.random.nextFloat() * 0.2F);
 			lastStride = stride;
 		}
-		this.moveSpeed = form() == LANKY ? 0.7F : form() == STOUT ? 0.45F : 0.55F;
+		this.moveSpeed = toss > 0 ? 0.0F : form() == LANKY ? 0.7F : form() == STOUT ? 0.45F : 0.55F;
+		if (form() == HUNCHBACK) tickToss();
 		if (slam > 0) {
 			Entity t = this.getTarget();
 			if (t != null) this.lookAt(t, 30.0F, 30.0F);
 			if (++slam >= WIND) doSlam();
 		}
-		int v = slam > 0 ? 1 : 0;
+		int v = (slam > 0 ? 1 : 0) | (toss > 0 && toss < REACH ? 2 : 0) | (toss >= REACH && toss < HOLD ? 4 : 0) | (toss >= HOLD ? 8 : 0);
 		if (this.getSkinVariant() != v) this.setSkinVariant(v);
+	}
+
+	/** The Hunchback, kept at a distance, throws heads. */
+	private void tickToss() {
+		if (tossCd > 0) tossCd--;
+		Entity t = this.getTarget();
+		if (toss == 0) {
+			if (tossCd > 0 || slam > 0 || t == null || !t.isAlive() || !this.onGround) return;
+			float d = this.distanceTo(t);
+			if (d < 5.0F || d > 18.0F || !this.canEntityBeSeen(t) || this.random.nextInt(12) != 0) return;
+			toss = 1; tossAt = t;
+			this.entityData.set(DATA_TROPHY, (byte) this.random.nextInt(TROPHIES));    // whichever comes out of the sack
+			this.world.playSoundAtEntity(null, this, "btavillagers:bearer_idle", 1.2F, 1.2F);
+			return;
+		}
+		toss++;
+		if (tossAt != null && tossAt.isAlive()) this.lookAt(tossAt, 30.0F, 30.0F);
+		if (toss == HOLD) throwHead(tossAt);
+		if (toss >= FOLLOW) { toss = 0; tossCd = 60 + this.random.nextInt(50); tossAt = null; }
+	}
+
+	private void throwHead(Entity t) {
+		if (t == null || !t.isAlive()) return;
+		double a = Math.toRadians(this.yBodyRot);
+		// from its raised right hand: up over its shoulder, a little to its right
+		double sx = this.x - Math.sin(a) * 0.6 - Math.cos(a) * 1.0, sy = this.y + 3.0, sz = this.z + Math.cos(a) * 0.6 - Math.sin(a) * 1.0;
+		double dx = t.x - sx, dz = t.z - sz, dy = (t.y + t.bbHeight * 0.5) - sy;
+		double horiz = Math.sqrt(dx * dx + dz * dz);
+		double speed = 0.75 + Math.min(0.45, horiz * 0.02);               // harder the further it has to go
+		double time = Math.max(4.0, horiz / speed);
+		double vy = dy / time + 0.04 * time;                               // what it falls by on the way (gravity 0.08 a tick)
+		this.world.entityJoinedWorld(MobThrownHead.thrown(this.world, this, trophy(), sx, sy, sz, dx / time, Math.min(1.2, vy), dz / time));
+		this.world.playSoundAtEntity(null, this, "btavillagers:bearer_slam_raise", 1.0F, 1.4F);
 	}
 
 	@Override
 	protected void attackEntity(Entity target, float distance) {
+		if (toss > 0) return;
 		float reach = form() == LANKY ? 4.6F : 3.8F;
 		if (slam == 0 && this.attackTime <= 0 && distance < reach && Math.abs(target.y - this.y) < 3.0) {
 			slam = 1;
@@ -143,6 +188,6 @@ public class MobSackBearer extends MobMonster {
 		if (tag.containsKey("Head")) this.entityData.set(DATA_HEAD, (byte) Math.floorMod(tag.getInteger("Head"), HEADS));
 		if (tag.containsKey("Trophy")) this.entityData.set(DATA_TROPHY, (byte) Math.floorMod(tag.getInteger("Trophy"), TROPHIES));
 		fitSize();
-		slam = 0;
+		slam = 0; toss = 0;
 	}
 }
