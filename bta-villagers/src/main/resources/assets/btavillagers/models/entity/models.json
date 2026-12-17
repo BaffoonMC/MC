@@ -11,7 +11,8 @@
     "/assets/btavillagers/models/entity/apostle.geo.json",
     "/assets/btavillagers/models/entity/blimp.geo.json",
     "/assets/btavillagers/models/entity/snatcher.geo.json",
-    "/assets/btavillagers/models/entity/grid_shape.geo.json"
+    "/assets/btavillagers/models/entity/grid_shape.geo.json",
+    "/assets/btavillagers/models/entity/hauler.geo.json"
   ],
   "renderers": {
     "btavillagers:villager": {
