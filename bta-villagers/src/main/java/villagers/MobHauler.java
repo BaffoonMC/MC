@@ -10,9 +10,10 @@ import net.minecraft.core.world.World;
 import org.joml.primitives.AABBd;
 
 /**
- * The Hauler (working name): the cult's other beast of burden, four-legged and hulking, its head hung low in front
- * with a heavy nose (tools/hauler_art.py). It carries a wicker pack on its rump and wears a harness collar with a
- * ring for reins - for the rider it will carry later; for now it goes about alone.
+ * The Hauler (working name): the cult's other beast of burden, four-legged, hulking and golem-like, its head hung
+ * low in front with a heavy nose (tools/hauler_art.py). It carries a big sack roped onto its back and wears a harness
+ * collar with rings for reins - for the rider it will carry later; for now it goes about alone. Each one is made of
+ * something: corpse flesh, mossy stone, fired clay, riveted iron or root-bound mud (its own synced byte).
  *
  * It fights by ramming: it drops its head (a wind-up you can see), then drives it up and through whatever is in
  * front of it, throwing it back and into the air. It leaves the cult's own alone.
@@ -21,6 +22,9 @@ import org.joml.primitives.AABBd;
  */
 public class MobHauler extends MobMonster {
 	private static final int RAM_WIND = 12, RAM_HIT = RAM_WIND + 1, RAM_END = RAM_WIND + 9;
+	/** What it is made of: 0 flesh, 1 stone, 2 clay, 3 iron, 4 mud. */
+	public static final int KINDS = 5;
+	private static final int DATA_KIND = 16;
 	private int ram;
 	private int lastStride = Integer.MIN_VALUE;
 
@@ -31,8 +35,17 @@ public class MobHauler extends MobMonster {
 		this.muteStepSounds = true;                                       // its own steps, on its own footfalls (see tick)
 		this.moveSpeed = 0.6F;
 		this.attackStrength = 8;
+		this.entityData.set(DATA_KIND, (byte) this.random.nextInt(KINDS));
 		this.setHealthRaw(this.getMaxHealth());
 	}
+
+	@Override
+	protected void defineSynchedData() {
+		super.defineSynchedData();
+		this.entityData.define(DATA_KIND, (byte) 0, Byte.class);
+	}
+
+	public int kind() { return Math.floorMod(this.entityData.getByte(DATA_KIND), KINDS); }
 
 	@Override public int getMaxHealth() { return 100; }
 	@Override protected boolean canDespawn() { return false; }
@@ -106,11 +119,13 @@ public class MobHauler extends MobMonster {
 	@Override
 	public void addAdditionalSaveData(CompoundTag tag) {
 		super.addAdditionalSaveData(tag);
+		tag.putInt("Kind", kind());
 	}
 
 	@Override
 	public void readAdditionalSaveData(CompoundTag tag) {
 		super.readAdditionalSaveData(tag);
+		if (tag.containsKey("Kind")) this.entityData.set(DATA_KIND, (byte) Math.floorMod(tag.getInteger("Kind"), KINDS));
 		ram = 0;
 	}
 }

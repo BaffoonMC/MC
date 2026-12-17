@@ -26,7 +26,7 @@ public class MobRendererHauler extends MobRenderer<MobHauler> {
 
 	@Override
 	public void loadEntityTexture(MobHauler mob) {
-		this.renderDispatcher.textureManager.loadTexture("/assets/btavillagers/textures/entity/hauler.png").bind();
+		this.renderDispatcher.textureManager.loadTexture("/assets/btavillagers/textures/entity/hauler_" + mob.kind() + ".png").bind();
 	}
 
 	@Override
