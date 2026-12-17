@@ -34,6 +34,8 @@ public class VillageInit implements ModInitializer {
 			new net.minecraft.core.util.collection.NamespaceID(Villagers.MOD_ID, "grid_shape"), MobGridShape::new, "entity.btavillagers.grid_shape.name");
 		net.minecraft.core.entity.EntityDispatcher.getInstance().addMapping(MobHauler.class,
 			new net.minecraft.core.util.collection.NamespaceID(Villagers.MOD_ID, "hauler"), MobHauler::new, "entity.btavillagers.hauler.name");
+		net.minecraft.core.entity.EntityDispatcher.getInstance().addMapping(MobSackBearer.class,
+			new net.minecraft.core.util.collection.NamespaceID(Villagers.MOD_ID, "sack_bearer"), MobSackBearer::new, "entity.btavillagers.sack_bearer.name");
 		cultSpawns();
 		Villagers.LOG.info("Villagers: " + VillagePieces.all().size() + " village pieces ready.");
 	}
