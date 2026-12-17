@@ -13,7 +13,9 @@ import org.joml.primitives.AABBd;
  * The Hauler (working name): the cult's other beast of burden, four-legged, hulking and golem-like, its head hung
  * low in front with a heavy nose (tools/hauler_art.py). It carries a big sack roped onto its back and wears a harness
  * collar with rings for reins - for the rider it will carry later; for now it goes about alone. Each one is made of
- * something: corpse flesh, mossy stone, fired clay, riveted iron or root-bound mud (its own synced byte).
+ * something: corpse flesh, mossy stone, fired clay, riveted iron or root-bound mud; and each has one of four forms:
+ * the Hauler itself, the Brute (an ape-like knuckle-walker), the Crawler (low and wide as a tortoise) or the
+ * Strider (tall on long legs). Both ride in synced bytes.
  *
  * It fights by ramming: it drops its head (a wind-up you can see), then drives it up and through whatever is in
  * front of it, throwing it back and into the air. It leaves the cult's own alone.
@@ -25,17 +27,23 @@ public class MobHauler extends MobMonster {
 	/** What it is made of: 0 flesh, 1 stone, 2 clay, 3 iron, 4 mud. */
 	public static final int KINDS = 5;
 	private static final int DATA_KIND = 16;
+	/** Its shape: 0 Hauler, 1 Brute, 2 Crawler, 3 Strider; and each one's hitbox (width, height). */
+	public static final int FORMS = 4;
+	private static final int DATA_FORM = 17;
+	private static final float[][] SIZE = {{1.9F, 2.4F}, {2.0F, 2.5F}, {2.0F, 1.8F}, {1.4F, 3.3F}};
+	private int sizedFor = -1;
 	private int ram;
 	private int lastStride = Integer.MIN_VALUE;
 
 	public MobHauler(World world) {
 		super(world);
-		this.setSize(1.9F, 2.4F);
 		this.footSize = 1.0F;                                             // it steps up a block without breaking stride
 		this.muteStepSounds = true;                                       // its own steps, on its own footfalls (see tick)
 		this.moveSpeed = 0.6F;
 		this.attackStrength = 8;
 		this.entityData.set(DATA_KIND, (byte) this.random.nextInt(KINDS));
+		this.entityData.set(DATA_FORM, (byte) this.random.nextInt(FORMS));
+		fitSize();
 		this.setHealthRaw(this.getMaxHealth());
 	}
 
@@ -43,6 +51,14 @@ public class MobHauler extends MobMonster {
 	protected void defineSynchedData() {
 		super.defineSynchedData();
 		this.entityData.define(DATA_KIND, (byte) 0, Byte.class);
+		this.entityData.define(DATA_FORM, (byte) 0, Byte.class);
+	}
+
+	public int form() { return Math.floorMod(this.entityData.getByte(DATA_FORM), FORMS); }
+
+	private void fitSize() {
+		int f = form();
+		if (f != sizedFor) { sizedFor = f; this.setSize(SIZE[f][0], SIZE[f][1]); }
 	}
 
 	public int kind() { return Math.floorMod(this.entityData.getByte(DATA_KIND), KINDS); }
@@ -70,6 +86,7 @@ public class MobHauler extends MobMonster {
 
 	@Override
 	public void tick() {
+		fitSize();                                                        // (the client learns its form after it is made)
 		super.tick();
 		if (this.world.isClientSide) return;
 		// a footstep each time a foot comes down (two to a stride of the walk animation)
@@ -120,12 +137,15 @@ public class MobHauler extends MobMonster {
 	public void addAdditionalSaveData(CompoundTag tag) {
 		super.addAdditionalSaveData(tag);
 		tag.putInt("Kind", kind());
+		tag.putInt("Form", form());
 	}
 
 	@Override
 	public void readAdditionalSaveData(CompoundTag tag) {
 		super.readAdditionalSaveData(tag);
 		if (tag.containsKey("Kind")) this.entityData.set(DATA_KIND, (byte) Math.floorMod(tag.getInteger("Kind"), KINDS));
+		this.entityData.set(DATA_FORM, (byte) (tag.containsKey("Form") ? Math.floorMod(tag.getInteger("Form"), FORMS) : 0));
+		fitSize();
 		ram = 0;
 	}
 }

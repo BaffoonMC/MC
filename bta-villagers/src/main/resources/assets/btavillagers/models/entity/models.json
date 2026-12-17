@@ -12,7 +12,10 @@
     "/assets/btavillagers/models/entity/blimp.geo.json",
     "/assets/btavillagers/models/entity/snatcher.geo.json",
     "/assets/btavillagers/models/entity/grid_shape.geo.json",
-    "/assets/btavillagers/models/entity/hauler.geo.json"
+    "/assets/btavillagers/models/entity/hauler.geo.json",
+    "/assets/btavillagers/models/entity/hauler_brute.geo.json",
+    "/assets/btavillagers/models/entity/hauler_crawler.geo.json",
+    "/assets/btavillagers/models/entity/hauler_strider.geo.json"
   ],
   "renderers": {
     "btavillagers:villager": {

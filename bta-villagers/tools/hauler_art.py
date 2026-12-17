@@ -2,7 +2,9 @@
 low in front with a heavy nose, a harness collar round its neck (with rings for reins, for the rider it will carry
 later) and a big sack roped onto its back. Model (geo json), its skins and the spawn-egg icon.
 
-Five kinds, one skin each (MobHauler picks one when it is made):
+Four forms - the Hauler itself (long body, four thick legs), the Brute (an ape-like knuckle-walker), the Crawler
+(low and wide as a tortoise) and the Strider (tall on long legs, a long rearing neck) - each in five kinds, one skin
+each (MobHauler picks a form and a kind when it is made):
   0 flesh  - the mod's stitched skin, greyed like a corpse, raw below the knee (the flesh block texture)
   1 stone  - cracked grey stone, moss on its back and creeping up its legs, eyes glowing amber
   2 clay   - fired red clay, dried and split, the cult's circle pressed into its brow, eyes like embers
@@ -169,7 +171,10 @@ def body(face, w, h, rng):
     F = surf(w, h, rng)
     if face == 'top':
         mark_v(F, w // 2, 0, h, rng); return top_growth(F, rng)
-    if face in ('west', 'east'):
+    if face in ('west', 'east') and (w < 15 or h < 11):
+        mark_v(F, w // 2, 2, h - 2, rng); F[h - 1, :] = shade(F[h - 1:h, :], 0.8)[0]
+        if K['top']: top_growth(F, rng, edge_rows=2)
+    elif face in ('west', 'east'):
         x0 = rng.randrange(3, w - 11); y0 = rng.randrange(2, h - 8)
         if K['seam'] in ('stitch', 'plate'):                   # a patch / a plate, edged
             F[y0:y0 + 6, x0:x0 + 8] = shade(surf(8, 6, rng), 1.1)
@@ -191,6 +196,7 @@ def leg(face, w, h, rng):
     if face == 'bottom':
         return noise_fill(w, h, [(58, 30, 30), (48, 24, 24), (66, 36, 34)] if K['seam'] == 'stitch' else [(48, 46, 44), (40, 38, 36)], rng)
     F = surf(w, h, rng); Fl = tiled(K['lower'], w, h, rng)
+    if h < 14: return shade(Fl, 0.92)                     # a fist or a stub: all worn
     for x in range(w):                                     # worn through / grown over below the knee, ragged
         edge = h - rng.choice([8, 9, 9, 10, 11])
         F[edge:, x] = Fl[edge:, x]
@@ -216,8 +222,8 @@ def head(face, w, h, rng):
             for (y, x) in ((0, 7), (0, 8), (1, 6), (1, 9), (2, 7), (2, 8)): F[y, x] = px((255, 120, 70))
         else:
             mark_v(F, w // 2, 0, 3, rng)
-        eyes(F, 3, 4); eyes(F, w - 6, 4)
-        F[12:h, :] = shade(F[12:h, :], 0.88)
+        el = max(1, w // 2 - 5); eyes(F, el, 4); eyes(F, w - 3 - el, 4)
+        F[min(12, h - 4):h, :] = shade(F[min(12, h - 4):h, :], 0.88)
         mark_h(F, h - 3, 1, w - 1, rng)
         if K['top']: top_growth(F, rng, edge_rows=1)
     if face in ('west', 'east'):
@@ -241,7 +247,7 @@ def jaw(face, w, h, rng):
     F = shade(surf(w, h, rng), 0.7)
     if face == 'front':                                    # 14 x 4: a gum line, a few crooked teeth
         F[0, :] = px(K['gum'])
-        for x in (1, 3, 6, 9, 12):
+        for x in [t for t in (1, 3, 6, 9, 12) if t < w - 1]:
             F[0, x] = px(K['teeth'])
             if x in (3, 9): F[1, x] = px(tuple(int(c * 0.9) for c in K['teeth']))
         F[h - 1, :] = shade(F[h - 1:h, :], 0.8)[0]
@@ -268,7 +274,7 @@ def sack(face, w, h, rng):
     if face in ('west', 'east', 'back', 'front'):
         F[h - 1, :] = shade(F[h - 1:h, :], 0.7)[0]; F[h - 2, :] = shade(F[h - 2:h - 1, :], 0.85)[0]
         F[0, :] = shade(F[0:1, :], 1.08)[0]
-    if face in ('west', 'east') and w >= 10 and h >= 7:    # a patch sewn on
+    if face in ('west', 'east') and w >= 11 and h >= 7:    # a patch sewn on
         x0, y0 = rng.randrange(2, w - 8), rng.randrange(1, h - 5)
         F[y0:y0 + 4, x0:x0 + 6] = noise_fill(6, 4, [K['patch'], tuple(int(c * 0.92) for c in K['patch'])], rng)
         for x in range(x0, x0 + 6, 2): F[y0, x] = F[y0 + 3, x] = px(STITCH)
@@ -297,20 +303,89 @@ def rope(face, w, h, rng):
             if (x + y) % 3 == 0: F[y, x] = shade(F[y:y+1, x:x+1], 0.78)[0, 0]
     return F
 
-# ---------- the boxes ----------
-BONES = [
-    ('body', None, [0, 21, 3]),
-    ('sack', 'body', [0, 36, 4]),
-    ('neck', 'body', [0, 29, -10]),
-    ('head', 'neck', [0, 29, -13]),
-    ('jaw', 'head', [0, 18, -14]),
-    ('rightFrontLeg', None, [-5, 23, -6]),
-    ('leftFrontLeg', None, [5, 23, -6]),
-    ('rightHindLeg', None, [-5, 23, 10]),
-    ('leftHindLeg', None, [5, 23, 10]),
-]
-CUBES = []
-def cube(bone, o, s, uv, paint, mirror=False): CUBES.append((bone, o, s, uv, paint, mirror))
+# ---------- the four forms ----------
+# Each form: its bones (name, parent, pivot) and its boxes (bone, origin, size, painter, uv key, mirror). Boxes with
+# the same uv key share their place on the sheet (a mirrored leg uses its twin's). Places are packed automatically.
+def sack_on(bone, o, s, ropes_z, rope_lo, knot_at, top=None):
+    """a sack and its ropes: the sack at o/s, a bulge on top, its tied end, each rope over it then round the body"""
+    x0, y0, z0 = o; w, h, d = s
+    out = [(bone, [x0, y0, z0], [w, h, d], sack, 'sack', False)]
+    if top: out.append((bone, top[0], top[1], sack_top, 'sacktop', False))
+    out.append((bone, knot_at, [5, 6, 3], knot, 'knot', False))
+    rw = w + 1; lo_y, lo_w = rope_lo
+    for z in ropes_z:
+        out.append((bone, [-rw / 2, y0 - 0.5, z], [rw, h + 1 + (top[1][1] if top else 0), 1], rope, 'ropeU', False))
+        out.append((bone, [-(lo_w + 1) / 2, lo_y - 0.5, z], [lo_w + 1, y0 - lo_y + 1, 1], rope, 'ropeL', False))
+    return out
+
+FORMS = {}
+# 0 the Hauler: long body on four thick legs, head hung low in front
+FORMS['hauler'] = dict(bones=[
+    ('body', None, [0, 21, 3]), ('sack', 'body', [0, 36, 4]), ('neck', 'body', [0, 29, -10]), ('head', 'neck', [0, 29, -13]),
+    ('jaw', 'head', [0, 18, -14]), ('rightFrontLeg', None, [-5, 23, -6]), ('leftFrontLeg', None, [5, 23, -6]),
+    ('rightHindLeg', None, [-5, 23, 10]), ('leftHindLeg', None, [5, 23, 10])],
+    cubes=[('body', [-9, 21, -10], [18, 16, 26], body, 'body', False),
+           ('body', [-7, 17, -7], [14, 4, 20], belly, 'belly', False),
+           *sack_on('sack', [-10, 36, -7], [20, 13, 22], (-6, 12), (21, 18), [-2.5, 40, 15], top=([-8, 49, -3], [16, 3, 13])),
+           ('neck', [-5, 24, -17], [10, 10, 8], neck, 'neck', False),
+           ('neck', [-5.5, 23.5, -13], [11, 11, 3], collar, 'collar', False),
+           ('head', [-8, 18, -28], [16, 17, 15], head, 'head', False),
+           ('head', [-2, 20, -31], [4, 9, 3], nose, 'nose', False),
+           ('jaw', [-7, 14, -27], [14, 4, 13], jaw, 'jaw', False),
+           ('rightFrontLeg', [-9, 0, -10], [8, 23, 8], leg, 'legF', False), ('leftFrontLeg', [1, 0, -10], [8, 23, 8], leg, 'legF', True),
+           ('rightHindLeg', [-9, 0, 6], [8, 23, 8], leg, 'legH', False), ('leftHindLeg', [1, 0, 6], [8, 23, 8], leg, 'legH', True)])
+# 1 the Brute: an ape-like knuckle-walker, huge chest and shoulders, long arms to the ground, short hind legs,
+#   its head slung low under its shoulders; the sack slung across its hips
+FORMS['brute'] = dict(bones=[
+    ('body', None, [0, 16, 4]), ('sack', 'body', [0, 26, 8]), ('neck', 'body', [0, 32, -10]), ('head', 'neck', [0, 30, -13]),
+    ('jaw', 'head', [0, 22, -14]), ('rightArm', 'body', [-15, 37, -4]), ('leftArm', 'body', [15, 37, -4]),
+    ('rightLeg', None, [-5, 16, 10]), ('leftLeg', None, [5, 16, 10])],
+    cubes=[('body', [-11, 20, -10], [22, 20, 14], body, 'chest', False),
+           ('body', [-8, 14, 2], [16, 12, 14], body, 'hips', False),
+           *sack_on('sack', [-9, 26, 0], [18, 11, 17], (3, 12), (14, 16), [-2.5, 27, 17], top=([-7, 37, 3], [14, 3, 11])),
+           ('neck', [-5, 27, -14], [10, 9, 5], neck, 'neck', False),
+           ('neck', [-5.5, 26.5, -13], [11, 10, 3], collar, 'collar', False),
+           ('head', [-7, 22, -26], [14, 15, 13], head, 'head', False),
+           ('head', [-2, 23, -29], [4, 9, 3], nose, 'nose', False),
+           ('jaw', [-6, 18, -25], [12, 4, 11], jaw, 'jaw', False),
+           ('rightArm', [-19, 6, -8], [8, 33, 8], leg, 'arm', False), ('leftArm', [11, 6, -8], [8, 33, 8], leg, 'arm', True),
+           ('rightArm', [-19.5, 0, -9], [9, 6, 10], leg, 'fist', False), ('leftArm', [10.5, 0, -9], [9, 6, 10], leg, 'fist', True),
+           ('rightLeg', [-9, 0, 6], [8, 16, 8], leg, 'legH', False), ('leftLeg', [1, 0, 6], [8, 16, 8], leg, 'legH', True)])
+# 2 the Crawler: low and wide as a tortoise, stubby legs splayed out, its head carried just off the ground; a pile of
+#   two sacks roped onto its broad back
+FORMS['crawler'] = dict(bones=[
+    ('body', None, [0, 12, 2]), ('sack', 'body', [0, 22, 3]), ('neck', 'body', [0, 15, -11]), ('head', 'neck', [0, 13, -16]),
+    ('jaw', 'head', [0, 6, -17]), ('rightFrontLeg', None, [-11, 14, -6]), ('leftFrontLeg', None, [11, 14, -6]),
+    ('rightHindLeg', None, [-11, 14, 10]), ('leftHindLeg', None, [11, 14, 10])],
+    cubes=[('body', [-12, 10, -12], [24, 12, 28], body, 'body', False),
+           ('body', [-10, 7, -10], [20, 3, 24], belly, 'belly', False),
+           *sack_on('sack', [-11, 22, -9], [22, 11, 24], (-3, 9), (10, 24), [-2.5, 24, 15]),
+           ('sack', [-7, 33, -4], [14, 8, 14], sack_top, 'sack2', False),
+           ('sack', [-7.5, 32.5, 2], [15, 9, 1], rope, 'rope2', False),
+           ('neck', [-5, 11, -17], [10, 8, 6], neck, 'neck', False),
+           ('neck', [-5.5, 10.5, -15], [11, 9, 3], collar, 'collar', False),
+           ('head', [-7, 6, -28], [14, 13, 12], head, 'head', False),
+           ('head', [-2, 7, -31], [4, 8, 3], nose, 'nose', False),
+           ('jaw', [-6, 3, -27], [12, 3, 10], jaw, 'jaw', False),
+           ('rightFrontLeg', [-16, 0, -10], [9, 14, 9], leg, 'legF', False), ('leftFrontLeg', [7, 0, -10], [9, 14, 9], leg, 'legF', True),
+           ('rightHindLeg', [-16, 0, 6], [9, 14, 9], leg, 'legH', False), ('leftHindLeg', [7, 0, 6], [9, 14, 9], leg, 'legH', True)])
+# 3 the Strider: tall on four long legs, a small high body, a long neck rearing up in front with the head hung
+#   forward off the top of it; one long sack along its back
+FORMS['strider'] = dict(bones=[
+    ('body', None, [0, 36, 2]), ('sack', 'body', [0, 46, 3]), ('neck', 'body', [0, 40, -15]), ('head', 'neck', [0, 52, -20]),
+    ('jaw', 'head', [0, 46, -21]), ('rightFrontLeg', None, [-5, 36, -7]), ('leftFrontLeg', None, [5, 36, -7]),
+    ('rightHindLeg', None, [-5, 36, 10]), ('leftHindLeg', None, [5, 36, 10])],
+    cubes=[('body', [-8, 34, -11], [16, 12, 26], body, 'body', False),
+           ('body', [-6, 31, -8], [12, 3, 20], belly, 'belly', False),
+           *sack_on('sack', [-7, 46, -6], [14, 9, 18], (-3, 7), (34, 16), [-2.5, 47, 12]),
+           ('neck', [-4, 38, -20], [8, 16, 10], neck, 'neck', False),
+           ('neck', [-4.5, 41.5, -20.5], [9, 6, 11], collar, 'collar', False),
+           ('head', [-6, 46, -32], [12, 12, 12], head, 'head', False),
+           ('head', [-1.5, 45, -35], [3, 9, 3], nose, 'nose', False),
+           ('jaw', [-5, 43, -31], [10, 3, 10], jaw, 'jaw', False),
+           ('rightFrontLeg', [-8, 0, -10], [6, 36, 6], leg, 'legF', False), ('leftFrontLeg', [2, 0, -10], [6, 36, 6], leg, 'legF', True),
+           ('rightHindLeg', [-8, 0, 7], [6, 36, 6], leg, 'legH', False), ('leftHindLeg', [2, 0, 7], [6, 36, 6], leg, 'legH', True)])
+FORM_NAMES = ['hauler', 'brute', 'crawler', 'strider']
 
 # faces as the game lays them out on the sheet (as ~/tools/geo_render.py draws them):
 # west (-x) at (u, v+d), front (-z) at (u+d, v+d), east (+x) at (u+d+w, v+d), back (+z) at (u+2d+w, v+d),
@@ -320,55 +395,56 @@ def face_rects(uv, s):
     return {'west': (u, v + d, d, h), 'front': (u + d, v + d, w, h), 'east': (u + d + w, v + d, d, h),
             'back': (u + 2 * d + w, v + d, w, h), 'top': (u + d, v, w, d), 'bottom': (u + d + w, v, w, d)}
 
-cube('body', [-9, 21, -10], [18, 16, 26], (0, 0), body)
-cube('body', [-7, 17, -7], [14, 4, 20], (150, 0), belly)
-# the sack: a great bulging bag along its back, its tied end hanging off behind, roped on twice round its belly
-cube('sack', [-10, 36, -7], [20, 13, 22], (0, 76), sack)
-cube('sack', [-8, 49, -3], [16, 3, 13], (84, 76), sack_top)
-cube('sack', [-2.5, 40, 15], [5, 6, 3], (84, 92), knot)
-for z in (-6, 12):                                         # each rope: over the sack, then round its belly
-    cube('sack', [-10.5, 35.5, z], [21, 14, 1], (142, 76), rope)
-    cube('sack', [-9.5, 20.5, z], [19, 16, 1], (142, 91), rope)
-# the neck, collared; the head hung low in front of it, the nose hanging off its face, and its jaw
-cube('neck', [-5, 24, -17], [10, 10, 8], (142, 32), neck)
-cube('neck', [-5.5, 23.5, -13], [11, 11, 3], (212, 45), collar)
-cube('head', [-8, 18, -28], [16, 17, 15], (88, 0), head)
-cube('head', [-2, 20, -31], [4, 9, 3], (222, 0), nose)
-cube('jaw', [-7, 14, -27], [14, 4, 13], (88, 32), jaw)
-# legs: thick, under its corners
-cube('rightFrontLeg', [-9, 0, -10], [8, 23, 8], (0, 42), leg)
-cube('leftFrontLeg', [1, 0, -10], [8, 23, 8], (0, 42), leg, mirror=True)
-cube('rightHindLeg', [-9, 0, 6], [8, 23, 8], (32, 42), leg)
-cube('leftHindLeg', [1, 0, 6], [8, 23, 8], (32, 42), leg, mirror=True)
+def isize(s): return [int(round(v)) for v in s]
+def pack(cubes):
+    """shelf-pack each uv key's region (2d+2w by d+h), tallest first, into a 256-wide sheet"""
+    regions = {}
+    for bone, o, s, p, key, m in cubes:
+        w, h, d = isize(s); regions.setdefault(key, (2 * d + 2 * w, d + h))
+    order = sorted(regions, key=lambda k: -regions[k][1])
+    uv, x, y, shelf = {}, 0, 0, 0
+    for k in order:
+        rw, rh = regions[k]
+        if x + rw > TW: x, y, shelf = 0, y + shelf, 0
+        uv[k] = (x, y); x += rw; shelf = max(shelf, rh)
+    th = y + shelf; th = 128 if th <= 128 else 256
+    assert y + shelf <= th
+    return uv, th
 
-def skin(i):
+def skin(form, i, uv, th):
     global K
     K = kind(i)
-    T = np.zeros((TH, TW, 4), np.uint8); used = set()
-    for n, (bone, o, s, uv, paint, mirror) in enumerate(CUBES):
-        if uv in used: continue
-        used.add(uv)
-        rng = random.Random(1000 + n + 97 * i)
-        for face, (x, y, w, h) in face_rects(uv, [int(round(v)) for v in s]).items():
+    T = np.zeros((th, TW, 4), np.uint8); done = set()
+    for n, (bone, o, s, paint, key, mirror) in enumerate(FORMS[form]['cubes']):
+        if key in done: continue
+        done.add(key)
+        rng = random.Random(1000 + n + 97 * i + 7919 * FORM_NAMES.index(form))
+        for face, (x, y, w, h) in face_rects(uv[key], isize(s)).items():
             if w > 0 and h > 0: T[y:y + h, x:x + w] = paint(face, w, h, rng)
     return T
 
+def geo_name(f): return 'geometry.btavillagers.hauler' + ('' if f == 0 else '_' + FORM_NAMES[f])
+def geo_file(f): return 'models/entity/hauler%s.geo.json' % ('' if f == 0 else '_' + FORM_NAMES[f])
+
 def build():
-    for i in range(len(KINDS)):
-        Image.fromarray(skin(i)).save(os.path.join(RES, 'textures/entity/hauler_%d.png' % i))
-    old = os.path.join(RES, 'textures/entity/hauler.png')
-    if os.path.exists(old): os.remove(old)
-    bones = []
-    for name, parent, piv in BONES:
-        b = {'name': name, 'pivot': piv}
-        if parent: b['parent'] = parent
-        cs = [{'origin': o, 'size': s, 'uv': list(uv), **({'mirror': True} if m else {})}
-              for (bn, o, s, uv, p, m) in CUBES if bn == name]
-        if cs: b['cubes'] = cs
-        bones.append(b)
-    geo = {'format_version': '1.10.0', 'geometry.btavillagers.hauler': {'texturewidth': TW, 'textureheight': TH,
-           'visible_bounds_width': 4, 'visible_bounds_height': 4, 'visible_bounds_offset': [0, 1.6, 0], 'bones': bones}}
-    json.dump(geo, open(os.path.join(RES, 'models/entity/hauler.geo.json'), 'w'), indent=1)
+    for old in os.listdir(os.path.join(RES, 'textures/entity')):
+        if old.startswith('hauler') and old.endswith('.png'): os.remove(os.path.join(RES, 'textures/entity', old))
+    for f, form in enumerate(FORM_NAMES):
+        uv, th = pack(FORMS[form]['cubes'])
+        for i in range(len(KINDS)):
+            Image.fromarray(skin(form, i, uv, th)).save(os.path.join(RES, 'textures/entity/hauler_%d_%d.png' % (f, i)))
+        bones = []
+        for name, parent, piv in FORMS[form]['bones']:
+            b = {'name': name, 'pivot': piv}
+            if parent: b['parent'] = parent
+            cs = [{'origin': o, 'size': s, 'uv': list(uv[k]), **({'mirror': True} if m else {})}
+                  for (bn, o, s, p, k, m) in FORMS[form]['cubes'] if bn == name]
+            if cs: b['cubes'] = cs
+            bones.append(b)
+        geo = {'format_version': '1.10.0', geo_name(f): {'texturewidth': TW, 'textureheight': th,
+               'visible_bounds_width': 4, 'visible_bounds_height': 4.5, 'visible_bounds_offset': [0, 1.8, 0], 'bones': bones}}
+        json.dump(geo, open(os.path.join(RES, geo_file(f)), 'w'), indent=1)
+        print(form, 'sheet', TW, 'x', th)
     Image.fromarray(ct.egg((128, 122, 118), (168, 40, 44), 11)).save(os.path.join(RES, 'textures/item/egg_hauler.png'))
 
 if __name__ == '__main__':

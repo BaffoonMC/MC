@@ -18,15 +18,18 @@ import org.useless.dragonfly.models.entity.StaticEntityModel;
 public class MobRendererHauler extends MobRenderer<MobHauler> {
 	/** How far down its head is from the ram (radians, + down), eased per mob; and when it was last drawn. */
 	private static final java.util.Map<Integer, double[]> RAM = new java.util.WeakHashMap<>();
+	private static final String[] FORM = {"hauler", "brute", "crawler", "strider"};
+	/** How far each form's legs swing (the Brute: its arms and its legs), and how fast its stride goes by. */
+	private static final float[] FRONT = {0.9F, 0.65F, 0.8F, 0.5F}, BACK = {0.9F, 0.8F, 0.8F, 0.5F}, PACE = {0.6662F, 0.6662F, 0.9F, 0.45F};
 
 	public MobRendererHauler() {
 		super(1.3F);
-		this.setModel("main", "geometry.btavillagers.hauler", 0.0D);
+		for (int f = 0; f < MobHauler.FORMS; f++) this.setModel(FORM[f], "geometry.btavillagers.hauler" + (f == 0 ? "" : "_" + FORM[f]), 0.0D);
 	}
 
 	@Override
 	public void loadEntityTexture(MobHauler mob) {
-		this.renderDispatcher.textureManager.loadTexture("/assets/btavillagers/textures/entity/hauler_" + mob.kind() + ".png").bind();
+		this.renderDispatcher.textureManager.loadTexture("/assets/btavillagers/textures/entity/hauler_" + mob.form() + "_" + mob.kind() + ".png").bind();
 	}
 
 	@Override
@@ -36,21 +39,26 @@ public class MobRendererHauler extends MobRenderer<MobHauler> {
 
 	@Override
 	protected StaticEntityModel getAndSetupModelForLayer(MobHauler mob, float partialTick, float scale, int layer) {
-		StaticEntityModel model = this.getModel("main");
+		int f = mob.form();
+		StaticEntityModel model = this.getModel(FORM[f]);
 		model.resetBones();
 		float limb = this.getLimbSwing(mob, partialTick), amt = Math.min(1.0F, this.getLimbYaw(mob, partialTick));
 		float t = mob.tickCount + partialTick;
-		float c = MathHelper.cos(limb * 0.6662F), s = MathHelper.sin(limb * 0.6662F);
-		// diagonal pairs swing together, front and back a half-stride apart
-		set(model, "rightFrontLeg", c * 0.9F * amt);
-		set(model, "leftHindLeg", c * 0.9F * amt);
-		set(model, "leftFrontLeg", -c * 0.9F * amt);
-		set(model, "rightHindLeg", -c * 0.9F * amt);
+		float pace = PACE[f], c = MathHelper.cos(limb * pace), s = MathHelper.sin(limb * pace);
+		// diagonal pairs swing together, front and back a half-stride apart (the Brute: each arm with the other leg)
+		set(model, "rightFrontLeg", c * FRONT[f] * amt);
+		set(model, "rightArm", c * FRONT[f] * amt);
+		set(model, "leftHindLeg", c * BACK[f] * amt);
+		set(model, "leftLeg", c * BACK[f] * amt);
+		set(model, "leftFrontLeg", -c * FRONT[f] * amt);
+		set(model, "leftArm", -c * FRONT[f] * amt);
+		set(model, "rightHindLeg", -c * BACK[f] * amt);
+		set(model, "rightLeg", -c * BACK[f] * amt);
 		BoneTransform body = model.getTransform("body"), neck = model.getTransform("neck");
 		BoneTransform head = model.getTransform("head"), jaw = model.getTransform("jaw");
 		if (body != null) {                                               // rolling over whichever legs are planted
-			body.rotZ = s * 0.05F * amt;
-			body.rotX = MathHelper.sin(limb * 0.6662F * 2.0F) * 0.02F * amt;
+			body.rotZ = s * (f == 1 ? 0.09F : 0.05F) * amt;                // the Brute rolls its shoulders
+			body.rotX = MathHelper.sin(limb * pace * 2.0F) * 0.02F * amt;
 		}
 		// the ram: head down while it lines up, then up through you; eased so it never snaps
 		double[] r = RAM.computeIfAbsent(mob.id, k -> new double[]{0.0, System.nanoTime()});
@@ -63,7 +71,7 @@ public class MobRendererHauler extends MobRenderer<MobHauler> {
 		float yaw = this.getHeadYaw(mob, partialTick) - this.getBodyYaw(mob, partialTick);
 		yaw = Math.max(-0.9F, Math.min(0.9F, yaw));
 		float pitch = Math.max(-0.4F, Math.min(0.5F, this.getHeadPitch(mob, partialTick)));
-		float nod = MathHelper.sin(limb * 0.6662F * 2.0F + 0.6F) * 0.06F * amt + MathHelper.sin(t * 0.07F) * 0.02F;
+		float nod = MathHelper.sin(limb * pace * 2.0F + 0.6F) * 0.06F * amt + MathHelper.sin(t * 0.07F) * 0.02F;
 		if (neck != null) { neck.rotY = yaw * 0.35F; neck.rotX = (float) r[0] * 0.4F; }
 		if (head != null) {
 			head.rotY = yaw * 0.65F;
