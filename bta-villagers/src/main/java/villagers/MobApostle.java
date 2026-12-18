@@ -29,7 +29,13 @@ import org.joml.primitives.AABBd;
  * raised, 5 striking).
  */
 public class MobApostle extends MobMonster {
-	private static final int DATA_ACT = 16;
+	private static final int DATA_ACT = 16, DATA_GUARD = 17, DATA_ARROWS = 18;
+	/** Where he holds the plank: in the middle, up over his face, down low, lowered to peek over it, or sagging, spent. */
+	public static final int MID = 0, HIGH = 1, LOW = 2, PEEK = 3, TIRED = 4;
+	/** How high up him each guard covers (blocks above his feet), from the front. */
+	private static final double[][] COVER = {{0.2, 2.5}, {1.45, 3.75}, {0.0, 2.2}, {0.0, 2.2}, {0.05, 1.95}};
+	private static final int REACT = 6, PEEK_TIME = 16, TIRED_TIME = 40, STREAK_TO_TIRE = 4, MAX_ARROWS = 8;
+	private int guard = MID, want = MID, wantFor, peek, peekCd = 60, tired, streak, streakDecay;
 	private static final int SHIELD_HP = 36, BASH_WIND = 10, HOOK_WIND = 12, RAISE_TIME = 50;
 	private int shieldHp = SHIELD_HP, bash, bashCd = 40, hook, hookCd = 100, raise, raiseCd = 300, strike, seekCheck;
 	private boolean groupMade;
@@ -59,6 +65,8 @@ public class MobApostle extends MobMonster {
 	protected void defineSynchedData() {
 		super.defineSynchedData();
 		this.entityData.define(DATA_ACT, (byte) 0, Byte.class);
+		this.entityData.define(DATA_GUARD, (byte) 0, Byte.class);
+		this.entityData.define(DATA_ARROWS, (byte) 0, Byte.class);
 	}
 
 	// ---- state ----
@@ -72,8 +80,14 @@ public class MobApostle extends MobMonster {
 	public boolean hooking() { return (act() & 8) != 0; }
 	public boolean raised() { return (act() & 16) != 0; }
 	public boolean striking() { return (act() & 32) != 0; }
+	/** MID, HIGH, LOW, PEEK or TIRED, for the renderer. */
+	public int guard() { return Math.min(TIRED, this.entityData.getByte(DATA_GUARD) & 7); }
+	/** How many arrows are stuck in the body on his plank. */
+	public int stuckArrows() { return Math.min(MAX_ARROWS, this.entityData.getByte(DATA_ARROWS) & 15); }
+	private void setArrows(int n) { if (stuckArrows() != n) this.entityData.set(DATA_ARROWS, (byte) n); }
 
 	private void setShield(boolean has, int trade, int state) {
+		if (!has || !hasShield()) setArrows(0);                            // a new body, or none: no arrows in it
 		int v = (Math.min(4, Math.max(0, trade)) & 7) | ((state & 3) << 3) | (has ? 32 : 0);
 		if (this.getSkinVariant() != v) this.setSkinVariant(v);
 	}
@@ -105,11 +119,48 @@ public class MobApostle extends MobMonster {
 		return (-Math.sin(yaw) * dx + Math.cos(yaw) * dz) / d > 0.3;   // within about 70 degrees of straight ahead
 	}
 
+	/** The arrow that is hitting him now, if this hurt comes from one (it has not moved on yet). */
+	private net.minecraft.core.entity.projectile.ProjectileArrow arrowFrom(Entity attacker) {
+		AABBd box = new AABBd(this.x - 2.5, this.y - 1, this.z - 2.5, this.x + 2.5, this.y + 4.5, this.z + 2.5);
+		net.minecraft.core.entity.projectile.ProjectileArrow best = null;
+		double bd = Double.MAX_VALUE;
+		for (net.minecraft.core.entity.projectile.ProjectileArrow a : this.world.getEntitiesWithinAABB(net.minecraft.core.entity.projectile.ProjectileArrow.class, box)) {
+			if (!a.isAlive() || a.isGrounded() || (attacker != null && a.owner != attacker)) continue;
+			double d = this.distanceToSqr(a);
+			if (d < bd) { bd = d; best = a; }
+		}
+		return best;
+	}
+
 	@Override
 	public boolean hurt(Entity attacker, int damage, DamageType type) {
 		if (attacker instanceof MobCultist) return false;
-		if (!this.world.isClientSide && hasShield() && !raised() && attacker != null
-			&& (type == DamageType.COMBAT || type == DamageType.GENERIC || type == DamageType.BLAST) && inFront(attacker.x, attacker.z)) {
+		net.minecraft.core.entity.projectile.ProjectileArrow arrow = this.world.isClientSide ? null : arrowFrom(attacker);
+		boolean front = attacker != null && inFront(arrow != null ? arrow.x - arrow.xd * 3 : attacker.x, arrow != null ? arrow.z - arrow.zd * 3 : attacker.z);
+		if (arrow != null && hasShield() && !raised() && front) {
+			double at = arrow.y - this.y;
+			double[] cover = COVER[guard];
+			if (at >= cover[0] && at <= cover[1]) {                       // into the body on the plank: it stays there
+				arrow.remove();
+				setArrows(Math.min(MAX_ARROWS, stuckArrows() + 1));
+				shieldHp -= Math.max(2, damage * 3 / 2);
+				if (++streak >= STREAK_TO_TIRE && tired == 0) { tired = TIRED_TIME; streak = 0; peek = 0; setGuard(TIRED); }
+				streakDecay = 40;
+				this.world.playSoundAtEntity(null, this, "btavillagers:body_thud", 1.1F, 1.0F + this.random.nextFloat() * 0.3F);
+				if (attacker instanceof Player || attacker instanceof net.minecraft.core.entity.Mob) this.setTarget(attacker);
+				if (shieldHp <= 0) tearOff(attacker);
+				else setShield(true, trade(), Math.min(3, (SHIELD_HP - shieldHp) * 4 / SHIELD_HP));
+				return false;
+			}
+			// past the plank: a shot to the head hurts him twice over
+			if (at > cover[1] && at > 2.65) {
+				this.world.playSoundAtEntity(null, this, "btavillagers:cultist_hurt", 1.8F, 0.45F);
+				return super.hurt(attacker, damage * 2, type);
+			}
+			return super.hurt(attacker, damage, type);
+		}
+		if (!this.world.isClientSide && hasShield() && !raised() && tired == 0 && attacker != null && arrow == null
+			&& (type == DamageType.COMBAT || type == DamageType.GENERIC || type == DamageType.BLAST) && front) {
 			shieldHp -= Math.max(1, damage);
 			this.world.playSoundAtEntity(null, this, "btavillagers:body_thud", 1.0F, 0.9F + this.random.nextFloat() * 0.25F);
 			double yaw = Math.toRadians(this.yBodyRot);
@@ -302,9 +353,58 @@ public class MobApostle extends MobMonster {
 			if (raise % 10 == 0) rally(t);
 			if (raise > RAISE_TIME || !hasShield()) { raise = 0; raiseCd = 400 + this.random.nextInt(200); }
 		}
+		tickGuard(fighting ? t : null);
 		int a = (bash > 0 && bash <= BASH_WIND ? 1 : 0) | (bash > BASH_WIND ? 2 : 0) | (hook > 0 && hook <= HOOK_WIND ? 4 : 0)
 			| (hook > HOOK_WIND ? 8 : 0) | (raise > 0 ? 16 : 0) | (strike > 0 ? 32 : 0);
 		if (act() != a) this.entityData.set(DATA_ACT, (byte) a);
+	}
+
+	private void setGuard(int g) {
+		guard = g;
+		if ((this.entityData.getByte(DATA_GUARD) & 7) != g) this.entityData.set(DATA_GUARD, (byte) g);
+	}
+
+	/**
+	 * Where he holds the plank. He watches where you aim your bow - at his face, his body or his legs - and a moment
+	 * later the plank is there. Now and then he lowers it to look over it, and his face is open. Block too many arrows
+	 * in a row and his arm gives out for a moment: the plank sags, and most of him is open.
+	 */
+	private void tickGuard(Entity t) {
+		if (streakDecay > 0 && --streakDecay == 0) streak = Math.max(0, streak - 1);
+		if (peekCd > 0) peekCd--;
+		if (!hasShield()) { tired = 0; peek = 0; setGuard(MID); return; }
+		if (tired > 0) { if (--tired == 0) setGuard(MID); else setGuard(TIRED); return; }
+		if (peek > 0) {
+			if (--peek == 0) { peekCd = 60 + this.random.nextInt(50); setGuard(MID); }
+			else setGuard(PEEK);
+			return;
+		}
+		int w = MID;
+		if (t instanceof Player) {
+			Player p = (Player) t;
+			net.minecraft.core.item.ItemStack held = p.getHeldItem();
+			if (held != null && held.getItem() instanceof net.minecraft.core.item.ItemBow) {
+				double ex = p.x, ey = p.bb.minY + 1.62, ez = p.z;
+				double yaw = Math.toRadians(p.yRot), pitch = Math.toRadians(p.xRot);   // where the player is looking
+				double dx = -Math.sin(yaw) * Math.cos(pitch), dy = -Math.sin(pitch), dz = Math.cos(yaw) * Math.cos(pitch);
+				double hx = this.x - ex, hz = this.z - ez, dd = dx * dx + dz * dz;
+				if (dd > 1.0E-4) {
+					double k = (hx * dx + hz * dz) / dd;
+					double mx = ex + dx * k - this.x, mz = ez + dz * k - this.z;
+					if (k > 0 && mx * mx + mz * mz < 2.0) {                   // aiming at him: where?
+						double at = ey + dy * k - this.y;
+						w = at > 2.4 ? HIGH : at < 0.9 ? LOW : MID;
+					}
+				}
+			}
+			if (w == MID && guard == MID && peekCd <= 0 && this.distanceTo(t) > 4.0F && this.random.nextInt(20) == 0) {
+				peek = PEEK_TIME;
+				setGuard(PEEK);
+				return;
+			}
+		}
+		if (w != want) { want = w; wantFor = 0; }
+		if (want != guard && ++wantFor >= REACT) setGuard(want);           // a moment to react
 	}
 
 	private java.util.List<MobCultist> acolytes() {

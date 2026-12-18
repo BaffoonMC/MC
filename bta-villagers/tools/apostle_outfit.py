@@ -164,13 +164,20 @@ def p_shaft(face, w, h):
     if face not in ('top', 'bottom'):
         for y in range(4, h, 13): F[y:y + 2, :] = tone(0.55, IRONC); F[y, :] = tone(0.75, IRONC)   # iron bands
     return F
+def p_arrow(face, w, h):
+    F = paint(field(w, h, face, folds=0, seed=16, grad=0.0, base=0.55), WOOD)
+    return F
+def p_fletch(face, w, h):
+    F = paint(field(w, h, face, folds=0, seed=17, grad=0.3, base=0.6), IVORY)
+    if w > 1: F[:, 0] = tone(0.35, IVORY)
+    return F
 def p_bone(face, w, h):
     F = paint(field(w, h, face, folds=0, seed=15, grad=0.25, base=0.6), IVORY)
     return F
 
 PAINT = {'skirt': p_skirt, 'torso': p_torso, 'capelet': p_capelet, 'hood': p_hood, 'crown': p_crown, 'tail': p_tail,
          'belt': p_belt, 'tabard': p_tabard, 'sleeve': p_sleeve, 'cuff': p_cuff, 'hand': p_hand,
-         'trouser': p_trouser, 'boot': p_boot, 'shaft': p_shaft, 'bone': p_bone}
+         'trouser': p_trouser, 'boot': p_boot, 'shaft': p_shaft, 'bone': p_bone, 'arrow': p_arrow, 'fletch': p_fletch}
 
 # ---------- the model: his shield, body and staff as they were; his outfit new ----------
 CUBES = [c[:] for c in aa.CUBES if c[0] in ('staff', 'shield', 'corpse', 'corpseHead', 'ropes')]
@@ -193,6 +200,21 @@ for side, nm, x0 in ((-1, 'rightArm', -13), (1, 'leftArm', 7)):
     cube(nm, (x0, 29, -3), (6, 17, 6), 'sleeve')                           # sleeve, shoulder to wrist
     cube(nm, (x0 - 0.5, 24, -3.5), (7, 6, 7), 'cuff')                      # a wide black cuff
     cube(nm, (x0 + 0.5, 19, -2.5), (5, 6, 5), 'hand')                      # his hand: the grip (y 23) is in it
+
+# arrows that have hit the body on his plank, stuck in it: shown one by one as they land (MobRendererApostle)
+ARROWS = [(2, 8), (6, 12), (3, 16), (5, 19), (1.5, 13), (6.5, 6), (4, 27), (2.5, 30)]
+ARROW_BONES = []
+ar = random.Random(41)
+for i, (ax, ay) in enumerate(ARROWS):
+    head_ = ay >= 24
+    zf = aa.VZ - (1.0 if head_ else 0.0)                               # the face of the body (its head stands a little proud)
+    px_, py_ = aa.VX - 4 + ax, aa.VY + ay
+    nm = 'arrow%d' % i
+    ARROW_BONES.append({'name': nm, 'parent': 'corpseHead' if head_ else 'corpse', 'pivot': [px_, py_, zf],
+                        'rotation': [ar.uniform(-14, 14), ar.uniform(-18, 18), 0]})
+    cube(nm, (px_ - 0.25, py_ - 0.25, zf - 7), (0.5, 0.5, 8), 'arrow')
+    cube(nm, (px_ - 0.75, py_ - 0.25, zf - 7.2), (1.5, 0.5, 2), 'fletch')
+    cube(nm, (px_ - 0.25, py_ - 0.75, zf - 7.2), (0.5, 1.5, 2), 'fletch')
 
 # ---------- pack and paint ----------
 TW, TH, V = 256, 256, aa.V
@@ -228,6 +250,7 @@ assert y + row <= V, 'outfit runs into the villager skin area (%d)' % (y + row)
 bones = [dict(b) for b in aa.BONES]
 bones.insert(4, {'name': 'skirt', 'parent': 'body', 'pivot': [0, 25, 0]})
 bones.insert(6, {'name': 'hoodTail', 'parent': 'head', 'pivot': [0, 58, 6]})
+bones += ARROW_BONES
 for bn in bones:
     cs = [{'origin': o, 'size': s, 'uv': list(uv), **({'inflate': inf} if inf else {})} for (b, o, s, p, inf, uv) in CUBES if b == bn['name']]
     bn.pop('cubes', None)

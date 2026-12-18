@@ -18,6 +18,15 @@ import org.useless.dragonfly.models.entity.StaticEntityModel;
 public class MobRendererApostle extends MobRendererBiped<MobApostle> {
 	private static final float REST_R = (float) Math.toRadians(-20.0), REST_L = (float) Math.toRadians(-45.0);
 	private static final java.util.Map<Integer, long[]> SINCE = new java.util.WeakHashMap<>();
+	/** Each Apostle's plank arm, eased towards where his guard wants it: arm, plank tilt, head, slump. */
+	private static final java.util.Map<Integer, float[]> GUARD = new java.util.WeakHashMap<>();
+	private static final java.util.Map<Integer, long[]> LAST = new java.util.WeakHashMap<>();
+	//                                   arm         plank tilt  head        slump
+	private static final float[][] POSE = {{0.0F, 0.0F, 0.0F, 0.0F},        // MID
+	                                       {-1.1F, 0.0F, 0.22F, 0.03F},     // HIGH: up over his face, his head ducked behind it
+	                                       {0.38F, 0.0F, -0.05F, 0.0F},     // LOW: down over his legs
+	                                       {0.42F, 0.08F, -0.12F, -0.03F},  // PEEK: lowered, his head up to look over it
+	                                       {0.9F, 0.45F, 0.2F, 0.12F}};     // TIRED: sagging, tipped forward, his head down
 
 	public MobRendererApostle() {
 		super(1.0F);
@@ -60,6 +69,8 @@ public class MobRendererApostle extends MobRendererBiped<MobApostle> {
 		show(model, "corpse", body);
 		show(model, "corpseHead", body);
 		show(model, "ropes", body);
+		int arrows = body ? mob.stuckArrows() : 0;
+		for (int i = 0; i < 8; i++) show(model, "arrow" + i, i < arrows);
 		BoneTransform rl = model.getTransform("rightLeg"), ll = model.getTransform("leftLeg");
 		BoneTransform ra = model.getTransform("rightArm"), la = model.getTransform("leftArm");
 		BoneTransform head = model.getTransform("head"), shield = model.getTransform("shield"), staff = model.getTransform("staff");
@@ -126,13 +137,25 @@ public class MobRendererApostle extends MobRendererBiped<MobApostle> {
 		if (ra != null) { ra.rotX = r; ra.rotY = 0; ra.rotZ = 0; }
 		if (staff != null) { staff.rotX = s; staff.rotY = 0; staff.rotZ = 0; }
 		// the shield arm: the plank kept upright in front of him (its bone undoes whatever the arm adds)
-		float l = REST_L + 0.03F * c * a - 0.02F * thud * a;
+		// the guard, eased: quick to go up, slower to come down; tired, his arm shakes
+		float[] g = GUARD.computeIfAbsent(mob.id, k -> new float[4]);
+		long[] last = LAST.computeIfAbsent(mob.id, k -> new long[]{System.nanoTime()});
+		long now = System.nanoTime();
+		float dt = Math.min(0.1F, (now - last[0]) / 1.0E9F);
+		last[0] = now;
+		float[] want = POSE[mob.guard()];
+		float rate = mob.guard() == MobApostle.HIGH ? 18.0F : mob.guard() == MobApostle.TIRED ? 6.0F : 9.0F;
+		for (int i = 0; i < 4; i++) g[i] += (want[i] - g[i]) * Math.min(1.0F, dt * rate);
+		float shake = mob.guard() == MobApostle.TIRED ? 0.04F * MathHelper.sin(t * 2.3F) : 0.0F;
+		float l = REST_L + 0.03F * c * a - 0.02F * thud * a + g[0] + shake;
 		float push = 0.0F;
 		if (p[0] >= 0.0F) { l = REST_L + 0.4F * ease(p[0] / 0.4F); }                                       // drawn in...
 		if (p[1] >= 0.0F) { float u = ease(p[1] / 0.1F) * (1.0F - ease((p[1] - 0.15F) / 0.3F)); l = REST_L + 0.4F - 0.9F * u; push = 6.0F * u; }   // ...driven out
 		if (p[4] >= 0.0F) l = REST_L + ((float) Math.toRadians(-155.0) - REST_L) * ease(p[4] / 0.6F);       // held up high
 		if (la != null) { la.rotX = l; la.rotY = 0; la.rotZ = 0; }
-		if (shield != null) { shield.rotX = -(l - REST_L); shield.rotY = 0; shield.rotZ = 0; shield.posZ = -push; }
+		if (shield != null) { shield.rotX = -(l - REST_L) + g[1]; shield.rotY = 0; shield.rotZ = 0; shield.posZ = -push; }
+		if (head != null) head.rotX += g[2];
+		if (torso != null) torso.rotX += g[3];
 		if (head != null && p[4] >= 0.0F) head.rotX -= 0.45F * ease(p[4] / 0.6F);                          // looking up at it
 		if (ch != null) {                                                                                   // the dead head lolls as he walks
 			ch.rotZ = 0.04F * MathHelper.sin(t * 0.09F) + 0.12F * sn * a;
