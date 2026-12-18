@@ -8,7 +8,9 @@ import org.useless.dragonfly.models.entity.BoneTransform;
 import org.useless.dragonfly.models.entity.StaticEntityModel;
 
 /**
- * The Apostle (tools/apostle_art.py): the staff upright in his right fist, the body on its plank held out in front
+ * The Apostle (tools/apostle_art.py, tools/apostle_outfit.py): he stalks - long slow steps that land with weight,
+ * hips and shoulders turning against each other, the robe and the hood's tail swinging a beat behind - with his head
+ * held level and still, and standing, tips it slowly to one side and holds it there. The staff upright in his right fist, the body on its plank held out in front
  * in his left, kept upright whatever the arm does. Striking, the staff chops down; hooking, it goes up over his
  * head and then reaches out flat; shoving, the plank is drawn in and driven out; rallying, it goes up high.
  */
@@ -63,17 +65,52 @@ public class MobRendererApostle extends MobRendererBiped<MobApostle> {
 		BoneTransform head = model.getTransform("head"), shield = model.getTransform("shield"), staff = model.getTransform("staff");
 		BoneTransform torso = model.getTransform("body"), ch = model.getTransform("corpseHead");
 		float limb = this.getLimbSwing(mob, partialTick), amt = Math.min(1.0F, this.getLimbYaw(mob, partialTick));
+		float a = Math.min(1.0F, amt * 2.2F);                                     // how far into his stride he is (a walk is ~0.4)
 		float t = mob.tickCount + partialTick;
-		float c = MathHelper.cos(limb * 0.5F);
-		// a long, slow stride, stooped
-		if (rl != null) { rl.rotX = c * 0.55F * amt; rl.rotY = 0; rl.rotZ = 0; }
-		if (ll != null) { ll.rotX = -c * 0.55F * amt; ll.rotY = 0; ll.rotZ = 0; }
-		if (torso != null) { torso.rotX = 0.1F + 0.04F * amt * Math.abs(c); torso.rotZ = 0.03F * c * amt; }
+		// a slow, long stalk: each step lands with weight, the hips turning and shifting over the planted foot, the
+		// shoulders turning against them; his head held level and still through it all, eyes on you
+		float ph = limb * 0.42F, c = MathHelper.cos(ph), sn = MathHelper.sin(ph);
+		float thud = 0.5F + 0.5F * MathHelper.cos(2.0F * ph - 0.4F);              // peaks as each foot comes down
+		float still = 1.0F - a, breathe = MathHelper.sin(t * 0.06F);
+		float legR = c * 0.42F * a;
+		if (rl != null) { rl.rotX = legR; rl.rotY = 0; rl.rotZ = 0; }
+		if (ll != null) { ll.rotX = -legR; ll.rotY = 0; ll.rotZ = 0; }
+		BoneTransform waist = model.getTransform("waist");
+		float hipYaw = -0.08F * c * a, hipRoll = 0.05F * sn * a;
+		if (waist != null) {
+			waist.posY = -24.0F * (1.0F - MathHelper.cos(legR)) - 0.7F * a * thud;   // feet kept on the ground, a dip on each step
+			waist.rotY = hipYaw; waist.rotZ = hipRoll;
+		}
+		float lean = 0.13F + 0.07F * a + 0.035F * a * thud + 0.015F * breathe * still;
+		float torsoYaw = 0.16F * c * a;
+		if (torso != null) {
+			torso.rotX = lean; torso.rotY = torsoYaw; torso.rotZ = -0.06F * sn * a;
+			torso.posY = 0.35F * breathe * still;
+		}
+		if (head != null) {                                                       // level and still, whatever his body does
+			head.rotX -= (lean - 0.1F) * 0.85F - 0.03F * thud * a;
+			head.rotY -= 0.9F * (hipYaw + torsoYaw);
+			head.rotZ -= hipRoll - 0.06F * sn * a;
+			// standing, now and then his head tips slowly to one side, and holds there, watching
+			float tilt = MathHelper.sin(t * 0.017F + mob.id * 1.3F);
+			head.rotZ += still * 0.24F * Math.max(0.0F, tilt * tilt * tilt) * (mob.id % 2 == 0 ? 1.0F : -1.0F);
+		}
+		BoneTransform skirt = model.getTransform("skirt"), tail = model.getTransform("hoodTail");
+		if (skirt != null) {                                                      // the robe follows his hips, a beat late
+			skirt.rotY = -torsoYaw * 0.7F;
+			skirt.rotX = -0.05F * a * Math.abs(c) - 0.02F * a;
+			skirt.rotZ = 0.05F * MathHelper.sin(ph - 0.7F) * a;
+		}
+		if (tail != null) {                                                       // the hood's tail swings behind him
+			tail.rotX = 0.14F * a + 0.07F * MathHelper.sin(2.0F * ph - 1.0F) * a + 0.03F * MathHelper.sin(t * 0.05F);
+			tail.rotZ = 0.06F * MathHelper.sin(ph - 1.0F) * a;
+		}
 		float[] p = phases(mob);
 		// the staff arm. Bringing the arm forward would tip an upright staff over backwards, so as he strikes he
 		// also turns it in his fist (s), the crook leading: a chop comes down in front of him, and the hook reaches
 		// out flat with its barb turned down to catch you
-		float r = REST_R + 0.12F * c * amt + MathHelper.sin(t * 0.04F) * 0.03F, s = 0.0F;
+		// walking, the staff goes forward with his left foot, and is planted, the tip staying near the ground
+		float r = REST_R - 0.2F * c * a + MathHelper.sin(t * 0.04F) * 0.03F * still, s = 0.12F * c * a;
 		float up = (float) Math.toRadians(-150.0), out = (float) Math.toRadians(-75.0);
 		float sUp = (float) Math.toRadians(100.0), sOut = (float) Math.toRadians(145.0);
 		if (p[5] >= 0.0F) {                                                                                 // a chop with the staff
@@ -89,7 +126,7 @@ public class MobRendererApostle extends MobRendererBiped<MobApostle> {
 		if (ra != null) { ra.rotX = r; ra.rotY = 0; ra.rotZ = 0; }
 		if (staff != null) { staff.rotX = s; staff.rotY = 0; staff.rotZ = 0; }
 		// the shield arm: the plank kept upright in front of him (its bone undoes whatever the arm adds)
-		float l = REST_L + 0.04F * c * amt;
+		float l = REST_L + 0.03F * c * a - 0.02F * thud * a;
 		float push = 0.0F;
 		if (p[0] >= 0.0F) { l = REST_L + 0.4F * ease(p[0] / 0.4F); }                                       // drawn in...
 		if (p[1] >= 0.0F) { float u = ease(p[1] / 0.1F) * (1.0F - ease((p[1] - 0.15F) / 0.3F)); l = REST_L + 0.4F - 0.9F * u; push = 6.0F * u; }   // ...driven out
@@ -97,7 +134,10 @@ public class MobRendererApostle extends MobRendererBiped<MobApostle> {
 		if (la != null) { la.rotX = l; la.rotY = 0; la.rotZ = 0; }
 		if (shield != null) { shield.rotX = -(l - REST_L); shield.rotY = 0; shield.rotZ = 0; shield.posZ = -push; }
 		if (head != null && p[4] >= 0.0F) head.rotX -= 0.45F * ease(p[4] / 0.6F);                          // looking up at it
-		if (ch != null) ch.rotZ = 0.04F * MathHelper.sin(t * 0.09F) + 0.05F * c * amt;                    // the dead head lolls as he walks
+		if (ch != null) {                                                                                   // the dead head lolls as he walks
+			ch.rotZ = 0.04F * MathHelper.sin(t * 0.09F) + 0.12F * sn * a;
+			ch.rotX = 0.08F * thud * a;
+		}
 		return model;
 	}
 }

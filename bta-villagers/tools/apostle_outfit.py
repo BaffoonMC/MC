@@ -180,7 +180,7 @@ def cube(b, o, s, paint, inflate=0.0): CUBES.append([b, [float(v) for v in o], [
 cube('rightLeg', (-7, 0, -3), (6, 24, 6), 'trouser'); cube('rightLeg', (-7.5, 0, -3.5), (7, 5, 7), 'boot')
 cube('leftLeg', (1, 0, -3), (6, 24, 6), 'trouser');   cube('leftLeg', (0.5, 0, -3.5), (7, 5, 7), 'boot')
 cube('body', (-8, 24, -5), (16, 22, 10), 'torso')
-cube('body', (-8.5, 6, -5.5), (17, 20, 11), 'skirt')
+cube('skirt', (-8.5, 6, -5.5), (17, 20, 11), 'skirt')                     # its own bone: it swings as he walks
 cube('body', (-8.6, 24, -5.6), (17.2, 2, 11.2), 'belt')
 cube('body', (-4, 8, -6.2), (8, 17, 1), 'tabard')
 cube('body', (-9.5, 37, -6.5), (19, 10, 13), 'capelet')
@@ -188,7 +188,7 @@ cube('head', (-5, 46, -5), (10, 12, 10), 'face')
 cube('head', (-1.5, 44, -7.5), (3, 6, 3), 'skin')
 cube('head', (-5, 46, -5), (10, 12, 10), 'hood', inflate=1.0)
 cube('head', (-4.5, 58.5, -4), (9, 3, 9), 'crown')                         # a low crown to the hood
-cube('head', (-2.5, 47, 5.5), (5, 12, 3), 'tail')                         # the hood's tail, down his back
+cube('hoodTail', (-2.5, 47, 5.5), (5, 12, 3), 'tail')                     # the hood's tail, down his back (it sways)
 for side, nm, x0 in ((-1, 'rightArm', -13), (1, 'leftArm', 7)):
     cube(nm, (x0, 29, -3), (6, 17, 6), 'sleeve')                           # sleeve, shoulder to wrist
     cube(nm, (x0 - 0.5, 24, -3.5), (7, 6, 7), 'cuff')                      # a wide black cuff
@@ -226,6 +226,8 @@ for c in CUBES:
     x += rw; row = max(row, rh)
 assert y + row <= V, 'outfit runs into the villager skin area (%d)' % (y + row)
 bones = [dict(b) for b in aa.BONES]
+bones.insert(4, {'name': 'skirt', 'parent': 'body', 'pivot': [0, 25, 0]})
+bones.insert(6, {'name': 'hoodTail', 'parent': 'head', 'pivot': [0, 58, 6]})
 for bn in bones:
     cs = [{'origin': o, 'size': s, 'uv': list(uv), **({'inflate': inf} if inf else {})} for (b, o, s, p, inf, uv) in CUBES if b == bn['name']]
     bn.pop('cubes', None)
