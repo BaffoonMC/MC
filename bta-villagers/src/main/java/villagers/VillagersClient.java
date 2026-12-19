@@ -76,7 +76,10 @@ public class VillagersClient implements ClientModInitializer {
 				d.addDispatch(new BlockModelGeneric<>(Cardboard.plain, BlockModelDispatcher.loadDataModel(card + "plain")));
 				if (Cardboard.boxPortal != null) d.addDispatch(new BlockModelGeneric<>(Cardboard.boxPortal, BlockModelDispatcher.loadDataModel(card + "box_portal")));
 				Object[][] more = {{Cardboard.cardTan, "card_tan"}, {Cardboard.cardKraft, "card_kraft"}, {Cardboard.cardWhite, "card_white"}, {Cardboard.tape, "packing_tape"},
-					{Cardboard.printUp, "print_up"}, {Cardboard.printFragile, "print_fragile"}, {Cardboard.peanuts, "packing_peanuts"}};
+					{Cardboard.printUp, "print_up"}, {Cardboard.printFragile, "print_fragile"}, {Cardboard.peanuts, "packing_peanuts"},
+					{Cardboard.cream, "card_cream"}, {Cardboard.creamEdge, "card_cream_edge"}, {Cardboard.sand, "card_sand"}, {Cardboard.sandEdge, "card_sand_edge"},
+					{Cardboard.blush, "card_blush"}, {Cardboard.blushEdge, "card_blush_edge"}, {Cardboard.grey, "card_grey"}, {Cardboard.greyEdge, "card_grey_edge"},
+					{Cardboard.step, "card_step"}, {Cardboard.label, "card_label"}, {Cardboard.upGreen, "card_print_up_green"}, {Cardboard.haze, "purple_haze"}};
 				for (Object[] m : more)
 					if (m[0] != null) d.addDispatch(new BlockModelGeneric<>((net.minecraft.core.block.Block<?>) m[0], BlockModelDispatcher.loadDataModel(card + m[1])));
 			}

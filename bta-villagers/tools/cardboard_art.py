@@ -170,6 +170,67 @@ def more():
                   open(os.path.join(mdl, model + '.json'), 'w'), indent=1)
     print('big-box art written')
 
+# ---------- the plazas: pale cards (each with a darker edge shade), steps, labels, a green UP, purple haze ----------
+PALE = {'cream': (236, 222, 190), 'sand': (222, 200, 160), 'blush': (232, 206, 196), 'grey': (214, 206, 192)}
+
+def pale_face(base, seed, k=1.0):
+    r = np.random.default_rng(seed)
+    T = np.zeros((16, 16, 4), np.uint8); T[..., 3] = 255
+    b = np.array(base, float) * k
+    if k < 1.0: b = b * 0.85 + np.array((120, 88, 66)) * 0.15                    # the edge shade leans brown, like an inked line
+    c = b + r.integers(-3, 4, (16, 16, 1))
+    c[:, 2::4] -= 3
+    T[..., :3] = np.clip(c, 0, 255)
+    return T
+
+def step_tex(seed):
+    T = pale_face(PALE['cream'], seed)
+    e = pale_face(PALE['cream'], seed + 1, 0.72)
+    T[12:16] = e[12:16]                                                          # the lip of each step
+    T[11, :, :3] = (T[11, :, :3] * 0.93).astype(np.uint8)
+    return T
+
+def label_tex(seed):
+    T = pale_face(PALE['cream'], seed)
+    T[4:12, 3:13, :3] = (246, 244, 238); T[11, 3:13, :3] = (214, 210, 200); T[4:12, 12, :3] = (222, 218, 208)
+    for x in range(4, 12): T[5:8, x, :3] = (40, 38, 40) if x % 2 == 0 or x in (5, 9) else (246, 244, 238)   # a barcode
+    T[9, 4:11, :3] = (150, 146, 150)                                             # a line of writing
+    return T
+
+FONT = {'U': ['101', '101', '101', '101', '111'], 'P': ['111', '101', '111', '100', '100']}
+def up_tex(seed):
+    T = pale_face(PALE['cream'], seed); g = (62, 140, 72)
+    T[2:7, 7:9, :3] = g                                                          # an arrow
+    for k in range(3): T[2 + k, 7 - k:9 + k, :3] = g
+    for i, ch in enumerate('UP'):
+        for y, row in enumerate(FONT[ch]):
+            for x, v in enumerate(row):
+                if v == '1': T[9 + y, 4 + i * 5 + x, :3] = g
+    return T
+
+def haze_tex(seed):
+    r = np.random.default_rng(seed)
+    T = np.zeros((16, 16, 4), np.uint8); T[..., 3] = 255
+    c = np.array((118, 62, 158)) + r.integers(-6, 7, (16, 16, 1))
+    m = r.random((16, 16)); c[m > 0.9] += 26; c[m < 0.08] -= 20
+    T[..., :3] = np.clip(c, 0, 255)
+    return T
+
+def pale():
+    tex = os.path.join(RES, 'textures/block'); mdl = os.path.join(RES, 'models/block/cardboard')
+    out = {}
+    for k, (name, base) in enumerate(PALE.items()):
+        out['card_' + name] = pale_face(base, 90 + k)
+        out['card_' + name + '_edge'] = pale_face(base, 95 + k, 0.8)
+    out['card_step'] = step_tex(100); out['card_label'] = label_tex(101); out['card_print_up_green'] = up_tex(102); out['purple_haze'] = haze_tex(103)
+    for name, img in out.items():
+        Image.fromarray(img).save(os.path.join(tex, 'cardboard_' + name + '.png'))
+        json.dump({'parent': 'minecraft:block/cube_all', 'textures': {'all': 'btavillagers:block/cardboard_' + name, 'particle': 'btavillagers:block/cardboard_' + name}},
+                  open(os.path.join(mdl, name + '.json'), 'w'), indent=1)
+    print('plaza art written')
+
 if __name__ == '__main__':
+    if '--pale' in sys.argv: pale(); sys.exit()
     main() if '--more' not in sys.argv else None
     more()
+    pale()

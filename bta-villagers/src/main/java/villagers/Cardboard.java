@@ -24,6 +24,8 @@ public final class Cardboard {
 	public static Block<BlockLogic> boxTan, boxLight, boxPink, boxLabel, plain;
 	/** The big boxes' walls in three cards, packing tape, the two printed marks, and packing peanuts (registerMore). */
 	public static Block<BlockLogic> cardTan, cardKraft, cardWhite, tape, printUp, printFragile, peanuts;
+	/** The plazas' pale cards, each with a darker shade for a box's edges; steps; a shipping label; a green "UP"; purple haze. */
+	public static Block<BlockLogic> cream, creamEdge, sand, sandEdge, blush, blushEdge, grey, greyEdge, step, label, upGreen, haze;
 	public static Item slip;
 	/** The box portal: an open box with the swirl in it (BlockLogicBoxPortal). */
 	public static Block<BlockLogicBoxPortal> boxPortal;
@@ -64,7 +66,13 @@ public final class Cardboard {
 		peanuts = new BlockBuilder(mod).setHardness(0.2F).setResistance(0.2F).setFlammability(30, 60)
 			.setBlockSound(net.minecraft.core.sound.BlockSounds.CLOTH)
 			.build("packing_peanuts", "packing_peanuts", freeBlock.applyAsInt(b + 1), bl -> new BlockLogic(bl, Materials.CLOTH));
-		System.out.println("[btavillagers] Cardboard: big-box blocks " + cardTan.id() + ".." + peanuts.id());
+		b = peanuts.id();
+		String[] names = {"card_cream", "card_cream_edge", "card_sand", "card_sand_edge", "card_blush", "card_blush_edge", "card_grey", "card_grey_edge", "card_step", "card_label", "card_print_up_green", "purple_haze"};
+		Block<BlockLogic>[] made = new Block[names.length];
+		for (int k = 0; k < names.length; k++) made[k] = box(mod, names[k], "cardboard_" + names[k], b = freeBlock.applyAsInt(b + 1));
+		cream = made[0]; creamEdge = made[1]; sand = made[2]; sandEdge = made[3]; blush = made[4]; blushEdge = made[5];
+		grey = made[6]; greyEdge = made[7]; step = made[8]; label = made[9]; upGreen = made[10]; haze = made[11];
+		System.out.println("[btavillagers] Cardboard: big-box blocks " + cardTan.id() + ".." + haze.id());
 	}
 
 	private static Block<BlockLogic> box(String mod, String name, String texture, int id) {
@@ -76,8 +84,9 @@ public final class Cardboard {
 
 	// ------------------------------------------------------------------------------------------------ the terrain
 	static final int AIR = 0, TAN = 1, LIGHT = 2, PINK = 3, LABEL = 4, PLAIN = 5,
-		CARD_TAN = 6, CARD_KRAFT = 7, CARD_WHITE = 8, TAPE = 9, PRINT_UP = 10, PRINT_FRAGILE = 11, PEANUT = 12;
-	static final int GRID = 56;
+		CARD_TAN = 6, CARD_KRAFT = 7, CARD_WHITE = 8, TAPE = 9, PRINT_UP = 10, PRINT_FRAGILE = 11, PEANUT = 12,
+		CREAM = 13, CREAM_E = 14, SAND = 15, SAND_E = 16, BLUSH = 17, BLUSH_E = 18, GREY = 19, GREY_E = 20, STEP = 21, LABEL2 = 22, UP_GREEN = 23, HAZE = 24;
+	static final int GRID = 84;
 
 	private static long mix(long h) { h ^= h >>> 33; h *= 0xff51afd7ed558ccdL; h ^= h >>> 33; h *= 0xc4ceb9fe1a85ec53L; h ^= h >>> 33; return h; }
 	static double rnd(long seed, long a, long b, long c, int salt) {
@@ -85,174 +94,160 @@ public final class Cardboard {
 	}
 
 	/**
-	 * One box, any size from a single block to a box you could lose a house in. Big ones are shells of card: walls, a
-	 * floor and (if it's shut) a lid with a strip of tape across it and down two sides; open ones have their four flaps
-	 * standing up, laid out flat, or hanging. Some are full of packing peanuts, some have a smaller box inside (which may
-	 * have a smaller box inside), and the odd giant one has a hole torn in its side.
+	 * One box of a plaza: a footprint, a lid height, how far down it reaches, and its card. Boxes four or more blocks
+	 * each way have their twelve edges picked out in the darker shade of their card, and a seam down the lid, so they
+	 * read as boxes; smaller ones are told apart by colour.
 	 */
-	static final class Box {
-		int x0, y0, z0, x1, y1, z1, mat, fh, peanuts, print, hole = -1, holeY0, holeY1;
-		boolean open, tapeX, solid;
-		final int[] flap = new int[4];                                    // per side (N, S, W, E): 0 none, 1 up, 2 out flat, 3 hanging
-		Box(int x0, int y0, int z0, int w, int h, int d, int mat) {
-			this.x0 = x0; this.y0 = y0; this.z0 = z0; this.x1 = x0 + w - 1; this.y1 = y0 + h - 1; this.z1 = z0 + d - 1; this.mat = mat;
-		}
-		int w() { return x1 - x0 + 1; } int h() { return y1 - y0 + 1; } int d() { return z1 - z0 + 1; }
-		int reach() { return open ? fh : 0; }
-		boolean overlaps(Box o) {
-			return x0 <= o.x1 && o.x0 <= x1 && y0 <= o.y1 && o.y0 <= y1 && z0 <= o.z1 && o.z0 <= z1;
-		}
+	static final class PBox {
+		final int x0, z0, x1, z1; int card;
+		int top, bottom, kind, print = -1, printSide;                    // kind: 0 plain, 1 open, 2 pyramid lid
+		PBox(int x0, int z0, int x1, int z1, int card) { this.x0 = x0; this.z0 = z0; this.x1 = x1; this.z1 = z1; this.card = card; }
+		int w() { return x1 - x0 + 1; } int d() { return z1 - z0 + 1; }
+		boolean outlined() { return w() >= 4 && d() >= 4 && top - bottom >= 3; }
 	}
 
-	/** A heap of boxes on one grid square (or one giant open box with things in it), and where its bridges tie on. */
-	static final class Pile {
-		final java.util.ArrayList<Box> boxes = new java.util.ArrayList<>();
-		int minX = Integer.MAX_VALUE, minZ = Integer.MAX_VALUE, maxX = Integer.MIN_VALUE, maxZ = Integer.MIN_VALUE;
-		double ax, az; int ay;
-		void add(Box b) {
-			boxes.add(b); int r = b.reach();
-			minX = Math.min(minX, b.x0 - r); maxX = Math.max(maxX, b.x1 + r); minZ = Math.min(minZ, b.z0 - r); maxZ = Math.max(maxZ, b.z1 + r);
-		}
-		Box container;                                                    // a giant open box: what's in it doesn't count as in its way
-		boolean free(Box c) {
-			for (Box b : boxes) if (b != container && b.overlaps(c)) return false;
-			return true;
-		}
+	/**
+	 * A plaza: one wide floating island of boxes packed side by side, their lids at different heights in terraces,
+	 * flights of steps between the terraces, a big box with its flaps folded up into a stepped peak in the middle,
+	 * and the underside hanging down in boxes, deepest in the middle.
+	 */
+	static final class Plaza {
+		int ox, oz, n;                                                     // the square it covers
+		int[] owner, stair;                                                // per column: which box; the top of a step there (or MIN)
+		final java.util.ArrayList<PBox> boxes = new java.util.ArrayList<>();
+		final java.util.ArrayList<PBox> stacked = new java.util.ArrayList<>();   // boxes sat on other boxes' lids
+		double ax, az; int ay;                                             // where its tape strips tie on
+		int[] haze;                                                        // cx, cy, cz, r of purple haze under it
+		int at(int x, int z) { int i = x - ox, j = z - oz; return i < 0 || j < 0 || i >= n || j >= n ? -1 : i * n + j; }
 	}
 
-	static boolean exists(long seed, int i, int j) { return (i == 0 && j == 0) || rnd(seed, i, j, 0, 0) < 0.78; }
+	static final int[][] CARDS = {{CREAM, CREAM_E}, {SAND, SAND_E}, {BLUSH, BLUSH_E}, {GREY, GREY_E}};
 
-	private static final ThreadLocal<java.util.LinkedHashMap<Long, Pile>> PILES = ThreadLocal.withInitial(() ->
-		new java.util.LinkedHashMap<Long, Pile>(64, 0.75F, true) {
-			@Override protected boolean removeEldestEntry(java.util.Map.Entry<Long, Pile> e) { return size() > 48; }
+	static boolean exists(long seed, int i, int j) { return (i == 0 && j == 0) || rnd(seed, i, j, 0, 0) < 0.82; }
+
+	private static final ThreadLocal<java.util.LinkedHashMap<Long, Plaza>> PLAZAS = ThreadLocal.withInitial(() ->
+		new java.util.LinkedHashMap<Long, Plaza>(32, 0.75F, true) {
+			@Override protected boolean removeEldestEntry(java.util.Map.Entry<Long, Plaza> e) { return size() > 24; }
 		});
 
-	static Pile pile(long seed, int i, int j) {
+	static Plaza plaza(long seed, int i, int j) {
 		long key = mix(seed ^ mix(i * 0x9E3779B97F4A7C15L ^ (j * 0xC2B2AE3D27D4EB4FL)));
-		java.util.LinkedHashMap<Long, Pile> m = PILES.get();
-		Pile p = m.get(key);
-		if (p == null) { p = makePile(key, i, j); m.put(key, p); }
+		java.util.LinkedHashMap<Long, Plaza> m = PLAZAS.get();
+		Plaza p = m.get(key);
+		if (p == null) { p = makePlaza(key, i, j); m.put(key, p); }
 		return p;
 	}
 
-	private static int wallMat(java.util.Random r) { double v = r.nextDouble(); return v < 0.55 ? CARD_TAN : v < 0.85 ? CARD_KRAFT : CARD_WHITE; }
-	private static int smallMat(java.util.Random r) { double v = r.nextDouble(); return v < 0.5 ? TAN : v < 0.75 ? LIGHT : v < 0.92 ? PINK : LABEL; }
-
-	/** A box of w x h x d; dressed (tape, flaps, prints) to suit its size. */
-	private static Box box(java.util.Random r, int x0, int y0, int z0, int w, int h, int d, boolean mayOpen) {
-		Box b = new Box(x0, y0, z0, w, h, d, w == 1 && h == 1 && d == 1 ? smallMat(r) : wallMat(r));
-		b.solid = Math.min(w, Math.min(h, d)) <= 3;
-		b.tapeX = w >= d;
-		if (!b.solid) {
-			if (b.mat == CARD_TAN && Math.min(w, d) >= 5 && r.nextDouble() < 0.6) b.print = r.nextBoolean() ? 1 : 2;
-			if (mayOpen && r.nextDouble() < 0.35) {
-				b.open = true; b.fh = Math.max(2, Math.min(w, d) / 2);
-				for (int k = 0; k < 4; k++) { double v = r.nextDouble(); b.flap[k] = v < 0.45 ? 1 : v < 0.75 ? 2 : 3; }
-			}
-			if (r.nextDouble() < 0.3) b.peanuts = 1 + r.nextInt(Math.max(1, (h - 2) / 2));
-		}
-		return b;
-	}
-
-	/** Boxes in boxes: a closed box may hold a smaller one, which may hold a smaller one... */
-	private static void nest(java.util.Random r, Pile p, Box outer) {
-		if (outer.solid || outer.open || outer.peanuts > 0) return;
-		int w = outer.w() - 4, h = outer.h() - 3, d = outer.d() - 4;
-		if (w < 3 || h < 3 || d < 3 || r.nextDouble() < 0.45) return;
-		Box in = box(r, outer.x0 + 2, outer.y0 + 1, outer.z0 + 2, w, h, d, false);
-		p.boxes.add(in);
-		nest(r, p, in);
-	}
-
-	/** Heap boxes on the lid of a box: a few, of any size that fits, some overhanging, each perhaps with more on it. */
-	private static void heapOn(java.util.Random r, Pile p, Box under, int depth, int keepX, int keepZ) {
-		if (under.open || depth > 3) return;
-		int n = 1 + r.nextInt(depth == 0 ? 4 : 3);
-		for (int k = 0; k < n; k++) {
-			for (int tries = 0; tries < 6; tries++) {
-				double v = r.nextDouble();
-				int w, h, d;
-				if (v < 0.25) { w = h = d = 1; }                                       // a little box
-				else if (v < 0.5) { w = 2 + r.nextInt(3); d = 2 + r.nextInt(3); h = 2 + r.nextInt(3); }
-				else { w = 4 + r.nextInt(Math.max(1, under.w() * 3 / 4 - 3)); d = 4 + r.nextInt(Math.max(1, under.d() * 3 / 4 - 3)); h = 3 + r.nextInt(7); }
-				int x0 = under.x0 - 1 + r.nextInt(Math.max(1, under.w() - w + 3)), z0 = under.z0 - 1 + r.nextInt(Math.max(1, under.d() - d + 3));
-				Box c = box(r, x0, under.y1 + 1, z0, w, h, d, true);
-				if (keepX != Integer.MIN_VALUE && c.x0 - c.reach() <= keepX + 3 && c.x1 + c.reach() >= keepX - 3
-					&& c.z0 - c.reach() <= keepZ + 3 && c.z1 + c.reach() >= keepZ - 3) continue;   // leave the landing clear
-				if (!p.free(c)) continue;
-				p.add(c); nest(r, p, c);
-				if (c.w() >= 4 && c.d() >= 4) heapOn(r, p, c, depth + 1, keepX, keepZ);
-				break;
-			}
-		}
-	}
-
-	private static Pile makePile(long key, int i, int j) {
+	private static Plaza makePlaza(long key, int i, int j) {
 		java.util.Random r = new java.util.Random(key);
-		Pile p = new Pile();
 		boolean home = i == 0 && j == 0;
-		double cx = home ? 8 : i * GRID + 14 + r.nextDouble() * 28, cz = home ? 8 : j * GRID + 14 + r.nextDouble() * 28;
-		int top = home ? 80 : 66 + r.nextInt(24);
-		if (!home && r.nextDouble() < 0.2) {                                      // a giant open box, with things in it
-			int w = 26 + r.nextInt(9), d = 26 + r.nextInt(9), h = 18 + r.nextInt(7);
-			Box g = new Box((int) cx - w / 2, top - h + 7, (int) cz - d / 2, w, h, d, r.nextDouble() < 0.7 ? CARD_KRAFT : CARD_TAN);
-			g.open = true; g.fh = Math.min(w, d) / 2 - 2;
-			for (int k = 0; k < 4; k++) { double v = r.nextDouble(); g.flap[k] = v < 0.5 ? 1 : v < 0.8 ? 3 : 2; }
-			g.peanuts = 3 + r.nextInt(4); g.print = g.mat == CARD_TAN ? 2 : 0;
-			int floor = g.y0 + g.peanuts + 1;
-			g.hole = r.nextInt(4); g.holeY0 = floor; g.holeY1 = floor + 3 + r.nextInt(3);   // torn open on one side
-			p.add(g); p.container = g;
-			p.ax = g.x0 + w / 2.0; p.az = g.z0 + d / 2.0; p.ay = g.y1;
-			// a stair of boxes up the inside of one wall, so what falls in can climb out
-			int rise = g.y1 - floor + 1, steps = Math.max(1, rise);
-			int stepW = Math.max(1, Math.min(2, (w - 6) / steps));
-			int zs = g.z0 + 2 + r.nextInt(Math.max(1, d - 8));
-			for (int k = 0; k < steps; k++) {
-				int sx = g.x1 - 1 - stepW * (steps - k);
-				if (sx <= g.x0) continue;
-				Box st = new Box(sx, floor, zs, stepW, k + 1, 3, smallMat(r));
-				st.solid = true; st.mat = k % 3 == 0 ? CARD_TAN : k % 3 == 1 ? CARD_WHITE : CARD_KRAFT; st.tapeX = false;
-				p.boxes.add(st);
+		Plaza p = new Plaza();
+		double cx = home ? 8 : i * GRID + 30 + r.nextDouble() * (GRID - 60), cz = home ? 8 : j * GRID + 30 + r.nextDouble() * (GRID - 60);
+		double R = home ? 26 : 20 + r.nextDouble() * 14;
+		int base = home ? 76 : 64 + r.nextInt(22);
+		double ph1 = r.nextDouble() * 6.28, ph2 = r.nextDouble() * 6.28, ph3 = r.nextDouble() * 6.28;
+		p.n = (int) Math.ceil(R * 2 + 10); p.ox = (int) Math.floor(cx) - p.n / 2; p.oz = (int) Math.floor(cz) - p.n / 2;
+		p.owner = new int[p.n * p.n]; p.stair = new int[p.n * p.n];
+		java.util.Arrays.fill(p.owner, -1); java.util.Arrays.fill(p.stair, Integer.MIN_VALUE);
+		boolean[] in = new boolean[p.n * p.n];
+		for (int a = 0; a < p.n; a++) for (int b = 0; b < p.n; b++) {
+			double dx = p.ox + a + 0.5 - cx, dz = p.oz + b + 0.5 - cz, ang = Math.atan2(dz, dx);
+			double edge = R * (1.0 + 0.14 * Math.sin(ang * 3 + ph1) + 0.08 * Math.sin(ang * 5 + ph2));
+			in[a * p.n + b] = dx * dx + dz * dz < edge * edge;
+		}
+		// the centre piece: a big box, its flaps folded up into a stepped peak
+		int pw = home ? 11 : 9 + 2 * r.nextInt(3), pcx = (int) Math.floor(cx) - p.ox - pw / 2, pcz = (int) Math.floor(cz) - p.oz - pw / 2;
+		if (home) { pcx += 9; pcz += 9; }                                  // off to one side of where you arrive
+		{
+			PBox pyr = new PBox(p.ox + pcx, p.oz + pcz, p.ox + pcx + pw - 1, p.oz + pcz + pw - 1, 0);
+			pyr.kind = 2; pyr.top = base + 4;
+			double rr = Math.hypot(pyr.x0 + pw / 2.0 - cx, pyr.z0 + pw / 2.0 - cz) / R;
+			pyr.bottom = base - 2 - (int) Math.round(Math.max(0, 1 - rr * rr) * 12);
+			p.boxes.add(pyr);
+			for (int q = 0; q < pw; q++) for (int t = 0; t < pw; t++) { int kk = (pcx + q) * p.n + pcz + t; if (kk >= 0 && kk < p.owner.length) p.owner[kk] = 0; }
+		}
+		// pack the rest with boxes of every size, scanning row by row
+		for (int a = 0; a < p.n; a++) for (int b = 0; b < p.n; b++) {
+			int k = a * p.n + b;
+			if (!in[k] || p.owner[k] >= 0) continue;
+			int w, d;
+			{ double v = r.nextDouble(); w = v < 0.3 ? 2 + r.nextInt(2) : v < 0.8 ? 4 + r.nextInt(3) : 6 + r.nextInt(4); v = r.nextDouble(); d = v < 0.3 ? 2 + r.nextInt(2) : v < 0.8 ? 4 + r.nextInt(3) : 6 + r.nextInt(4); }
+			int ww = 0;                                                    // grow it as far as there's room, up to w x d
+			while (ww < w && a + ww < p.n && in[(a + ww) * p.n + b] && p.owner[(a + ww) * p.n + b] < 0) ww++;
+			int dd = 0;
+			outer:
+			while (dd < d && b + dd < p.n) {
+				for (int q = 0; q < ww; q++) { int kk = (a + q) * p.n + b + dd; if (!in[kk] || p.owner[kk] >= 0) break outer; }
+				dd++;
 			}
-			// and boxes tipped in on the peanuts
-			Box inner = new Box(g.x0 + 2, floor - 1, g.z0 + 2, w - 4, 1, d - 4, CARD_TAN);   // the peanuts' surface, to heap on (not drawn)
-			int n = 4 + r.nextInt(5);
-			for (int k = 0; k < n; k++)
-				for (int tries = 0; tries < 10; tries++) {
-					int bw = 3 + r.nextInt(8), bd = 3 + r.nextInt(8), bh = 3 + r.nextInt(7);
-					Box c = box(r, inner.x0 + r.nextInt(Math.max(1, inner.w() - bw)), floor, inner.z0 + r.nextInt(Math.max(1, inner.d() - bd)), bw, bh, bd, true);
-					if (c.x1 >= g.x1 - 1 - stepW * steps - 1 && c.z0 <= zs + 3 && c.z1 >= zs - 1) continue;   // not on the stair
-					if (!p.free(c)) continue;
-					p.add(c); nest(r, p, c);
-					if (c.w() >= 4 && c.d() >= 4) heapOn(r, p, c, 2, Integer.MIN_VALUE, 0);
-					break;
+			PBox bx = new PBox(p.ox + a, p.oz + b, p.ox + a + ww - 1, p.oz + b + dd - 1, r.nextInt(4));
+			int idx = p.boxes.size();
+			p.boxes.add(bx);
+			for (int q = 0; q < ww; q++) for (int s = 0; s < dd; s++) p.owner[(a + q) * p.n + b + s] = idx;
+			// its lid: on a terrace of the plaza (rolling, stepped), give or take one
+			double bxc = bx.x0 + bx.w() / 2.0 - cx, bzc = bx.z0 + bx.d() / 2.0 - cz;
+			double v = 0.5 + 0.28 * Math.sin(bxc * 0.11 + ph3) * Math.cos(bzc * 0.09 - ph1) + 0.22 * Math.sin((bxc + bzc) * 0.07 + ph2);
+			int level = new int[]{0, 3, 6, 10}[Math.max(0, Math.min(3, (int) (v * 4)))];
+			bx.top = base + level + r.nextInt(3) - (r.nextDouble() < 0.15 ? 2 : 0);
+			double rr = Math.sqrt(bxc * bxc + bzc * bzc) / R;
+			bx.bottom = base - 2 - (int) Math.round(Math.max(0, 1 - rr * rr) * (8 + r.nextInt(5))) - r.nextInt(2);
+			if (home && Math.abs(bx.x0 + bx.w() / 2.0 - 8) < 6 && Math.abs(bx.z0 + bx.d() / 2.0 - 8) < 6) bx.top = base;   // a level spot to land on
+			if (bx.w() >= 4 && bx.d() >= 4 && r.nextDouble() < 0.1) bx.kind = 1;
+			if (bx.top - bx.bottom >= 3 && r.nextDouble() < 0.5) { bx.printSide = r.nextInt(4); double pv = r.nextDouble(); bx.print = pv < 0.5 ? 0 : 1; }
+		}
+		// boxes stacked on boxes: here and there a smaller one on a lid, now and then a third on that
+		for (int q = 1, nb = p.boxes.size(); q < nb; q++) {
+			PBox under = p.boxes.get(q);
+			if (under.kind != 0 || under.w() < 3 || under.d() < 3 || r.nextDouble() > 0.22) continue;
+			for (int lvl = 0; lvl < 3 && under.w() >= 3 && under.d() >= 3; lvl++) {
+				int w = 2 + r.nextInt(Math.max(1, under.w() - 1)), d = 2 + r.nextInt(Math.max(1, under.d() - 1));
+				w = Math.min(w, under.w()); d = Math.min(d, under.d());
+				int x0 = under.x0 + r.nextInt(under.w() - w + 1), z0 = under.z0 + r.nextInt(under.d() - d + 1);
+				PBox up = new PBox(x0, z0, x0 + w - 1, z0 + d - 1, r.nextInt(4));
+				up.bottom = under.top + 1; up.top = up.bottom + 1 + r.nextInt(4);
+				if (up.top - up.bottom >= 3 && r.nextDouble() < 0.4) { up.printSide = r.nextInt(4); up.print = r.nextInt(2); }
+				p.stacked.add(up);
+				if (r.nextDouble() < 0.6) break;
+				under = up;
+			}
+		}
+		// flights of steps, from a lid down onto lower boxes beside it
+		for (PBox bx : p.boxes) {
+			if (bx.kind == 2 || r.nextDouble() < 0.35) continue;
+			for (int side = 0; side < 4; side++) {
+				int mx = (bx.x0 + bx.x1) / 2, mz = (bx.z0 + bx.z1) / 2;
+				int dx = side == 2 ? -1 : side == 3 ? 1 : 0, dz = side == 0 ? -1 : side == 1 ? 1 : 0;
+				int sx = side == 2 ? bx.x0 - 1 : side == 3 ? bx.x1 + 1 : mx, sz = side == 0 ? bx.z0 - 1 : side == 1 ? bx.z1 + 1 : mz;
+				int k0 = p.at(sx, sz);
+				if (k0 < 0 || p.owner[k0] < 0) continue;
+				int low = p.boxes.get(p.owner[k0]).top;
+				int rise = bx.top - low;
+				if (rise < 2 || rise > 8) continue;
+				int half = Math.min(1, ((dx != 0 ? bx.d() : bx.w()) - 1) / 2);
+				for (int step = 1; step < rise; step++) {
+					boolean ok = false;
+					for (int o = -half; o <= half; o++) {
+						int x = sx + dx * (step - 1) + (dx == 0 ? o : 0), z = sz + dz * (step - 1) + (dz == 0 ? o : 0);
+						int k = p.at(x, z);
+						if (k < 0 || p.owner[k] < 0) continue;
+						int y = bx.top - step;
+						if (p.boxes.get(p.owner[k]).top >= y) continue;
+						p.stair[k] = Math.max(p.stair[k], y); ok = true;
+					}
+					if (!ok) break;
 				}
-			return p;
-		}
-		// a heap: one big box to stand on, boxes piled on its lid, and a few hanging under it, smaller as they go down
-		int w = home ? 17 : 10 + r.nextInt(15), d = home ? 17 : 10 + r.nextInt(15), h = home ? 8 : 6 + r.nextInt(9);
-		Box base = box(r, (int) Math.round(cx) - w / 2, top - h + 1, (int) Math.round(cz) - d / 2, w, h, d, false);
-		if (home) { base.mat = CARD_TAN; base.print = 1; base.peanuts = 0; }
-		p.add(base); nest(r, p, base);
-		p.ax = base.x0 + w / 2.0; p.az = base.z0 + d / 2.0; p.ay = base.y1;
-		Box below = base;
-		for (int k = 0, n = 1 + r.nextInt(3); k < n && below.w() > 5 && below.d() > 5; k++) {
-			int bw = Math.max(3, (int) (below.w() * (0.5 + r.nextDouble() * 0.35))), bd = Math.max(3, (int) (below.d() * (0.5 + r.nextDouble() * 0.35)));
-			int bh = 3 + r.nextInt(6);
-			Box c = box(r, below.x0 + r.nextInt(Math.max(1, below.w() - bw + 1)), below.y0 - bh, below.z0 + r.nextInt(Math.max(1, below.d() - bd + 1)), bw, bh, bd, false);
-			p.add(c); nest(r, p, c);
-			below = c;
-		}
-		heapOn(r, p, base, 0, home ? 8 : Integer.MIN_VALUE, 8);
-		if (!home && r.nextDouble() < 0.5) {                                     // a tall stack of boxes off to one side
-			int sw = 3 + r.nextInt(4), sd = 3 + r.nextInt(4), y = base.y1 + 1;
-			int sx = r.nextBoolean() ? base.x0 : base.x1 - sw + 1, sz = r.nextBoolean() ? base.z0 : base.z1 - sd + 1;
-			for (int k = 0, n = 3 + r.nextInt(4); k < n; k++) {
-				int sh = 2 + r.nextInt(3);
-				Box c = box(r, sx + r.nextInt(3) - 1, y, sz + r.nextInt(3) - 1, sw, sh, sd, false);
-				if (!p.free(c)) break;
-				p.add(c); y += sh;
+				break;                                                     // one flight per box
 			}
+		}
+		PBox start = p.boxes.get(Math.max(0, p.owner[p.at((int) Math.floor(cx), (int) Math.floor(cz)) < 0 ? 0 : p.at((int) Math.floor(cx), (int) Math.floor(cz))]));
+		p.ax = cx; p.az = cz; p.ay = start.top;
+		// purple haze drifting under it
+		int nh = 5 + r.nextInt(5); p.haze = new int[nh * 4];
+		for (int h = 0; h < nh; h++) {                                     // banked round its underside, and some drifting deeper
+			boolean deep = h % 3 == 2;
+			double a = r.nextDouble() * 6.28, d = deep ? r.nextDouble() * R * 1.3 : R * (0.75 + r.nextDouble() * 0.45);
+			p.haze[h * 4] = (int) (cx + Math.cos(a) * d); p.haze[h * 4 + 2] = (int) (cz + Math.sin(a) * d);
+			p.haze[h * 4 + 1] = deep ? base - 26 - r.nextInt(22) : base - 7 - r.nextInt(12); p.haze[h * 4 + 3] = 4 + r.nextInt(6);
 		}
 		return p;
 	}
@@ -260,52 +255,55 @@ public final class Cardboard {
 	private static void put(int[] col, int y, int m) { if (y > 0 && y < col.length) col[y] = m; }
 	private static void putIfAir(int[] col, int y, int m) { if (y > 0 && y < col.length && col[y] == AIR) col[y] = m; }
 
-	/** Draws what of box b stands in the column at (x, z). */
-	private static void draw(Box b, int x, int z, int[] col) {
-		boolean in = x >= b.x0 && x <= b.x1 && z >= b.z0 && z <= b.z1;
-		if (in) {
-			if (b.solid) {
-				for (int y = b.y0; y <= b.y1; y++) put(col, y, b.mat);
-				boolean line = b.tapeX ? z == (b.z0 + b.z1) / 2 : x == (b.x0 + b.x1) / 2;
-				if (b.w() * b.d() > 1 && line && b.h() > 1) put(col, b.y1, TAPE);
-				return;
-			}
-			boolean edge = x == b.x0 || x == b.x1 || z == b.z0 || z == b.z1;
-			int zc = (b.z0 + b.z1) / 2, xc = (b.x0 + b.x1) / 2;
-			if (edge) {
-				int side = z == b.z0 ? 0 : z == b.z1 ? 1 : x == b.x0 ? 2 : 3;
-				boolean corner = (x == b.x0 || x == b.x1) && (z == b.z0 || z == b.z1);
-				for (int y = b.y0; y <= b.y1; y++) put(col, y, b.mat);
-				if (b.hole >= 0 && !corner && side == b.hole) {                       // the tear
-					int along = side < 2 ? x - xc : z - zc;
-					int half = 2 + (int) (Math.abs(Math.sin(along * 1.7 + b.x0)) * 1.5);
-					if (Math.abs(along) <= half)
-						for (int y = b.holeY0; y <= b.holeY1 - (Math.abs(along) == half ? 1 : 0); y++) put(col, y, AIR);
-				}
-				if (b.print > 0 && !corner && (side < 2 ? x == xc : z == zc) && !(b.hole == side)) put(col, (b.y0 + b.y1 + 1) / 2, b.print == 1 ? PRINT_UP : PRINT_FRAGILE);
-				if (!b.open) {                                                        // the tape, down the two ends
-					boolean onLine = b.tapeX ? (z == zc && (x == b.x0 || x == b.x1)) : (x == xc && (z == b.z0 || z == b.z1));
-					if (onLine) for (int y = b.y1 - 2; y <= b.y1; y++) put(col, y, TAPE);
-				} else if (!corner && b.flap[side] == 1) {                            // flaps standing up
-					for (int y = b.y1 + 1; y <= b.y1 + b.fh; y++) put(col, y, b.mat);
-				}
-			} else {
-				put(col, b.y0, b.mat);
-				for (int y = b.y0 + 1; y <= Math.min(b.y1 - 1, b.y0 + b.peanuts); y++) put(col, y, PEANUT);
-				if (!b.open) put(col, b.y1, (b.tapeX ? z == zc : x == xc) ? TAPE : b.mat);
-			}
-			return;
+	/** A solid box's column, its edges in the darker card. */
+	private static void boxColumn(int[] col, int x, int z, int x0, int z0, int x1, int z1, int y0, int y1, int card, boolean outline) {
+		int face = CARDS[card][0], edge = CARDS[card][1];
+		boolean onX = x == x0 || x == x1, onZ = z == z0 || z == z1;
+		boolean seam = outline && x1 - x0 >= 3 && z1 - z0 >= 3 && !onX && !onZ
+			&& ((x1 - x0) >= (z1 - z0) ? z == (z0 + z1) / 2 : x == (x0 + x1) / 2);   // where the lid's flaps meet
+		for (int y = y0; y <= y1; y++) {
+			boolean onY = y == y0 || y == y1;
+			boolean e = outline && ((onX && onZ) || (onX && onY) || (onZ && onY) || (seam && y == y1));
+			put(col, y, e ? edge : face);
 		}
-		if (!b.open) return;
-		// flaps laid out flat or hanging, past the walls (not at the corners)
-		for (int side = 0; side < 4; side++) {
-			int f = b.flap[side];
-			if (f < 2) continue;
-			int dist, along0, along1, along;
-			if (side < 2) { dist = side == 0 ? b.z0 - z : z - b.z1; along = x; along0 = b.x0 + 1; along1 = b.x1 - 1; }
-			else { dist = side == 2 ? b.x0 - x : x - b.x1; along = z; along0 = b.z0 + 1; along1 = b.z1 - 1; }
-			if (dist < 1 || dist > b.fh || along < along0 || along > along1) continue;
-			putIfAir(col, f == 2 ? b.y1 : b.y1 - dist, b.mat);
+	}
+
+	private static void drawPlaza(Plaza p, int x, int z, int[] col) {
+		int k = p.at(x, z);
+		if (k < 0 || p.owner[k] < 0) return;
+		PBox b = p.boxes.get(p.owner[k]);
+		boolean out = b.outlined();
+		boxColumn(col, x, z, b.x0, b.z0, b.x1, b.z1, b.bottom, b.top, b.card, out);
+		int edge = CARDS[b.card][1], face = CARDS[b.card][0];
+		boolean onX = x == b.x0 || x == b.x1, onZ = z == b.z0 || z == b.z1;
+		if (b.kind == 1) {                                                 // open: hollow inside, two flaps standing up
+			boolean flapsX = b.w() >= b.d();
+			if (!onX && !onZ) { for (int y = b.top - 2; y <= b.top; y++) put(col, y, AIR); put(col, b.top - 3, face); }
+			else if (!(onX && onZ) && (flapsX ? onZ : onX)) { put(col, b.top + 1, face); put(col, b.top + 2, edge); }
+		} else if (b.kind == 2) {                                          // the flaps folded up into a stepped peak
+			for (int s = 1; s <= b.w() / 2; s++) {
+				int x0 = b.x0 + s, x1 = b.x1 - s, z0 = b.z0 + s, z1 = b.z1 - s;
+				if (x < x0 || x > x1 || z < z0 || z > z1) break;
+				boolean rim = x == x0 || x == x1 || z == z0 || z == z1, diag = Math.abs(x - z - (b.x0 - b.z0)) == 0 || Math.abs((x - b.x0) - (b.z1 - z)) == 0;
+				put(col, b.top + s, rim || diag ? edge : face);
+			}
+		} else if (b.print >= 0 && !(onX && onZ)) {                        // a printed mark on one side
+			int side = b.printSide;
+			boolean onSide = side == 0 ? z == b.z0 && x == (b.x0 + b.x1) / 2 : side == 1 ? z == b.z1 && x == (b.x0 + b.x1) / 2
+				: side == 2 ? x == b.x0 && z == (b.z0 + b.z1) / 2 : x == b.x1 && z == (b.z0 + b.z1) / 2;
+			if (onSide) put(col, b.top - 1 - (out ? 0 : 0), b.print == 0 ? UP_GREEN : LABEL2);
+		}
+		if (p.stair[k] != Integer.MIN_VALUE) for (int y = b.top + 1; y <= p.stair[k]; y++) put(col, y, STEP);
+		for (PBox s : p.stacked) {
+			if (x < s.x0 || x > s.x1 || z < s.z0 || z > s.z1) continue;
+			boxColumn(col, x, z, s.x0, s.z0, s.x1, s.z1, s.bottom, s.top, s.card, s.w() >= 4 && s.d() >= 4 && s.top - s.bottom >= 3);
+			boolean sx = x == s.x0 || x == s.x1, sz = z == s.z0 || z == s.z1;
+			if (s.print >= 0 && !(sx && sz)) {
+				int side = s.printSide;
+				boolean onSide = side == 0 ? z == s.z0 && x == (s.x0 + s.x1) / 2 : side == 1 ? z == s.z1 && x == (s.x0 + s.x1) / 2
+					: side == 2 ? x == s.x0 && z == (s.z0 + s.z1) / 2 : x == s.x1 && z == (s.z0 + s.z1) / 2;
+				if (onSide) put(col, (s.top + s.bottom + 1) / 2, s.print == 0 ? UP_GREEN : LABEL2);
+			}
 		}
 	}
 
@@ -316,39 +314,48 @@ public final class Cardboard {
 		for (int i = gi - 1; i <= gi + 1; i++)
 			for (int j = gj - 1; j <= gj + 1; j++) {
 				if (!exists(seed, i, j)) continue;
-				Pile p = pile(seed, i, j);
-				if (x >= p.minX && x <= p.maxX && z >= p.minZ && z <= p.maxZ)
-					for (Box b : p.boxes) draw(b, x, z, col);
-				// strips of packing tape, east and south, to the next heap along (most of them)
+				Plaza p = plaza(seed, i, j);
+				drawPlaza(p, x, z, col);
+				for (int h = 0; h < p.haze.length; h += 4) {                    // haze: lumpy purple blobs, made of cubes
+					int hx = p.haze[h], hy = p.haze[h + 1], hz = p.haze[h + 2], hr = p.haze[h + 3];
+					double dx = x - hx, dz = z - hz;
+					if (dx * dx + dz * dz > hr * hr * 1.6) continue;
+					for (int y = hy - hr; y <= hy + hr; y++) {
+						double dy = (y - hy) * 1.6, lump = hr * (0.8 + 0.25 * Math.sin(x * 0.9 + y * 1.3) * Math.cos(z * 0.8));
+						if (dx * dx + dy * dy + dz * dz < lump * lump) putIfAir(col, y, HAZE);
+					}
+				}
+				// strips of packing tape to the next plaza along, east and south (most of them)
 				for (int k = 0; k < 2; k++) {
 					int ni = i + (k == 0 ? 1 : 0), nj = j + (k == 1 ? 1 : 0);
-					if (!exists(seed, ni, nj) || rnd(seed, i, j, k, 10) > 0.7) continue;
-					Pile o = pile(seed, ni, nj);
+					if (!exists(seed, ni, nj) || rnd(seed, i, j, k, 10) > 0.75) continue;
+					Plaza o = plaza(seed, ni, nj);
 					double vx = o.ax - p.ax, vz = o.az - p.az, len2 = vx * vx + vz * vz;
 					double t = ((x + 0.5 - p.ax) * vx + (z + 0.5 - p.az) * vz) / len2;
 					if (t < 0 || t > 1) continue;
 					double px = p.ax + vx * t - (x + 0.5), pz = p.az + vz * t - (z + 0.5);
 					if (px * px + pz * pz > 1.15 * 1.15) continue;
 					int y = (int) Math.round(p.ay + (o.ay - p.ay) * t);
-					if (y > 0 && y < col.length && col[y] == AIR && (y + 1 >= col.length || col[y + 1] == AIR || col[y + 1] == TAPE)) col[y] = TAPE;
+					if (y > 0 && y < col.length && col[y] == AIR && (y + 1 >= col.length || col[y + 1] == AIR)) col[y] = TAPE;
 				}
 			}
-		// loose boxes drifting in the void, from a single box to one a few blocks across
-		int cx = Math.floorDiv(x, 10), cz = Math.floorDiv(z, 10);
-		for (int cy = 3; cy < 14; cy++) {
+		// loose boxes drifting in the void, from a single block to six across
+		int cx = Math.floorDiv(x, 12), cz = Math.floorDiv(z, 12);
+		for (int cy = 2; cy < 12; cy++) {
 			for (int ox = -1; ox <= 0; ox++) for (int oz = -1; oz <= 0; oz++) {
 				int ax = cx + ox, az = cz + oz;
-				if (rnd(seed, ax, cy, az, 11) > 0.04) continue;
-				int s = 1 + (int) (Math.pow(rnd(seed, ax, cy, az, 15), 2) * 5);
-				int bx = ax * 10 + (int) (rnd(seed, ax, cy, az, 12) * 9), bz = az * 10 + (int) (rnd(seed, ax, cy, az, 13) * 9), by = cy * 10 + (int) (rnd(seed, ax, cy, az, 14) * 8);
-				if (x < bx || x >= bx + s || z < bz || z >= bz + s) continue;
-				int h = Math.max(1, s - (int) (rnd(seed, ax, cy, az, 16) * 2));
-				int m = s == 1 ? boxAt(seed, bx, by, bz) : new int[]{CARD_TAN, CARD_KRAFT, CARD_WHITE}[(int) (rnd(seed, ax, cy, az, 17) * 3)];
-				for (int y = by; y < by + h; y++) putIfAir(col, y, m);
-				if (s > 1 && x == bx + s / 2 && col[by + h - 1] != TAPE && by + h - 1 > 0 && by + h - 1 < col.length) col[by + h - 1] = TAPE;
+				if (rnd(seed, ax, cy, az, 11) > 0.035) continue;
+				int s = 1 + (int) (Math.pow(rnd(seed, ax, cy, az, 15), 1.6) * 6);
+				int sd = Math.max(1, s + (int) (rnd(seed, ax, cy, az, 18) * 3) - 1), sh = Math.max(1, s - (int) (rnd(seed, ax, cy, az, 16) * 2));
+				int bx = ax * 12 + (int) (rnd(seed, ax, cy, az, 12) * 10), bz = az * 12 + (int) (rnd(seed, ax, cy, az, 13) * 10), by = cy * 12 + (int) (rnd(seed, ax, cy, az, 14) * 9);
+				if (x < bx || x >= bx + s || z < bz || z >= bz + sd) continue;
+				int card = (int) (rnd(seed, ax, cy, az, 17) * 4);
+				int[] tmp = new int[col.length];
+				boxColumn(tmp, x, z, bx, bz, bx + s - 1, bz + sd - 1, by, by + sh - 1, card, s >= 4 && sd >= 4 && sh >= 4);
+				for (int y = by; y < by + sh && y < col.length; y++) if (y > 0 && col[y] == AIR) col[y] = tmp[y];
 			}
 		}
-		for (int y = col.length - 1; y > 0; y--) if (col[y] != AIR) return y;
+		for (int y = col.length - 1; y > 0; y--) if (col[y] != AIR && col[y] != HAZE) return y;
 		return -1;
 	}
 
@@ -359,17 +366,18 @@ public final class Cardboard {
 	}
 
 	static int[] palette() {
-		int[] p = new int[13];
+		int[] p = new int[25];
 		p[TAN] = boxTan.id(); p[LIGHT] = boxLight.id(); p[PINK] = boxPink.id(); p[LABEL] = boxLabel.id(); p[PLAIN] = plain.id();
 		int pl = plain.id();
 		p[CARD_TAN] = cardTan != null ? cardTan.id() : pl; p[CARD_KRAFT] = cardKraft != null ? cardKraft.id() : pl;
 		p[CARD_WHITE] = cardWhite != null ? cardWhite.id() : pl; p[TAPE] = tape != null ? tape.id() : pl;
 		p[PRINT_UP] = printUp != null ? printUp.id() : pl; p[PRINT_FRAGILE] = printFragile != null ? printFragile.id() : pl;
 		p[PEANUT] = peanuts != null ? peanuts.id() : pl;
+		Block<?>[] pale = {cream, creamEdge, sand, sandEdge, blush, blushEdge, grey, greyEdge, step, label, upGreen, haze};
+		for (int k = 0; k < pale.length; k++) p[CREAM + k] = pale[k] != null ? pale[k].id() : pl;
 		return p;
 	}
 
-	/** Somewhere to stand on arrival: the top of the island nearest the spot you left from (scaled in, like the Nether). */
 	/** A box portal home, a couple of steps from where you landed (if there isn't one near already). */
 	static void returnBox(net.minecraft.core.world.World w, double x, double y, double z) {
 		if (boxPortal == null) return;
@@ -386,17 +394,29 @@ public final class Cardboard {
 		}
 	}
 
+	/** Somewhere to stand on arrival: a level box lid on the plaza nearest the spot you left from (scaled in, like the Nether). */
 	static double[] landing(long seed, double fromX, double fromZ) {
 		int[] col = new int[160];
-		int x0 = (int) Math.floor(fromX / 8.0), z0 = (int) Math.floor(fromZ / 8.0);
-		for (int r = 0; r < 200; r += 2)
-			for (int a = 0; a < Math.max(1, r * 3); a++) {
-				double ang = a * 2 * Math.PI / Math.max(1, r * 3);
-				int x = x0 + (int) Math.round(Math.cos(ang) * r), z = z0 + (int) Math.round(Math.sin(ang) * r);
-				int top = column(seed, x, z, col);
-				if (top > 0 && col[top] != AIR && (top + 1 >= col.length || col[top + 1] == AIR)) return new double[]{x + 0.5, top + 1, z + 0.5};
-			}
-		column(seed, 8, 8, col);
-		return new double[]{8.5, 82 + 1, 8.5};
+		double tx = fromX / 8.0, tz = fromZ / 8.0;
+		int gi = Math.floorDiv((int) Math.floor(tx), GRID), gj = Math.floorDiv((int) Math.floor(tz), GRID);
+		for (int ring = 0; ring < 6; ring++)
+			for (int i = gi - ring; i <= gi + ring; i++)
+				for (int j = gj - ring; j <= gj + ring; j++) {
+					if (Math.max(Math.abs(i - gi), Math.abs(j - gj)) != ring || !exists(seed, i, j)) continue;
+					Plaza p = plaza(seed, i, j);
+					for (int rr = 0; rr < p.n / 2; rr++)                        // out from its middle
+						for (int a = 0; a < Math.max(1, rr * 6); a++) {
+							double ang = a * 2 * Math.PI / Math.max(1, rr * 6);
+							int x = (int) Math.floor(p.ax + Math.cos(ang) * rr), z = (int) Math.floor(p.az + Math.sin(ang) * rr);
+							int k = p.at(x, z);
+							if (k < 0 || p.owner[k] < 0) continue;
+							PBox b = p.boxes.get(p.owner[k]);
+							if (b.kind != 0 || p.stair[k] != Integer.MIN_VALUE || x == b.x0 || x == b.x1 || z == b.z0 || z == b.z1) continue;
+							int top = column(seed, x, z, col);
+							if (top == b.top && col[top + 1] == AIR && col[top + 2] == AIR) return new double[]{x + 0.5, top + 1, z + 0.5};
+						}
+				}
+		int top = column(seed, 8, 8, col);
+		return new double[]{8.5, Math.max(top, 80) + 1, 8.5};
 	}
 }
