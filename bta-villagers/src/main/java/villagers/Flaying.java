@@ -279,6 +279,12 @@ public final class Flaying {
 				System.out.println("[btavillagers] GRID REGISTRATION FAILED: " + t);
 				t.printStackTrace();
 			}
+			try {                                                         // the Cardboard's big-box blocks (after the Grid: no id moves)
+				if (Grid.floorXZ != null) Cardboard.registerMore(M, Grid.floorXZ.id() + 1, Flaying::freeBlockId);
+			} catch (Throwable t) {
+				System.out.println("[btavillagers] CARDBOARD BLOCKS FAILED: " + t);
+				t.printStackTrace();
+			}
 			try {                                                         // the Hauler (after everything else: no id moves)
 				haulerEgg = new ItemMobEgg(M + ".egg_hauler", M + ":item/egg_hauler",
 					freeItemId((Grid.glasses != null ? Grid.glasses.id : blimpEngine != null ? blimpEngine.id : woolBlimpEgg.id) + 1), MobHauler::new);
@@ -388,7 +394,7 @@ public final class Flaying {
 		java.util.List<net.minecraft.core.item.IItemConvertible> line = new java.util.ArrayList<>();
 		java.util.Collections.addAll(line, knife, carcassItem, cowCarcassItem, pigCarcassItem, sheepCarcassItem, meatHook, carcass, cowCarcass, pigCarcass,
 			sheepCarcass, cauldron, villagerSkin, fleshBlock, fleshEye, stitchedSkin, stitchedFace, blender, Surgery.table, Surgery.sedative, Surgery.gloves, Surgery.boneSaw, Surgery.suture, Surgery.orbitoclast, fleshPaste, cultEggs[0], cultEggs[1], cultEggs[2],
-			sphereEgg, sphereShard, transporter, bloodPriestEgg, brainswellEgg, filthEgg, bearerEgg, sackBearerEgg, haulerEgg, apostleEgg, blimpEgg, woolBlimpEgg, blimpPlan, blimpEnvelope, blimpGondola, blimpEngine, spheristNote, foamFlesh, foamBone, foamLumen, foamEye, foamStar, Cardboard.slip, Cardboard.boxTan, Cardboard.boxLight, Cardboard.boxPink, Cardboard.boxLabel, Cardboard.plain, Cardboard.boxPortal, Grid.glasses, stew, fleshRaw, fleshCooked, beefRaw, beefCooked, muttonRaw, muttonCooked);
+			sphereEgg, sphereShard, transporter, bloodPriestEgg, brainswellEgg, filthEgg, bearerEgg, sackBearerEgg, haulerEgg, apostleEgg, blimpEgg, woolBlimpEgg, blimpPlan, blimpEnvelope, blimpGondola, blimpEngine, spheristNote, foamFlesh, foamBone, foamLumen, foamEye, foamStar, Cardboard.slip, Cardboard.boxTan, Cardboard.boxLight, Cardboard.boxPink, Cardboard.boxLabel, Cardboard.plain, Cardboard.boxPortal, Cardboard.cardTan, Cardboard.cardKraft, Cardboard.cardWhite, Cardboard.tape, Cardboard.printUp, Cardboard.printFragile, Cardboard.peanuts, Grid.glasses, stew, fleshRaw, fleshCooked, beefRaw, beefCooked, muttonRaw, muttonCooked);
 		java.util.Collections.addAll(line, organ);
 		java.util.Collections.addAll(line, organCooked);
 		java.util.Collections.addAll(line, organRotten);

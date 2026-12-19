@@ -75,6 +75,10 @@ public class VillagersClient implements ClientModInitializer {
 				d.addDispatch(new BlockModelGeneric<>(Cardboard.boxLabel, BlockModelDispatcher.loadDataModel(card + "box_label")));
 				d.addDispatch(new BlockModelGeneric<>(Cardboard.plain, BlockModelDispatcher.loadDataModel(card + "plain")));
 				if (Cardboard.boxPortal != null) d.addDispatch(new BlockModelGeneric<>(Cardboard.boxPortal, BlockModelDispatcher.loadDataModel(card + "box_portal")));
+				Object[][] more = {{Cardboard.cardTan, "card_tan"}, {Cardboard.cardKraft, "card_kraft"}, {Cardboard.cardWhite, "card_white"}, {Cardboard.tape, "packing_tape"},
+					{Cardboard.printUp, "print_up"}, {Cardboard.printFragile, "print_fragile"}, {Cardboard.peanuts, "packing_peanuts"}};
+				for (Object[] m : more)
+					if (m[0] != null) d.addDispatch(new BlockModelGeneric<>((net.minecraft.core.block.Block<?>) m[0], BlockModelDispatcher.loadDataModel(card + m[1])));
 			}
 			if (Grid.floor != null) {
 				String g = Villagers.MOD_ID + ":block/grid/";

@@ -1,0 +1,7 @@
+{
+ "parent": "minecraft:block/cube_all",
+ "textures": {
+  "all": "btavillagers:block/cardboard_print_fragile",
+  "particle": "btavillagers:block/cardboard_print_fragile"
+ }
+}

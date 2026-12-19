@@ -1,0 +1,7 @@
+{
+ "parent": "minecraft:block/cube_all",
+ "textures": {
+  "all": "btavillagers:block/packing_tape",
+  "particle": "btavillagers:block/packing_tape"
+ }
+}

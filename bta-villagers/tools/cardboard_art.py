@@ -6,7 +6,7 @@
 All hand-drawn here at 16x16, the game's own size: corrugated board in three shades, a strip of brown tape over
 each box's top, the flaps' seam round its sides, and on one kind a shipping label.
 """
-import os, json
+import os, sys, json
 import numpy as np
 from PIL import Image
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -94,5 +94,82 @@ def main():
     Image.fromarray(slip()).save(os.path.join(RES, 'textures/item/packing_slip.png'))
     print('cardboard art written')
 
+# ---------- the big boxes: walls of card in three kinds, packing tape, printed marks, packing peanuts ----------
+CARDS = {'tan': (204, 166, 118), 'kraft': (170, 124, 78), 'white': (228, 224, 214)}
+
+def wall(base, seed):
+    """a stretch of a big box's side: no edges, so a wall of them reads as one sheet; the flutes faint and upright"""
+    r = np.random.default_rng(seed)
+    T = np.zeros((16, 16, 4), np.uint8); T[..., 3] = 255
+    c = np.array(base) + r.integers(-4, 5, (16, 16, 1))
+    c[:, 1::4] = c[:, 1::4] - 5
+    for _ in range(3):                                                           # a scuff or two
+        y, x = r.integers(0, 16, 2); c[y, x:x + 2] -= 9
+    T[..., :3] = np.clip(c, 0, 255)
+    return T
+
+def tape(seed):
+    """brown packing tape: glossy, a little wrinkled, a light catching it"""
+    r = np.random.default_rng(seed)
+    T = np.zeros((16, 16, 4), np.uint8); T[..., 3] = 255
+    c = np.array((170, 120, 66)) + r.integers(-3, 4, (16, 16, 1))
+    for i in range(16):                                                          # the sheen, slanting across
+        for j in range(16):
+            k = (i + j) % 16
+            if k in (3, 4): c[i, j] += 22
+            elif k == 5: c[i, j] += 10
+    for y in (6, 11): c[y, :] -= 12                                              # wrinkles
+    c[:, ::7] -= 4
+    T[..., :3] = np.clip(c, 0, 255)
+    return T
+
+def print_up(seed):
+    """'this way up': two arrows over a bar, printed in black"""
+    T = wall(CARDS['tan'], seed); ink = (48, 42, 40)
+    for ax in (3, 9):
+        T[4:11, ax + 1:ax + 3, :3] = ink                                         # shafts
+        for k in range(3): T[4 + k, ax + 1 - k:ax + 3 + k, :3] = ink             # heads
+    T[12:14, 2:14, :3] = ink
+    return T
+
+def print_fragile(seed):
+    """'fragile': a red glass with a crack through it"""
+    T = wall(CARDS['tan'], seed); ink = (168, 40, 36)
+    T[2, 4:12, :3] = ink; T[3:7, 4, :3] = ink; T[3:7, 11, :3] = ink             # the bowl
+    T[7, 5:11, :3] = ink; T[8, 6:10, :3] = ink
+    T[9:12, 7:9, :3] = ink                                                       # the stem
+    T[12, 5:11, :3] = ink; T[13, 4:12, :3] = ink                                 # the foot
+    for y, x in ((3, 8), (4, 7), (5, 8), (6, 7), (7, 8)): T[y, x, :3] = ink      # the crack
+    return T
+
+def peanuts(seed):
+    """packing peanuts: little cream curls heaped in the shadow of each other"""
+    r = np.random.default_rng(seed)
+    T = np.zeros((16, 16, 4), np.uint8); T[..., 3] = 255
+    T[..., :3] = (168, 158, 132)
+    curls = [((0, 0), (1, 0), (2, 1), (2, 2)), ((0, 2), (0, 1), (1, 0), (2, 0), (3, 1)), ((0, 0), (0, 1), (1, 2), (2, 2), (2, 1))]
+    for _ in range(26):
+        y, x = r.integers(-1, 16, 2); sh = curls[r.integers(0, 3)]
+        for dy, dx in sh:
+            yy, xx = (y + dy) % 16, (x + dx) % 16
+            T[yy, xx, :3] = (240, 234, 214) if dy == 0 else (222, 214, 192)
+            T[(yy + 1) % 16, xx, :3] = np.minimum(T[(yy + 1) % 16, xx, :3], (196, 186, 160))
+    return T
+
+def more():
+    tex = os.path.join(RES, 'textures/block'); mdl = os.path.join(RES, 'models/block/cardboard')
+    out = {}
+    for k, (name, base) in enumerate(CARDS.items()): out['cardboard_card_' + name] = (wall(base, 70 + k), 'card_' + name)
+    out['packing_tape'] = (tape(80), 'packing_tape')
+    out['cardboard_print_up'] = (print_up(81), 'print_up')
+    out['cardboard_print_fragile'] = (print_fragile(82), 'print_fragile')
+    out['packing_peanuts'] = (peanuts(83), 'packing_peanuts')
+    for texname, (img, model) in out.items():
+        Image.fromarray(img).save(os.path.join(tex, texname + '.png'))
+        json.dump({'parent': 'minecraft:block/cube_all', 'textures': {'all': 'btavillagers:block/' + texname, 'particle': 'btavillagers:block/' + texname}},
+                  open(os.path.join(mdl, model + '.json'), 'w'), indent=1)
+    print('big-box art written')
+
 if __name__ == '__main__':
-    main()
+    main() if '--more' not in sys.argv else None
+    more()
