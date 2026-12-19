@@ -33,7 +33,7 @@ public class MobApostle extends MobMonster {
 	/** Where he holds the plank: in the middle, up over his face, down low, lowered to peek over it, or sagging, spent. */
 	public static final int MID = 0, HIGH = 1, LOW = 2, PEEK = 3, TIRED = 4;
 	/** How high up him each guard covers (blocks above his feet), from the front. */
-	private static final double[][] COVER = {{0.2, 2.5}, {1.45, 3.75}, {0.0, 2.2}, {0.0, 2.2}, {0.05, 1.95}};
+	private static final double[][] COVER = {{0.2, 2.5}, {1.45, 3.75}, {0.0, 2.2}, {0.0, 2.2}, {0.0, 2.2}};   // PEEK and TIRED drop the plank as LOW does
 	private static final int REACT = 6, PEEK_TIME = 16, TIRED_TIME = 40, STREAK_TO_TIRE = 4, MAX_ARROWS = 8;
 	private int guard = MID, want = MID, wantFor, peek, peekCd = 60, tired, streak, streakDecay;
 	private static final int SHIELD_HP = 36, BASH_WIND = 10, HOOK_WIND = 12, RAISE_TIME = 50;
@@ -55,7 +55,8 @@ public class MobApostle extends MobMonster {
 	@Override public int getMaxHealth() { return 90; }
 	@Override public int getMaxSpawnedInChunk() { return 1; }
 	// the cult's voice, deeper
-	@Override public String getLivingSound() { return "btavillagers:cultist_idle"; }
+	@Override public String getLivingSound() { return null; }          // silent, like a beta mob - one low sound when he sees you
+	private int spotCd;
 	@Override protected String getHurtSound() { return "btavillagers:cultist_hurt"; }
 	@Override protected String getDeathSound() { return "btavillagers:cultist_death"; }
 	@Override protected float getPitchModifier() { return 0.62F + this.random.nextFloat() * 0.08F; }
@@ -234,7 +235,12 @@ public class MobApostle extends MobMonster {
 	@Override
 	protected Entity findPlayerToAttack() {
 		Player p = this.world.getClosestPlayerToEntity(this, 20.0);
-		return p != null && p.getGamemode().hasHostileMobs() && this.canEntityBeSeen(p) ? p : null;
+		p = p != null && p.getGamemode().hasHostileMobs() && this.canEntityBeSeen(p) ? p : null;
+		if (p != null && spotCd <= 0) {                                    // he has seen you
+			this.world.playSoundAtEntity(null, this, "btavillagers:cultist_idle", 1.6F, 0.4F);
+			spotCd = 400;
+		}
+		return p;
 	}
 
 	@Override
@@ -288,6 +294,7 @@ public class MobApostle extends MobMonster {
 
 	@Override
 	public void tick() {
+		if (spotCd > 0 && this.getTarget() == null) spotCd--;
 		super.tick();
 		if (this.world.isClientSide) return;
 		if (!groupMade) { groupMade = true; if (this.random.nextInt(4) != 0) makeGroup(); }
