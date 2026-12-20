@@ -1,33 +1,170 @@
-BUILD SUCCESSFUL in 27s
-4 actionable tasks: 4 executed
+/home/runner/work/MC/MC/chest-sorter/src/main/java/io/github/baffoonmc/chestsorter/client/ChestActions.java:18: error: cannot find symbol
+import net.minecraft.world.inventory.ClickType;
+                                    ^
+  symbol:   class ClickType
+--
+/home/runner/work/MC/MC/chest-sorter/src/main/java/io/github/baffoonmc/chestsorter/client/ChestActions.java:90: error: cannot find symbol
+	private static void click(Minecraft mc, AbstractContainerMenu menu, Player player, int slot, ClickType type) {
+	                                                                                             ^
+  symbol:   class ClickType
+--
+/home/runner/work/MC/MC/chest-sorter/src/main/java/io/github/baffoonmc/chestsorter/client/ChestActions.java:66: error: cannot find symbol
+						click(mc, menu, player, i, ClickType.QUICK_MOVE);
+						                           ^
+  symbol:   variable ClickType
+--
+/home/runner/work/MC/MC/chest-sorter/src/main/java/io/github/baffoonmc/chestsorter/client/ChestActions.java:81: error: cannot find symbol
+						click(mc, menu, player, i, ClickType.QUICK_MOVE);
+						                           ^
+  symbol:   variable ClickType
+--
+/home/runner/work/MC/MC/chest-sorter/src/main/java/io/github/baffoonmc/chestsorter/client/ChestActions.java:123: error: cannot find symbol
+					click(mc, menu, player, idx.get(a), ClickType.PICKUP);
+					                                    ^
+  symbol:   variable ClickType
+--
+/home/runner/work/MC/MC/chest-sorter/src/main/java/io/github/baffoonmc/chestsorter/client/ChestActions.java:124: error: cannot find symbol
+					click(mc, menu, player, idx.get(b), ClickType.PICKUP);
+					                                    ^
+  symbol:   variable ClickType
+--
+/home/runner/work/MC/MC/chest-sorter/src/main/java/io/github/baffoonmc/chestsorter/client/ChestActions.java:126: error: cannot find symbol
+						click(mc, menu, player, idx.get(a), ClickType.PICKUP);
+						                                    ^
+  symbol:   variable ClickType
+--
+/home/runner/work/MC/MC/chest-sorter/src/main/java/io/github/baffoonmc/chestsorter/client/ChestActions.java:149: error: cannot find symbol
+					click(mc, menu, player, idx.get(q), ClickType.PICKUP);
+					                                    ^
+  symbol:   variable ClickType
+--
+/home/runner/work/MC/MC/chest-sorter/src/main/java/io/github/baffoonmc/chestsorter/client/ChestActions.java:150: error: cannot find symbol
+					click(mc, menu, player, idx.get(p), ClickType.PICKUP);
+					                                    ^
+  symbol:   variable ClickType
+--
+/home/runner/work/MC/MC/chest-sorter/src/main/java/io/github/baffoonmc/chestsorter/client/ChestActions.java:152: error: cannot find symbol
+						click(mc, menu, player, idx.get(q), ClickType.PICKUP);
+						                                    ^
+  symbol:   variable ClickType
+--
+FAILURE: Build failed with an exception.
+
+* What went wrong:
+Execution failed for task ':compileJava' (registered by plugin class 'org.gradle.api.plugins.JavaBasePlugin').
+> Compilation failed; see the compiler output below.
+  /home/runner/work/MC/MC/chest-sorter/src/main/java/io/github/baffoonmc/chestsorter/client/ChestActions.java:18: error: cannot find symbol
+  import net.minecraft.world.inventory.ClickType;
+                                      ^
+    symbol:   class ClickType
+--
+  /home/runner/work/MC/MC/chest-sorter/src/main/java/io/github/baffoonmc/chestsorter/client/ChestActions.java:90: error: cannot find symbol
+  	private static void click(Minecraft mc, AbstractContainerMenu menu, Player player, int slot, ClickType type) {
+  	                                                                                             ^
+    symbol:   class ClickType
+--
+  /home/runner/work/MC/MC/chest-sorter/src/main/java/io/github/baffoonmc/chestsorter/client/ChestActions.java:66: error: cannot find symbol
+  						click(mc, menu, player, i, ClickType.QUICK_MOVE);
+  						                           ^
+    symbol:   variable ClickType
+--
+  /home/runner/work/MC/MC/chest-sorter/src/main/java/io/github/baffoonmc/chestsorter/client/ChestActions.java:81: error: cannot find symbol
+  						click(mc, menu, player, i, ClickType.QUICK_MOVE);
+  						                           ^
+    symbol:   variable ClickType
+--
+  /home/runner/work/MC/MC/chest-sorter/src/main/java/io/github/baffoonmc/chestsorter/client/ChestActions.java:123: error: cannot find symbol
+  					click(mc, menu, player, idx.get(a), ClickType.PICKUP);
+  					                                    ^
+    symbol:   variable ClickType
+--
+  /home/runner/work/MC/MC/chest-sorter/src/main/java/io/github/baffoonmc/chestsorter/client/ChestActions.java:124: error: cannot find symbol
+  					click(mc, menu, player, idx.get(b), ClickType.PICKUP);
+  					                                    ^
+    symbol:   variable ClickType
+--
+  /home/runner/work/MC/MC/chest-sorter/src/main/java/io/github/baffoonmc/chestsorter/client/ChestActions.java:126: error: cannot find symbol
+  						click(mc, menu, player, idx.get(a), ClickType.PICKUP);
+  						                                    ^
+    symbol:   variable ClickType
+--
+  /home/runner/work/MC/MC/chest-sorter/src/main/java/io/github/baffoonmc/chestsorter/client/ChestActions.java:149: error: cannot find symbol
+  					click(mc, menu, player, idx.get(q), ClickType.PICKUP);
+  					                                    ^
+    symbol:   variable ClickType
+--
+  /home/runner/work/MC/MC/chest-sorter/src/main/java/io/github/baffoonmc/chestsorter/client/ChestActions.java:150: error: cannot find symbol
+  					click(mc, menu, player, idx.get(p), ClickType.PICKUP);
+  					                                    ^
+    symbol:   variable ClickType
+--
+  /home/runner/work/MC/MC/chest-sorter/src/main/java/io/github/baffoonmc/chestsorter/client/ChestActions.java:152: error: cannot find symbol
+  						click(mc, menu, player, idx.get(q), ClickType.PICKUP);
+  						                                    ^
+    symbol:   variable ClickType
+--
+BUILD FAILED in 21s
+3 actionable tasks: 3 executed
 Configuration cache entry stored.
-Fetching distribution.
-Downloading https://services.gradle.org/distributions/gradle-9.8.2-bin.zip
-..............10%..............20%...............30%..............40%...............50%..............60%...............70%..............80%...............90%..............100%
-To honour the JVM settings for this build a single-use Daemon process will be forked. For more on this, please refer to https://docs.gradle.org/9.8.2/userguide/gradle_daemon.html#sec:disabling_the_daemon in the Gradle documentation.
-Daemon will be stopped at the end of the build 
-Calculating task graph as no cached configuration is available for tasks: build
+> Compilation failed; see the compiler output below.
+  /home/runner/work/MC/MC/chest-sorter/src/main/java/io/github/baffoonmc/chestsorter/client/ChestActions.java:18: error: cannot find symbol
+  import net.minecraft.world.inventory.ClickType;
+                                      ^
+    symbol:   class ClickType
+    location: package net.minecraft.world.inventory
+  /home/runner/work/MC/MC/chest-sorter/src/main/java/io/github/baffoonmc/chestsorter/client/ChestActions.java:90: error: cannot find symbol
+  	private static void click(Minecraft mc, AbstractContainerMenu menu, Player player, int slot, ClickType type) {
+  	                                                                                             ^
+    symbol:   class ClickType
+    location: class ChestActions
+  /home/runner/work/MC/MC/chest-sorter/src/main/java/io/github/baffoonmc/chestsorter/client/ChestActions.java:66: error: cannot find symbol
+  						click(mc, menu, player, i, ClickType.QUICK_MOVE);
+  						                           ^
+    symbol:   variable ClickType
+    location: class ChestActions
+  /home/runner/work/MC/MC/chest-sorter/src/main/java/io/github/baffoonmc/chestsorter/client/ChestActions.java:81: error: cannot find symbol
+  						click(mc, menu, player, i, ClickType.QUICK_MOVE);
+  						                           ^
+    symbol:   variable ClickType
+    location: class ChestActions
+  /home/runner/work/MC/MC/chest-sorter/src/main/java/io/github/baffoonmc/chestsorter/client/ChestActions.java:123: error: cannot find symbol
+  					click(mc, menu, player, idx.get(a), ClickType.PICKUP);
+  					                                    ^
+    symbol:   variable ClickType
+    location: class ChestActions
+  /home/runner/work/MC/MC/chest-sorter/src/main/java/io/github/baffoonmc/chestsorter/client/ChestActions.java:124: error: cannot find symbol
+  					click(mc, menu, player, idx.get(b), ClickType.PICKUP);
+  					                                    ^
+    symbol:   variable ClickType
+    location: class ChestActions
+  /home/runner/work/MC/MC/chest-sorter/src/main/java/io/github/baffoonmc/chestsorter/client/ChestActions.java:126: error: cannot find symbol
+  						click(mc, menu, player, idx.get(a), ClickType.PICKUP);
+  						                                    ^
+    symbol:   variable ClickType
+    location: class ChestActions
+  /home/runner/work/MC/MC/chest-sorter/src/main/java/io/github/baffoonmc/chestsorter/client/ChestActions.java:149: error: cannot find symbol
+  					click(mc, menu, player, idx.get(q), ClickType.PICKUP);
+  					                                    ^
+    symbol:   variable ClickType
+    location: class ChestActions
+  /home/runner/work/MC/MC/chest-sorter/src/main/java/io/github/baffoonmc/chestsorter/client/ChestActions.java:150: error: cannot find symbol
+  					click(mc, menu, player, idx.get(p), ClickType.PICKUP);
+  					                                    ^
+    symbol:   variable ClickType
+    location: class ChestActions
+  /home/runner/work/MC/MC/chest-sorter/src/main/java/io/github/baffoonmc/chestsorter/client/ChestActions.java:152: error: cannot find symbol
+  						click(mc, menu, player, idx.get(q), ClickType.PICKUP);
+  						                                    ^
+    symbol:   variable ClickType
+    location: class ChestActions
+  10 errors
 
-> Configure project :
-Fabric Loom: 1.19.7
+* Try:
+> Check your code and dependencies to fix the compilation error(s)
+> Run with --scan to get full insights from a Build Scan (powered by Develocity).
 
-> Task :processTestResources NO-SOURCE
-> Task :validateAccessWidener NO-SOURCE
-> Task :processIncludeJars
-> Task :processResources
-> Task :compileJava
-> Task :classes
-> Task :compileTestJava NO-SOURCE
-> Task :testClasses UP-TO-DATE
-> Task :test NO-SOURCE
-> Task :check UP-TO-DATE
-> Task :jar
-> Task :assemble
-> Task :build
-gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/__run-1797785117673.json
-
-BUILD SUCCESSFUL in 27s
-4 actionable tasks: 4 executed
+BUILD FAILED in 21s
+3 actionable tasks: 3 executed
 Configuration cache entry stored.
 ==== API PROBE ====
 MC JAR: /home/runner/.gradle/caches/minecraftforge/forgegradle/mavenizer/caches/minecraft_tasks/26.3/client.jar
@@ -60,6 +197,7 @@ MC JAR: /home/runner/.gradle/caches/minecraftforge/forgegradle/mavenizer/caches/
   public boolean clickMenuButton(net.minecraft.world.entity.player.Player, int);
   public abstract net.minecraft.world.item.ItemStack quickMoveStack(net.minecraft.world.entity.player.Player, int);
   public void slotsChanged(net.minecraft.world.Container);
+  public net.minecraft.world.item.ItemStack getCarried();
 ---- net.minecraft.client.multiplayer.MultiPlayerGameMode ----
   public void handleInventoryButtonClick(int, int);
   public void handleSlotStateChanged(int, int, boolean);
@@ -68,6 +206,21 @@ MC JAR: /home/runner/.gradle/caches/minecraftforge/forgegradle/mavenizer/caches/
   public void set(net.minecraft.world.item.ItemStack);
   public boolean mayPickup(net.minecraft.world.entity.player.Player);
   public int getContainerSlot();
+---- net.minecraft.world.item.ItemStack ----
+  public static boolean matches(net.minecraft.world.item.ItemStack, net.minecraft.world.item.ItemStack);
+  public static boolean listMatches(java.util.List<net.minecraft.world.item.ItemStack>, java.util.List<net.minecraft.world.item.ItemStack>);
+  public static boolean matchesIgnoringComponents(net.minecraft.world.item.ItemStack, net.minecraft.world.item.ItemStack, java.util.function.Predicate<net.minecraft.core.component.DataComponentType<?>>);
+  public <T> T set(net.minecraft.core.component.DataComponentType<T>, T);
+  public <T> T set(net.minecraft.core.component.TypedDataComponent<T>);
+---- net.minecraft.network.chat.contents.TranslatableContents ----
+  public java.lang.String getKey();
+---- net.minecraft.network.chat.Component ----
+  public abstract net.minecraft.network.chat.ComponentContents getContents();
+---- net.minecraft.client.gui.screens.Screen ----
+  public net.minecraft.network.chat.Component getTitle();
+  public final void init(int, int);
+  protected void init();
+net/minecraft/world/inventory/ContainerInput.class
 -- /home/runner/.gradle/caches/modules-2/files-2.1/net.fabricmc.fabric-api/fabric-screen-api-v1/5.2.5+48607d035d/2c1f4fdcc6fbf8552771646299e4e83698b469a7/fabric-screen-api-v1-5.2.5+48607d035d.jar
 Compiled from "ScreenMouseEvents.java"
 public interface net.fabricmc.fabric.api.client.screen.v1.ScreenMouseEvents$AllowMouseClick {
@@ -78,4 +231,4 @@ public interface net.fabricmc.fabric.api.client.screen.v1.ScreenEvents$AfterInit
   public abstract void afterInit(net.minecraft.client.Minecraft, net.minecraft.client.gui.screens.Screen, int, int);
 }
 ==== END PROBE ====
-Sun Dec 20 16:45:39 UTC 2026
+Sun Dec 20 16:53:43 UTC 2026
