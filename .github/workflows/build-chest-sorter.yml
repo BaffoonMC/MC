@@ -50,7 +50,8 @@ jobs:
           git config user.name "ci-log"
           git config user.email "ci@users.noreply.github.com"
           mkdir -p ci-logs
-          { grep -E "error:|warning:|BUILD|FAILURE|What went wrong" -A3 /tmp/build.log | head -150; tail -n 60 /tmp/build.log; cat /tmp/api.log 2>/dev/null; date; } > ci-logs/chest-sorter-build.log
+          set +e
+          { grep -E "error:|warning:|BUILD|FAILURE|What went wrong" -A3 /tmp/build.log | head -150 || true; tail -n 60 /tmp/build.log; cat /tmp/api.log 2>/dev/null; date; } > ci-logs/chest-sorter-build.log
           git add ci-logs
           git commit -m "ci: chest-sorter build log [skip ci]" || exit 0
           git pull --rebase origin "${GITHUB_REF_NAME}" || true
