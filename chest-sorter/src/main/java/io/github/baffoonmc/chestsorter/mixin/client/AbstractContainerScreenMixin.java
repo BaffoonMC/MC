@@ -22,7 +22,7 @@ import io.github.baffoonmc.chestsorter.client.ChestSorterClient;
 public abstract class AbstractContainerScreenMixin extends Screen {
 	@Shadow protected int leftPos;
 	@Shadow protected int topPos;
-	@Shadow protected int imageWidth;
+	@Shadow @Final protected int imageWidth;
 	@Shadow @Final protected AbstractContainerMenu menu;
 
 	protected AbstractContainerScreenMixin(Component title) {
