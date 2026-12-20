@@ -1,5 +1,2 @@
-net.minecraft.client.gui.screens.Screen init|onClose|extractRenderState|addRenderableWidget|font;|minecraft;|title;
-net.minecraft.client.gui.screens.options.SkinCustomizationScreen
-net.minecraft.client.gui.screens.options.OptionsSubScreen init|addOptions|addContents
-net.minecraft.client.gui.Font width\(
-LIST net/minecraft/client/gui/screens/options/Skin
+net.minecraft.client.Minecraft Screen
+net.minecraft.client.gui.screens.Screen Screen|close|parent
