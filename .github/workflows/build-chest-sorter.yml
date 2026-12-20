@@ -32,9 +32,10 @@ jobs:
           echo "==== API PROBE ===="
           MJ=$(find /home/runner/.gradle /home/runner/work -name "*.jar" 2>/dev/null | grep -iE "minecraft.*(merged|client)" | grep -v sources | head -1)
           echo "MC JAR: $MJ"
-          for C in net.minecraft.client.gui.screens.inventory.AbstractContainerScreen net.minecraft.world.inventory.AbstractContainerMenu net.minecraft.client.multiplayer.MultiPlayerGameMode net.minecraft.world.inventory.Slot; do
-            echo "---- $C ----"; javap -p -cp "$MJ" "$C" 2>&1 | grep -iE "mouseClicked|hoveredSlot|leftPos|topPos|imageWidth| menu;|void init\(|clickMenuButton|quickMoveStack|slots|handleInventoryButtonClick|container;|getContainerSlot|mayPickup| set\(" | head -30
+          for C in net.minecraft.client.gui.screens.inventory.AbstractContainerScreen net.minecraft.world.inventory.AbstractContainerMenu net.minecraft.client.multiplayer.MultiPlayerGameMode net.minecraft.world.inventory.Slot net.minecraft.world.item.ItemStack net.minecraft.network.chat.contents.TranslatableContents net.minecraft.network.chat.Component net.minecraft.client.gui.screens.Screen; do
+            echo "---- $C ----"; javap -p -cp "$MJ" "$C" 2>&1 | grep -iE "handleInventoryMouseClick|getCarried|matches|getKey|getContents|getTitle|mouseClicked|hoveredSlot|leftPos|topPos|imageWidth| menu;|void init\(|clickMenuButton|quickMoveStack|slots|handleInventoryButtonClick|container;|getContainerSlot|mayPickup| set\(" | head -30
           done
+          unzip -l "$MJ" | grep -oE "net/minecraft/world/inventory/[A-Za-z]*(ClickType|Input)[A-Za-z]*\.class" | head
           for J in $(find /home/runner/.gradle -name "fabric-screen-api-v1*.jar" | grep -v sources | head -1); do
             echo "-- $J"; unzip -o -q "$J" -d /tmp/fsa
             javap -cp /tmp/fsa 'net.fabricmc.fabric.api.client.screen.v1.ScreenMouseEvents$AllowMouseClick' 2>&1 | head

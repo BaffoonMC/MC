@@ -6,7 +6,7 @@
 	"description": "Middle-click inside a chest to sort and stack it. Buttons beside the chest: Sort, Take all, Deposit all, Quick stack.",
 	"authors": ["Lirdi Ramku"],
 	"license": "CC0-1.0",
-	"environment": "*",
+	"environment": "client",
 	"entrypoints": {
 		"client": ["io.github.baffoonmc.chestsorter.client.ChestSorterClient"]
 	},

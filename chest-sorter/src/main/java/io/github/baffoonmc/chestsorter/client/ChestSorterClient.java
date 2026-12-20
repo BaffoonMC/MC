@@ -4,12 +4,9 @@ import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
 import net.fabricmc.fabric.api.client.screen.v1.ScreenMouseEvents;
 
-import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
-import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.Slot;
 
-import io.github.baffoonmc.chestsorter.ChestActions;
 import io.github.baffoonmc.chestsorter.mixin.client.ContainerScreenAccess;
 
 public final class ChestSorterClient implements ClientModInitializer {
@@ -18,7 +15,7 @@ public final class ChestSorterClient implements ClientModInitializer {
 	@Override
 	public void onInitializeClient() {
 		ScreenEvents.AFTER_INIT.register((client, screen, scaledWidth, scaledHeight) -> {
-			if (!(screen instanceof AbstractContainerScreen<?> containerScreen) || !ChestActions.supports(containerScreen.getMenu())) {
+			if (!(screen instanceof AbstractContainerScreen<?> containerScreen) || !ChestActions.supports(screen)) {
 				return;
 			}
 			ScreenMouseEvents.allowMouseClick(screen).register((s, click) -> {
@@ -30,16 +27,9 @@ public final class ChestSorterClient implements ClientModInitializer {
 				if (client.player != null && client.player.isCreative() && hovered != null && hovered.hasItem()) {
 					return true;
 				}
-				send(containerScreen.getMenu(), ChestActions.SORT);
+				ChestActions.run(containerScreen.getMenu(), ChestActions.SORT);
 				return false;
 			});
 		});
-	}
-
-	public static void send(AbstractContainerMenu menu, int id) {
-		Minecraft mc = Minecraft.getInstance();
-		if (mc.gameMode != null) {
-			mc.gameMode.handleInventoryButtonClick(menu.containerId, id);
-		}
 	}
 }

@@ -14,8 +14,7 @@ import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 
-import io.github.baffoonmc.chestsorter.ChestActions;
-import io.github.baffoonmc.chestsorter.client.ChestSorterClient;
+import io.github.baffoonmc.chestsorter.client.ChestActions;
 
 /** Adds the four buttons beside chest and shulker box windows. */
 @Mixin(AbstractContainerScreen.class)
@@ -31,7 +30,7 @@ public abstract class AbstractContainerScreenMixin extends Screen {
 
 	@Inject(method = "init", at = @At("TAIL"))
 	private void chestSorter$addButtons(CallbackInfo ci) {
-		if (!ChestActions.supports(this.menu)) {
+		if (!ChestActions.supports(this)) {
 			return;
 		}
 		int w = 70;
@@ -47,7 +46,7 @@ public abstract class AbstractContainerScreenMixin extends Screen {
 	}
 
 	private void chestSorter$button(int x, int y, String key, int id) {
-		this.addRenderableWidget(Button.builder(Component.translatable("gui.chest_sorter." + key), b -> ChestSorterClient.send(this.menu, id))
+		this.addRenderableWidget(Button.builder(Component.translatable("gui.chest_sorter." + key), b -> ChestActions.run(this.menu, id))
 				.bounds(x, y, 70, 16)
 				.tooltip(Tooltip.create(Component.translatable("gui.chest_sorter." + key + ".tip")))
 				.build());
