@@ -5,6 +5,8 @@ package humanavatars.mesh;
  * sculpted profile they keep (0 = straight-sided boxes), and whether they get baked shading in the creases.
  */
 public enum Look {
+	/** The game's own blocky body and skin, unchanged, but bending at the elbows and knees with the natural walk. */
+	CLASSIC(new float[] {1.0f, 2.0f, 4.0f}, 0.04f, 0.04f, 0f, false, false),
 	/** The smooth human body. */
 	SMOOTH(new float[] {1.0f, 1.9f, 3.4f}, 1f, 1f, 1f, true, false),
 	/** The game's own block proportions, every edge crisply bevelled, like a sculpted figure. */
@@ -17,6 +19,9 @@ public enum Look {
 	public final float[] steps;
 	public final float round, roundY, profile;
 	public final boolean shaded, anatomy;
+
+	/** Plain boxes: no neck, hands, fingers or feet. */
+	public boolean classic() { return this == CLASSIC; }
 
 	Look(float[] steps, float round, float roundY, float profile, boolean shaded, boolean anatomy) {
 		this.steps = steps; this.round = round; this.roundY = roundY; this.profile = profile; this.shaded = shaded; this.anatomy = anatomy;

@@ -21,7 +21,7 @@ public final class HumanAvatars implements ClientModInitializer {
 
 	/** The body style: off (the game's own blocky players), the smooth human body, or a faceted low-poly one. */
 	public enum Style {
-		OFF("Off"), NORMAL("Smooth"), PREMIUM("Premium block"), REALISTIC("Realistic"), LOW_POLY("Low-poly");
+		OFF("Off"), CLASSIC("Classic + animation"), NORMAL("Smooth"), PREMIUM("Premium block"), REALISTIC("Realistic"), LOW_POLY("Low-poly");
 		public final String label;
 		Style(String label) { this.label = label; }
 		public Style next() { return values()[(ordinal() + 1) % values().length]; }
@@ -34,6 +34,7 @@ public final class HumanAvatars implements ClientModInitializer {
 	/** How the body meshes are cut and shaped for the current style. */
 	public static humanavatars.mesh.Look look() {
 		return switch (style) {
+			case CLASSIC -> humanavatars.mesh.Look.CLASSIC;
 			case PREMIUM -> humanavatars.mesh.Look.PREMIUM;
 			case REALISTIC -> humanavatars.mesh.Look.REALISTIC;
 			case LOW_POLY -> humanavatars.mesh.Look.LOW_POLY;
@@ -101,7 +102,7 @@ public final class HumanAvatars implements ClientModInitializer {
 		p.setProperty("3dLayer", String.valueOf(layer3d));
 		p.setProperty("softCape", String.valueOf(softCape));
 		try (Writer w = Files.newBufferedWriter(file)) {
-			p.store(w, "Human Avatars. style: off, normal (smooth), premium, realistic or low_poly. Change these in game: Options > Skin Customization > Human Avatars");
+			p.store(w, "Human Avatars. style: off, classic, normal (smooth), premium, realistic or low_poly. Change these in game: Options > Skin Customization > Human Avatars");
 		} catch (Exception e) {
 			LOG.warn("Human Avatars: could not write {}: {}", file, e.toString());
 		}

@@ -29,7 +29,7 @@ public final class SettingsScreen extends Screen {
 		this.addRenderableWidget(Button.builder(styleLabel(), b -> {
 			HumanAvatars.setStyle(HumanAvatars.style.next());
 			b.setMessage(styleLabel());
-		}).bounds(x, y, w, 20).tooltip(Tooltip.create(Component.literal("Click to switch: Off (normal Minecraft players), Smooth, Premium block (sculpted blocks), Realistic (human anatomy) or Low-poly (faceted)."))).build());
+		}).bounds(x, y, w, 20).tooltip(Tooltip.create(Component.literal("Click to switch: Off (normal Minecraft players), Classic + animation (normal look, better movement), Smooth, Premium block (sculpted blocks), Realistic (human anatomy) or Low-poly (faceted)."))).build());
 		y += gap + 8;
 
 		toggle(x, y, w, "Natural walk", () -> HumanAvatars.walk, v -> HumanAvatars.walk = v); y += gap;

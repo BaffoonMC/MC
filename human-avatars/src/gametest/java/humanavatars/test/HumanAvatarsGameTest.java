@@ -40,7 +40,7 @@ public class HumanAvatarsGameTest implements FabricClientGameTest {
 			ctx.takeScreenshot("02-mannequins-close");
 
 			// every other style: the close row, then the player from the front and from the side
-			humanavatars.HumanAvatars.Style[] styles = {humanavatars.HumanAvatars.Style.PREMIUM, humanavatars.HumanAvatars.Style.REALISTIC, humanavatars.HumanAvatars.Style.LOW_POLY, humanavatars.HumanAvatars.Style.NORMAL};
+			humanavatars.HumanAvatars.Style[] styles = {humanavatars.HumanAvatars.Style.CLASSIC, humanavatars.HumanAvatars.Style.PREMIUM, humanavatars.HumanAvatars.Style.REALISTIC, humanavatars.HumanAvatars.Style.LOW_POLY, humanavatars.HumanAvatars.Style.NORMAL};
 			for (humanavatars.HumanAvatars.Style st : styles) {
 				String n = st.name().toLowerCase(java.util.Locale.ROOT);
 				ctx.runOnClient(c -> humanavatars.HumanAvatars.setStyle(st));
@@ -55,6 +55,17 @@ public class HumanAvatarsGameTest implements FabricClientGameTest {
 				run(server, "tp @a 0.5 -60 6.5 60 10");
 				ctx.waitTicks(6);
 				ctx.takeScreenshot("s-" + n + "-self-angle");
+				if (st == humanavatars.HumanAvatars.Style.CLASSIC) {
+					run(server, "tp @a 0.5 -60 14.5 90 0");
+					ctx.waitTicks(4);
+					ctx.getInput().holdKey(o -> o.keyLeft);
+					ctx.waitTicks(9);
+					ctx.takeScreenshot("s-classic-walk-a");
+					ctx.waitTicks(3);
+					ctx.takeScreenshot("s-classic-walk-b");
+					ctx.getInput().releaseKey(o -> o.keyLeft);
+					ctx.waitTicks(6);
+				}
 			}
 			ctx.runOnClient(c -> c.options.setCameraType(CameraType.FIRST_PERSON));
 			ctx.runOnClient(c -> humanavatars.HumanAvatars.setStyle(humanavatars.HumanAvatars.Style.NORMAL));

@@ -160,7 +160,7 @@ public final class Parts {
 		float[] headRot = hs < 1 ? new float[] {hs, 0, 0, 0, hs, 0, 0, 0, hs} : null;
 		float[] headPivot = {cx, hy1, cz};
 		mb.box(geo, headShape(geo, s, g), c, MeshBuilder.texBox(geo, base), MeshBuilder.NONE, ALL, headRot, headPivot, 0);
-		if (!neck || base.h() < 6) return;
+		if (!neck || base.h() < 6 || LOOK.classic()) return;
 		float nw = base.w() * 0.22f, nd = base.d() * 0.21f;
 		Box ng = new Box(cx - nw, base.y1 - 1.7f * s, cz - nd - 0.2f * s, cx + nw, base.y1 + 1.5f * s, cz + nd - 0.2f * s);
 		Shape ns = new Shape.RoundBox(ng, nw * 0.98f, 0.3f, 0.3f, nd * 0.98f,
@@ -210,6 +210,14 @@ public final class Parts {
 				float pit = inner * (1 - smoothstep(top + 0.5f * k, top + 3.5f * k, y));
 				return hemi(ny) * (1 - 0.1f * inner) * (1 - 0.3f * pit);
 			};
+		}
+
+		if (LOOK.classic()) {
+			// the game's own arm box, hand and all, bending at the elbow
+			Box whole = base.grow(g);
+			MeshBuilder.Weights bend = (x, y, z, w) -> w.add(jE, smoothstep(elbowY - 1.0f * k, elbowY + 1.0f * k, y));
+			mb.box(whole, armShape(whole, W, D, k, g), c, MeshBuilder.texBox(whole, base), bend, ALL, null, null, 0);
+			return;
 		}
 
 		float limbEnd = role == Role.ARM_ARMOR ? wristY + 0.25f * k : wristY + 0.1f * k;
@@ -290,6 +298,14 @@ public final class Parts {
 				float knee = Math.max(0, nz) * (1 - smoothstep(0.4f * k, 1.4f * k, Math.abs(y - kneeY)));
 				return hemi(ny) * (1 - 0.15f * inner) * (1 - 0.26f * hip) * (1 - 0.16f * knee);
 			};
+		}
+
+		if (LOOK.classic()) {
+			// the game's own leg box, bending at the knee (no separate foot)
+			Box whole = base.grow(g);
+			MeshBuilder.Weights bend = (x, y, z, w) -> w.add(jK, smoothstep(kneeY - 1.0f * k, kneeY + 1.0f * k, y));
+			mb.box(whole, legShape(whole, W, D, k, g), c, MeshBuilder.texBox(whole, base), bend, ALL, null, null, 0);
+			return;
 		}
 
 		float limbEnd = role == Role.LEG_LEGGINGS ? top + 0.93f * L : ankleY + 0.15f * k;

@@ -104,6 +104,15 @@ public final class Gait {
 			float low = Math.max(soleLow(r, kneeR, ankleR), soleLow(l, kneeL, ankleL));
 			out.drop = clamp(24 - low, 0, MAX_DROP);
 		}
+
+		// standing still: slow breathing, the shoulders rising and falling and the arms easing out and back
+		float idle = (1 - walk) * (grounded && !in.crouching ? 1 : 0);
+		if (idle > 0.01f) {
+			float breath = (float) Math.sin(in.age * 0.09f);
+			out.drop += 0.12f * idle * (0.5f + 0.5f * breath);
+			an[Angles.ELBOW_R] -= 0.04f * idle * (0.5f + 0.5f * breath);
+			an[Angles.ELBOW_L] -= 0.04f * idle * (0.5f + 0.5f * (float) Math.sin(in.age * 0.09f + 0.4f));
+		}
 	}
 
 	private static float elbow(In in, boolean right, float walk, float sprint, float forward, boolean airborne) {
