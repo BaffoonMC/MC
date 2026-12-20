@@ -98,13 +98,13 @@ public class HumanAvatarsGameTest implements FabricClientGameTest {
 			ctx.takeScreenshot("10-first-person-hand");
 
 			// the settings: the button in Skin Customization, then the Human Avatars screen
-			ctx.runOnClient(c -> c.setScreen(new net.minecraft.client.gui.screens.options.SkinCustomizationScreen(null, c.options)));
+			ctx.runOnClient(c -> c.setScreenAndShow(new net.minecraft.client.gui.screens.options.SkinCustomizationScreen(null, c.options)));
 			ctx.waitTicks(5);
 			ctx.takeScreenshot("11-skin-customization");
-			ctx.runOnClient(c -> c.setScreen(new humanavatars.client.SettingsScreen(null)));
+			ctx.runOnClient(c -> c.setScreenAndShow(new humanavatars.client.SettingsScreen(null)));
 			ctx.waitTicks(5);
 			ctx.takeScreenshot("12-settings");
-			ctx.runOnClient(c -> c.setScreen(null));
+			ctx.runOnClient(c -> c.setScreenAndShow(null));
 		}
 	}
 

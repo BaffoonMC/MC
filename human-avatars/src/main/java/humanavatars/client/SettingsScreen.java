@@ -60,7 +60,7 @@ public final class SettingsScreen extends Screen {
 	@Override
 	public void onClose() {
 		HumanAvatars.save();
-		if (this.minecraft != null) this.minecraft.setScreen(this.parent);
+		if (this.minecraft != null) this.minecraft.setScreenAndShow(this.parent);
 	}
 
 	@Override

@@ -20,7 +20,7 @@ public abstract class SkinCustomizationScreenMixin {
 		Screen self = (Screen) (Object) this;
 		if (!(self instanceof SkinCustomizationScreen)) return;
 		((ScreenInvoker) self).humanavatars$addWidget(Button.builder(Component.literal("Human Avatars..."),
-				b -> net.minecraft.client.Minecraft.getInstance().setScreen(new SettingsScreen(self)))
+				b -> net.minecraft.client.Minecraft.getInstance().setScreenAndShow(new SettingsScreen(self)))
 			.bounds(width - 136, 6, 130, 20).build());
 	}
 }

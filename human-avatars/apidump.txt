@@ -1,2 +1,0 @@
-net.minecraft.client.Minecraft Screen
-net.minecraft.client.gui.screens.Screen Screen|close|parent
