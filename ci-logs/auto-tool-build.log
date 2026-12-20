@@ -1,0 +1,83 @@
+BUILD SUCCESSFUL in 26s
+4 actionable tasks: 4 executed
+Configuration cache entry stored.
+Fetching distribution.
+Downloading https://services.gradle.org/distributions/gradle-9.8.2-bin.zip
+..............10%..............20%...............30%..............40%...............50%..............60%...............70%..............80%...............90%..............100%
+To honour the JVM settings for this build a single-use Daemon process will be forked. For more on this, please refer to https://docs.gradle.org/9.8.2/userguide/gradle_daemon.html#sec:disabling_the_daemon in the Gradle documentation.
+Daemon will be stopped at the end of the build 
+Calculating task graph as no cached configuration is available for tasks: build
+
+> Configure project :
+Fabric Loom: 1.19.7
+
+> Task :processTestResources NO-SOURCE
+> Task :validateAccessWidener NO-SOURCE
+> Task :processIncludeJars
+> Task :processResources
+> Task :compileJava
+> Task :classes
+> Task :compileTestJava NO-SOURCE
+> Task :testClasses UP-TO-DATE
+> Task :test NO-SOURCE
+> Task :check UP-TO-DATE
+> Task :jar
+> Task :assemble
+> Task :build
+gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/__run-1797788148276.json
+
+BUILD SUCCESSFUL in 26s
+4 actionable tasks: 4 executed
+Configuration cache entry stored.
+==== API PROBE ====
+MC JAR: /home/runner/.gradle/caches/minecraftforge/forgegradle/mavenizer/caches/minecraft_tasks/26.3/client.jar
+---- net.minecraft.client.multiplayer.MultiPlayerGameMode ----
+  private net.minecraft.core.BlockPos destroyBlockPos;
+  public boolean destroyBlock(net.minecraft.core.BlockPos);
+  public boolean startDestroyBlock(net.minecraft.core.BlockPos, net.minecraft.core.Direction);
+  public void stopDestroyBlock();
+  public boolean continueDestroyBlock(net.minecraft.core.BlockPos, net.minecraft.core.Direction);
+  private net.minecraft.network.protocol.Packet lambda$continueDestroyBlock$1(net.minecraft.core.BlockPos, net.minecraft.core.Direction, int);
+  private net.minecraft.network.protocol.Packet lambda$continueDestroyBlock$0(net.minecraft.core.BlockPos, net.minecraft.core.Direction, int);
+  private net.minecraft.network.protocol.Packet lambda$startDestroyBlock$1(net.minecraft.world.level.block.state.BlockState, net.minecraft.core.BlockPos, net.minecraft.core.Direction, int);
+  private net.minecraft.network.protocol.Packet lambda$startDestroyBlock$0(net.minecraft.core.BlockPos, net.minecraft.core.Direction, int);
+---- net.minecraft.world.entity.player.Inventory ----
+  private int selected;
+  public int getSelectedSlot();
+  public void setSelectedSlot(int);
+  public net.minecraft.world.item.ItemStack getSelectedItem();
+  public net.minecraft.world.item.ItemStack setSelectedItem(net.minecraft.world.item.ItemStack);
+  public net.minecraft.world.item.ItemStack getItem(int);
+  public net.minecraft.world.item.ItemStack removeFromSelected(boolean);
+---- net.minecraft.world.item.ItemStack ----
+  public net.minecraft.world.item.Item getItem();
+  public float getDestroySpeed(net.minecraft.world.level.block.state.BlockState);
+  public boolean isDamageableItem();
+  public boolean isDamaged();
+  public int getDamageValue();
+  public void setDamageValue(int);
+  public int getMaxDamage();
+  public boolean nextDamageWillBreak();
+  private void applyDamage(int, net.minecraft.server.level.ServerPlayer, java.util.function.Consumer<net.minecraft.world.item.ItemStack>);
+  public boolean isCorrectToolForDrops(net.minecraft.world.level.block.state.BlockState);
+  public boolean canBeHurtBy(net.minecraft.world.damagesource.DamageSource);
+  public boolean canDestroyBlock(net.minecraft.world.level.block.state.BlockState, net.minecraft.world.level.Level, net.minecraft.core.BlockPos, net.minecraft.world.entity.player.Player);
+  public net.minecraft.world.damagesource.DamageSource getDamageSource(net.minecraft.world.entity.LivingEntity);
+  private java.util.Optional lambda$getDamageSource$1(net.minecraft.world.entity.LivingEntity);
+  private static net.minecraft.world.damagesource.DamageSource lambda$getDamageSource$0(net.minecraft.world.entity.LivingEntity, net.minecraft.core.Holder);
+---- net.minecraft.world.level.block.state.BlockBehaviour$BlockStateBase ----
+  private final float destroySpeed;
+  private final boolean requiresCorrectToolForDrops;
+  public float getDestroySpeed(net.minecraft.world.level.BlockGetter, net.minecraft.core.BlockPos);
+  public boolean requiresCorrectToolForDrops();
+-- /home/runner/.gradle/caches/modules-2/files-2.1/net.fabricmc.fabric-api/fabric-screen-api-v1/5.2.5+48607d035d/2c1f4fdcc6fbf8552771646299e4e83698b469a7/fabric-screen-api-v1-5.2.5+48607d035d.jar
+Compiled from "ScreenMouseEvents.java"
+public interface net.fabricmc.fabric.api.client.screen.v1.ScreenMouseEvents$AllowMouseClick {
+  public abstract boolean allowMouseClick(net.minecraft.client.gui.screens.Screen, net.minecraft.client.input.MouseButtonEvent);
+}
+Compiled from "ScreenEvents.java"
+public interface net.fabricmc.fabric.api.client.screen.v1.ScreenEvents$AfterInit {
+  public abstract void afterInit(net.minecraft.client.Minecraft, net.minecraft.client.gui.screens.Screen, int, int);
+}
+==== END PROBE ====
+Sun Dec 20 17:36:10 UTC 2026
