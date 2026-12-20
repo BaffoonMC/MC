@@ -103,7 +103,7 @@ Execution failed for task ':compileJava' (registered by plugin class 'org.gradle
   						                                    ^
     symbol:   variable ClickType
 --
-BUILD FAILED in 21s
+BUILD FAILED in 27s
 3 actionable tasks: 3 executed
 Configuration cache entry stored.
 > Compilation failed; see the compiler output below.
@@ -163,7 +163,7 @@ Configuration cache entry stored.
 > Check your code and dependencies to fix the compilation error(s)
 > Run with --scan to get full insights from a Build Scan (powered by Develocity).
 
-BUILD FAILED in 21s
+BUILD FAILED in 27s
 3 actionable tasks: 3 executed
 Configuration cache entry stored.
 ==== API PROBE ====
@@ -221,6 +221,36 @@ MC JAR: /home/runner/.gradle/caches/minecraftforge/forgegradle/mavenizer/caches/
   public final void init(int, int);
   protected void init();
 net/minecraft/world/inventory/ContainerInput.class
+---- ContainerInput ----
+Compiled from "ContainerInput.java"
+public final class net.minecraft.world.inventory.ContainerInput extends java.lang.Enum<net.minecraft.world.inventory.ContainerInput> {
+  public static final net.minecraft.world.inventory.ContainerInput PICKUP;
+  public static final net.minecraft.world.inventory.ContainerInput QUICK_MOVE;
+  public static final net.minecraft.world.inventory.ContainerInput SWAP;
+  public static final net.minecraft.world.inventory.ContainerInput CLONE;
+  public static final net.minecraft.world.inventory.ContainerInput THROW;
+  public static final net.minecraft.world.inventory.ContainerInput QUICK_CRAFT;
+  public static final net.minecraft.world.inventory.ContainerInput PICKUP_ALL;
+  private static final java.util.function.IntFunction<net.minecraft.world.inventory.ContainerInput> BY_ID;
+  public static final net.minecraft.network.codec.StreamCodec<io.netty.buffer.ByteBuf, net.minecraft.world.inventory.ContainerInput> STREAM_CODEC;
+  private final int id;
+  private static final net.minecraft.world.inventory.ContainerInput[] $VALUES;
+  public static net.minecraft.world.inventory.ContainerInput[] values();
+  public static net.minecraft.world.inventory.ContainerInput valueOf(java.lang.String);
+  private net.minecraft.world.inventory.ContainerInput(int);
+  public int id();
+  private static net.minecraft.world.inventory.ContainerInput[] $values();
+  static {};
+}
+---- MultiPlayerGameMode (all handle*) ----
+  public void handleContainerInput(int, int, int, net.minecraft.world.inventory.ContainerInput, net.minecraft.world.entity.player.Player);
+  public void handlePlaceRecipe(int, net.minecraft.world.item.crafting.display.RecipeDisplayId, boolean);
+  public void handleInventoryButtonClick(int, int);
+  public void handleCreativeModeItemAdd(net.minecraft.world.item.ItemStack, int);
+  public void handleCreativeModeItemDrop(net.minecraft.world.item.ItemStack);
+  public void handlePickItemFromBlock(net.minecraft.core.BlockPos, boolean);
+  public void handlePickItemFromEntity(net.minecraft.world.entity.Entity, boolean);
+  public void handleSlotStateChanged(int, int, boolean);
 -- /home/runner/.gradle/caches/modules-2/files-2.1/net.fabricmc.fabric-api/fabric-screen-api-v1/5.2.5+48607d035d/2c1f4fdcc6fbf8552771646299e4e83698b469a7/fabric-screen-api-v1-5.2.5+48607d035d.jar
 Compiled from "ScreenMouseEvents.java"
 public interface net.fabricmc.fabric.api.client.screen.v1.ScreenMouseEvents$AllowMouseClick {
@@ -231,4 +261,4 @@ public interface net.fabricmc.fabric.api.client.screen.v1.ScreenEvents$AfterInit
   public abstract void afterInit(net.minecraft.client.Minecraft, net.minecraft.client.gui.screens.Screen, int, int);
 }
 ==== END PROBE ====
-Sun Dec 20 16:53:43 UTC 2026
+Sun Dec 20 16:55:23 UTC 2026
