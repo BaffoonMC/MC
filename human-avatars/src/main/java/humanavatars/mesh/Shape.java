@@ -27,6 +27,9 @@ public interface Shape {
 	 * A box with rounded edges (each axis with its own radius, top and bottom apart), then narrowed or widened
 	 * along its height by a profile: how much of its width and of its front and back depth each height keeps.
 	 */
+	/** How much rounder every RoundBox is made while a low-poly mesh is being built (1 = as designed). */
+	float[] ROUND_SCALE = {1f};
+
 	final class RoundBox implements Shape {
 		final float x0, y0, z0, x1, y1, z1, rx, ryTop, ryBot, rz;
 		final float[] profile;     // t, width, front depth, back depth; t runs 0 at the top to 1 at the bottom
@@ -35,6 +38,8 @@ public interface Shape {
 		public RoundBox(Box b, float rx, float ryTop, float ryBot, float rz, float... profile) {
 			this.x0 = b.x0; this.y0 = b.y0; this.z0 = b.z0; this.x1 = b.x1; this.y1 = b.y1; this.z1 = b.z1;
 			float hx = (x1 - x0) / 2, hy = (y1 - y0) / 2, hz = (z1 - z0) / 2;
+			float k = ROUND_SCALE[0];
+			rx *= k; rz *= k; ryTop *= Math.min(k, 1.6f); ryBot *= Math.min(k, 1.6f);
 			this.rx = Math.max(0.001f, Math.min(rx, hx));
 			this.rz = Math.max(0.001f, Math.min(rz, hz));
 			float ry = Math.max(0.002f, ryTop + ryBot);

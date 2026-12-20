@@ -29,7 +29,7 @@ public final class Parts {
 	/** Grid spacing in pixels for each level of detail. */
 	public static final float[] STEP = {1.0f, 1.9f, 3.4f};
 	/** The low-poly style: a few big facets per face, shaded flat. */
-	public static final float[] STEP_LOW = {3.2f, 4.0f, 5.0f};
+	public static final float[] STEP_LOW = {2.9f, 3.6f, 4.6f};
 
 	public static RestMesh build(Role role, boolean right, CubeData c, int lod) { return build(role, right, c, lod, false); }
 
@@ -37,11 +37,17 @@ public final class Parts {
 		if (c.empty()) return RestMesh.EMPTY;
 		float[] steps = lowPoly ? STEP_LOW : STEP;
 		MeshBuilder mb = new MeshBuilder(steps[Math.max(0, Math.min(steps.length - 1, lod))], lowPoly);
-		switch (role) {
-			case HEAD, HEAD_SHELL -> head(mb, c, role == Role.HEAD);
-			case BODY -> body(mb, c);
-			case ARM, ARM_SLEEVE, ARM_ARMOR -> arm(mb, c, role, right, lod);
-			case LEG, LEG_SHELL, LEG_LEGGINGS -> leg(mb, c, role, right);
+		// low-poly: much rounder shapes, so the coarse grid cuts them into clear facets instead of just clipping corners
+		Shape.ROUND_SCALE[0] = lowPoly ? 2.6f : 1f;
+		try {
+			switch (role) {
+				case HEAD, HEAD_SHELL -> head(mb, c, role == Role.HEAD);
+				case BODY -> body(mb, c);
+				case ARM, ARM_SLEEVE, ARM_ARMOR -> arm(mb, c, role, right, lod);
+				case LEG, LEG_SHELL, LEG_LEGGINGS -> leg(mb, c, role, right);
+			}
+		} finally {
+			Shape.ROUND_SCALE[0] = 1f;
 		}
 		return mb.build(role == Role.HEAD ? Bones.BODY : -1);
 	}
