@@ -39,17 +39,23 @@ public class HumanAvatarsGameTest implements FabricClientGameTest {
 			ctx.waitTicks(10);
 			ctx.takeScreenshot("02-mannequins-close");
 
-			// the same, low-poly
-			ctx.runOnClient(c -> humanavatars.HumanAvatars.setStyle(humanavatars.HumanAvatars.Style.LOW_POLY));
-			ctx.waitTicks(5);
-			ctx.takeScreenshot("02b-lowpoly-close");
-			run(server, "tp @a 0.5 -60 4.5 180 12");
-			ctx.waitTicks(5);
-			ctx.takeScreenshot("01b-lowpoly");
-			run(server, "tp @a 0.5 -60 6.5 0 0");
-			ctx.runOnClient(c -> c.options.setCameraType(CameraType.THIRD_PERSON_FRONT));
-			ctx.waitTicks(10);
-			ctx.takeScreenshot("03b-lowpoly-self");
+			// every other style: the close row, then the player from the front and from the side
+			humanavatars.HumanAvatars.Style[] styles = {humanavatars.HumanAvatars.Style.PREMIUM, humanavatars.HumanAvatars.Style.REALISTIC, humanavatars.HumanAvatars.Style.LOW_POLY, humanavatars.HumanAvatars.Style.NORMAL};
+			for (humanavatars.HumanAvatars.Style st : styles) {
+				String n = st.name().toLowerCase(java.util.Locale.ROOT);
+				ctx.runOnClient(c -> humanavatars.HumanAvatars.setStyle(st));
+				run(server, "tp @a 0.5 -60 2.5 180 30");
+				ctx.runOnClient(c -> c.options.setCameraType(CameraType.FIRST_PERSON));
+				ctx.waitTicks(6);
+				ctx.takeScreenshot("s-" + n + "-close");
+				run(server, "tp @a 0.5 -60 6.5 0 0");
+				ctx.runOnClient(c -> c.options.setCameraType(CameraType.THIRD_PERSON_FRONT));
+				ctx.waitTicks(8);
+				ctx.takeScreenshot("s-" + n + "-self");
+				run(server, "tp @a 0.5 -60 6.5 60 10");
+				ctx.waitTicks(6);
+				ctx.takeScreenshot("s-" + n + "-self-angle");
+			}
 			ctx.runOnClient(c -> c.options.setCameraType(CameraType.FIRST_PERSON));
 			ctx.runOnClient(c -> humanavatars.HumanAvatars.setStyle(humanavatars.HumanAvatars.Style.NORMAL));
 

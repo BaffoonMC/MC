@@ -21,7 +21,7 @@ public final class HumanAvatars implements ClientModInitializer {
 
 	/** The body style: off (the game's own blocky players), the smooth human body, or a faceted low-poly one. */
 	public enum Style {
-		OFF("Off"), NORMAL("Normal"), LOW_POLY("Low-poly");
+		OFF("Off"), NORMAL("Smooth"), PREMIUM("Premium block"), REALISTIC("Realistic"), LOW_POLY("Low-poly");
 		public final String label;
 		Style(String label) { this.label = label; }
 		public Style next() { return values()[(ordinal() + 1) % values().length]; }
@@ -31,7 +31,15 @@ public final class HumanAvatars implements ClientModInitializer {
 	/** Draw players as human bodies at all (follows the style; turned off by itself if drawing ever fails). */
 	public static boolean enabled = true;
 
-	public static boolean lowPoly() { return style == Style.LOW_POLY; }
+	/** How the body meshes are cut and shaped for the current style. */
+	public static humanavatars.mesh.Look look() {
+		return switch (style) {
+			case PREMIUM -> humanavatars.mesh.Look.PREMIUM;
+			case REALISTIC -> humanavatars.mesh.Look.REALISTIC;
+			case LOW_POLY -> humanavatars.mesh.Look.LOW_POLY;
+			default -> humanavatars.mesh.Look.SMOOTH;
+		};
+	}
 
 	public static void setStyle(Style s) {
 		style = s;
@@ -62,6 +70,7 @@ public final class HumanAvatars implements ClientModInitializer {
 			Style s = Style.NORMAL;
 			if (st != null) {
 				for (Style v : Style.values()) if (v.name().equalsIgnoreCase(st.trim()) || v.label.equalsIgnoreCase(st.trim())) s = v;
+				if (st.trim().equalsIgnoreCase("normal")) s = Style.NORMAL;
 			} else if (!bool(p, "enabled", true)) {
 				s = Style.OFF;
 			}
@@ -92,7 +101,7 @@ public final class HumanAvatars implements ClientModInitializer {
 		p.setProperty("3dLayer", String.valueOf(layer3d));
 		p.setProperty("softCape", String.valueOf(softCape));
 		try (Writer w = Files.newBufferedWriter(file)) {
-			p.store(w, "Human Avatars. style: off, normal or low_poly. Change these in game: Options > Skin Customization > Human Avatars");
+			p.store(w, "Human Avatars. style: off, normal (smooth), premium, realistic or low_poly. Change these in game: Options > Skin Customization > Human Avatars");
 		} catch (Exception e) {
 			LOG.warn("Human Avatars: could not write {}: {}", file, e.toString());
 		}

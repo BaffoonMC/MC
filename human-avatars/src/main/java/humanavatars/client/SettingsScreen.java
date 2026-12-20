@@ -29,14 +29,14 @@ public final class SettingsScreen extends Screen {
 		this.addRenderableWidget(Button.builder(styleLabel(), b -> {
 			HumanAvatars.setStyle(HumanAvatars.style.next());
 			b.setMessage(styleLabel());
-		}).bounds(x, y, w, 20).tooltip(Tooltip.create(Component.literal("Click to switch: Off (normal Minecraft players), Normal (smooth human body) or Low-poly (faceted body)."))).build());
+		}).bounds(x, y, w, 20).tooltip(Tooltip.create(Component.literal("Click to switch: Off (normal Minecraft players), Smooth, Premium block (sculpted blocks), Realistic (human anatomy) or Low-poly (faceted)."))).build());
 		y += gap + 8;
 
 		toggle(x, y, w, "Natural walk", () -> HumanAvatars.walk, v -> HumanAvatars.walk = v); y += gap;
 		toggle(x, y, w, "Shaped armour", () -> HumanAvatars.armor, v -> HumanAvatars.armor = v); y += gap;
 		toggle(x, y, w, "Fingers", () -> HumanAvatars.fingers, v -> HumanAvatars.fingers = v); y += gap;
 		toggle(x, y, w, "First-person hand", () -> HumanAvatars.firstPerson, v -> HumanAvatars.firstPerson = v); y += gap;
-		toggle(x, y, w, "3D skin layer (Normal only)", () -> HumanAvatars.layer3d, v -> HumanAvatars.layer3d = v); y += gap;
+		toggle(x, y, w, "3D skin layer (Smooth only)", () -> HumanAvatars.layer3d, v -> HumanAvatars.layer3d = v); y += gap;
 		toggle(x, y, w, "Soft cape", () -> HumanAvatars.softCape, v -> HumanAvatars.softCape = v); y += gap + 8;
 
 		this.addRenderableWidget(Button.builder(Component.literal("Done"), b -> this.onClose()).bounds(x, y, w, 20).build());

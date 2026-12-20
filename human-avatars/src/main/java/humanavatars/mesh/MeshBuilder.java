@@ -44,11 +44,21 @@ public final class MeshBuilder {
 		};
 	}
 
+	/** How lit a point is at rest, from its place and outward normal (1 = fully lit). */
+	public interface Shade {
+		float at(float x, float y, float z, float nx, float ny, float nz);
+	}
+
+	/** No shading: every corner fully lit (the smooth style as it always was). */
+	public static final Shade FLAT_LIGHT = (x, y, z, nx, ny, nz) -> 1f;
+
 	public static final int ALL = 63;
 	public static final Weights NONE = (x, y, z, w) -> {};
 
 	private final List<Joint> joints = new ArrayList<>();
-	private final Floats pos = new Floats(), nrm = new Floats(), uv = new Floats();
+	private final Floats pos = new Floats(), nrm = new Floats(), uv = new Floats(), shd = new Floats();
+	/** Baked ambient occlusion for the boxes added next; set by the part being built. */
+	public Shade shade = FLAT_LIGHT;
 	private final Bytes jIdx = new Bytes(), jW = new Bytes(), alt = new Bytes();
 	private final float step;
 	private final boolean flat;
@@ -133,6 +143,7 @@ public final class MeshBuilder {
 						pos.add(gp[g * 3], gp[g * 3 + 1], gp[g * 3 + 2]);
 						if (fn != null) nrm.add(fn[0], fn[1], fn[2]);
 						else nrm.add(gn[g * 3], gn[g * 3 + 1], gn[g * 3 + 2]);
+						shd.add(clampShade(shade.at(gp[g * 3], gp[g * 3 + 1], gp[g * 3 + 2], gn[g * 3], gn[g * 3 + 1], gn[g * 3 + 2])));
 						uv.add(gt[g * 2], gt[g * 2 + 1]);
 						for (int k = 0; k < 3; k++) {
 							jIdx.add((byte) gj[g * 3 + k]);
@@ -263,6 +274,7 @@ public final class MeshBuilder {
 	                    float nx, float ny, float nz, float u, float v) {
 		pos.add(gp[g * 3] + gn[g * 3] * h, gp[g * 3 + 1] + gn[g * 3 + 1] * h, gp[g * 3 + 2] + gn[g * 3 + 2] * h);
 		nrm.add(nx, ny, nz);
+		shd.add(clampShade(shade.at(gp[g * 3], gp[g * 3 + 1], gp[g * 3 + 2], nx, ny, nz)));
 		uv.add(u, v);
 		for (int k = 0; k < 3; k++) {
 			jIdx.add((byte) gj[g * 3 + k]);
@@ -337,10 +349,12 @@ public final class MeshBuilder {
 		return s;
 	}
 
+	private static float clampShade(float v) { return Math.max(0.35f, Math.min(1f, v)); }
+
 	private static void copy(float[] a, float[] b) { b[0] = a[0]; b[1] = a[1]; b[2] = a[2]; }
 
 	public RestMesh build(int altBone) {
-		return new RestMesh(pos.array(), nrm.array(), uv.array(), jIdx.array(), jW.array(), alt.array(),
+		return new RestMesh(pos.array(), nrm.array(), uv.array(), shd.array(), jIdx.array(), jW.array(), alt.array(),
 			joints.toArray(new Joint[0]), altBone);
 	}
 

@@ -2,12 +2,12 @@ package humanavatars.mesh;
 
 /**
  * Bends a part's rest mesh at its joints and places it with its bone's matrix. Matrices are 3x4, row by row
- * (r00 r01 r02 tx, r10 r11 r12 ty, r20 r21 r22 tz). The output is eight numbers per corner: place, normal, texture.
+ * (r00 r01 r02 tx, r10 r11 r12 ty, r20 r21 r22 tz). The output is nine numbers per corner: place, normal, texture, shade.
  */
 public final class Skinner {
 	/** Joint weights are kept in steps of 1/Q. */
 	public static final int Q = 16;
-	public static final int STRIDE = 8;
+	public static final int STRIDE = 9;
 
 	private final float[][] cache = new float[32 * (Q + 1)][];
 	private final boolean[] made = new boolean[32 * (Q + 1)];
@@ -51,6 +51,7 @@ public final class Skinner {
 			out[o] = x; out[o + 1] = y; out[o + 2] = z;
 			out[o + 3] = nx; out[o + 4] = ny; out[o + 5] = nz;
 			out[o + 6] = m.uv[v * 2]; out[o + 7] = m.uv[v * 2 + 1];
+			out[o + 8] = m.shade.length > v ? m.shade[v] : 1f;
 		}
 		return off + m.vertexCount * STRIDE;
 	}

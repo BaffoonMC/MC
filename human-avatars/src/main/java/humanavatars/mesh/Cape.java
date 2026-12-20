@@ -81,6 +81,7 @@ public final class Cape {
 			if (l > 1e-6f) { ox /= l; oy /= l; oz /= l; }
 			out[o + 3] = ox; out[o + 4] = oy; out[o + 5] = oz;
 			out[o + 6] = m.uv[v * 2]; out[o + 7] = m.uv[v * 2 + 1];
+			out[o + 8] = 1f;
 		}
 		return off + m.vertexCount * Skinner.STRIDE;
 	}

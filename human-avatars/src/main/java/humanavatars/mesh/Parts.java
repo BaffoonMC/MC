@@ -28,17 +28,17 @@ public final class Parts {
 
 	/** Grid spacing in pixels for each level of detail. */
 	public static final float[] STEP = {1.0f, 1.9f, 3.4f};
-	/** The low-poly style: a few big facets per face, shaded flat. */
-	public static final float[] STEP_LOW = {2.9f, 3.6f, 4.6f};
+	public static RestMesh build(Role role, boolean right, CubeData c, int lod) { return build(role, right, c, lod, Look.SMOOTH); }
 
-	public static RestMesh build(Role role, boolean right, CubeData c, int lod) { return build(role, right, c, lod, false); }
+	/** The look of the mesh being built (shapes read it while it is built). */
+	static Look LOOK = Look.SMOOTH;
 
-	public static RestMesh build(Role role, boolean right, CubeData c, int lod, boolean lowPoly) {
+	public static RestMesh build(Role role, boolean right, CubeData c, int lod, Look look) {
 		if (c.empty()) return RestMesh.EMPTY;
-		float[] steps = lowPoly ? STEP_LOW : STEP;
-		MeshBuilder mb = new MeshBuilder(steps[Math.max(0, Math.min(steps.length - 1, lod))], lowPoly);
-		// low-poly: much rounder shapes, so the coarse grid cuts them into clear facets instead of just clipping corners
-		Shape.ROUND_SCALE[0] = lowPoly ? 2.6f : 1f;
+		MeshBuilder mb = new MeshBuilder(look.steps[Math.max(0, Math.min(look.steps.length - 1, lod))], look == Look.LOW_POLY);
+		LOOK = look;
+		Shape.ROUND_SCALE[0] = look.round;
+		Shape.PROFILE_MIX[0] = look.profile;
 		try {
 			switch (role) {
 				case HEAD, HEAD_SHELL -> head(mb, c, role == Role.HEAD);
@@ -47,7 +47,9 @@ public final class Parts {
 				case LEG, LEG_SHELL, LEG_LEGGINGS -> leg(mb, c, role, right);
 			}
 		} finally {
+			LOOK = Look.SMOOTH;
 			Shape.ROUND_SCALE[0] = 1f;
+			Shape.PROFILE_MIX[0] = 1f;
 		}
 		return mb.build(role == Role.HEAD ? Bones.BODY : -1);
 	}
@@ -57,8 +59,42 @@ public final class Parts {
 
 	// ---------------------------------------------------------------- the shapes, shared by the body, its shells and its 3D pixels
 
+	// realistic anatomy: rows of t (0 top, 1 bottom), width, front depth, back depth
+	static final float[] REAL_HEAD = {
+		0.00f, 0.94f, 0.94f, 0.96f,
+		0.40f, 1.00f, 1.00f, 1.03f,
+		0.72f, 0.96f, 1.00f, 0.98f,
+		1.00f, 0.80f, 0.92f, 0.84f};
+	static final float[] REAL_BODY = {
+		0.00f, 0.97f, 0.96f, 0.98f,
+		0.12f, 1.07f, 1.04f, 1.05f,
+		0.30f, 1.02f, 1.15f, 1.06f,
+		0.52f, 0.90f, 1.03f, 0.98f,
+		0.68f, 0.82f, 0.94f, 0.93f,
+		0.88f, 0.93f, 0.98f, 1.07f,
+		1.00f, 0.91f, 0.96f, 1.05f};
+	static final float[] REAL_ARM = {
+		0.00f, 0.90f, 0.95f, 0.95f,
+		0.10f, 0.96f, 1.00f, 1.00f,
+		0.28f, 0.80f, 0.93f, 0.86f,
+		0.46f, 0.73f, 0.82f, 0.80f,
+		0.54f, 0.68f, 0.76f, 0.76f,
+		0.66f, 0.77f, 0.83f, 0.81f,
+		0.88f, 0.62f, 0.68f, 0.68f,
+		1.00f, 0.56f, 0.62f, 0.62f};
+	static final float[] REAL_LEG = {
+		0.00f, 1.00f, 1.00f, 1.06f,
+		0.12f, 1.00f, 1.02f, 1.11f,
+		0.32f, 0.90f, 0.98f, 0.94f,
+		0.48f, 0.79f, 0.90f, 0.84f,
+		0.56f, 0.80f, 0.88f, 0.90f,
+		0.68f, 0.82f, 0.84f, 1.05f,
+		0.84f, 0.68f, 0.74f, 0.80f,
+		1.00f, 0.58f, 0.66f, 0.66f};
+
 	static Shape headShape(Box geo, float s, float g) {
 		float r = 2.0f * s + g * 0.6f;
+		if (LOOK.anatomy) return new Shape.RoundBox(geo, r, r + 0.35f * s, 1.45f * s + g * 0.5f, r, REAL_HEAD);
 		return new Shape.RoundBox(geo, r, r + 0.35f * s, 1.45f * s + g * 0.5f, r,
 			0.00f, 0.97f, 0.97f, 0.97f,
 			0.45f, 1.00f, 1.00f, 1.02f,
@@ -67,6 +103,7 @@ public final class Parts {
 	}
 
 	static Shape bodyShape(Box geo, float g) {
+		if (LOOK.anatomy) return new Shape.RoundBox(geo, 1.3f + g, 1.1f + g * 0.5f, 0.9f + g * 0.5f, 1.45f + g, REAL_BODY);
 		return new Shape.RoundBox(geo, 1.3f + g, 1.1f + g * 0.5f, 0.9f + g * 0.5f, 1.45f + g,
 			0.00f, 1.00f, 1.00f, 1.00f,
 			0.22f, 1.00f, 1.09f, 1.02f,
@@ -77,6 +114,7 @@ public final class Parts {
 	}
 
 	static Shape armShape(Box geo, float W, float D, float k, float g) {
+		if (LOOK.anatomy) return new Shape.RoundBox(geo, W / 2 * 0.84f + g, 1.9f * k + g * 0.5f, 0.9f * k, D / 2 * 0.84f + g, REAL_ARM);
 		return new Shape.RoundBox(geo, W / 2 * 0.84f + g, 1.9f * k + g * 0.5f, 0.9f * k, D / 2 * 0.84f + g,
 			0.00f, 0.98f, 0.98f, 0.98f,
 			0.14f, 0.99f, 1.00f, 1.00f,
@@ -94,6 +132,7 @@ public final class Parts {
 	}
 
 	static Shape legShape(Box geo, float W, float D, float k, float g) {
+		if (LOOK.anatomy) return new Shape.RoundBox(geo, W / 2 * 0.88f + g, 1.6f * k + g * 0.5f, 0.7f * k, D / 2 * 0.88f + g, REAL_LEG);
 		return new Shape.RoundBox(geo, W / 2 * 0.88f + g, 1.6f * k + g * 0.5f, 0.7f * k, D / 2 * 0.88f + g,
 			0.00f, 1.00f, 1.00f, 1.00f,
 			0.20f, 1.01f, 1.02f, 1.02f,
@@ -109,9 +148,14 @@ public final class Parts {
 		Box base = Box.of(c);
 		float g = c.grow, s = base.w() / 8f;
 		Box geo = base.grow(g);
-		mb.box(geo, headShape(geo, s, g), c, MeshBuilder.texBox(geo, base), MeshBuilder.NONE, ALL, null, null, 0);
+		float cx = base.cx(), cz = base.cz(), hy1 = base.y1;
+		if (LOOK.shaded) mb.shade = (x, y, z, nx, ny, nz) -> hemi(ny) * (y > hy1 - 0.2f * s ? 0.84f : 1f);
+		// realistic: a smaller head (about 1/7 of the body instead of 1/4), shrunk towards the neck
+		float hs = LOOK.anatomy ? 0.84f : 1f;
+		float[] headRot = hs < 1 ? new float[] {hs, 0, 0, 0, hs, 0, 0, 0, hs} : null;
+		float[] headPivot = {cx, hy1, cz};
+		mb.box(geo, headShape(geo, s, g), c, MeshBuilder.texBox(geo, base), MeshBuilder.NONE, ALL, headRot, headPivot, 0);
 		if (!neck || base.h() < 6) return;
-		float cx = base.cx(), cz = base.cz();
 		float nw = base.w() * 0.22f, nd = base.d() * 0.21f;
 		Box ng = new Box(cx - nw, base.y1 - 1.7f * s, cz - nd - 0.2f * s, cx + nw, base.y1 + 1.5f * s, cz + nd - 0.2f * s);
 		Shape ns = new Shape.RoundBox(ng, nw * 0.98f, 0.3f, 0.3f, nd * 0.98f,
@@ -132,6 +176,16 @@ public final class Parts {
 		Box base = Box.of(c);
 		float g = c.grow;
 		Box geo = base.grow(g);
+		if (LOOK.shaded) {
+			float cx = base.cx(), hw = base.w() / 2, y0 = base.y0, h = base.h();
+			mb.shade = (x, y, z, nx, ny, nz) -> {
+				float side = Math.abs(x - cx) / hw, v = (y - y0) / h;
+				float pit = smoothstep(0.62f, 1.0f, side) * (1 - smoothstep(0.18f, 0.55f, v)) * Math.max(0, Math.abs(nx));
+				float crotch = smoothstep(0.86f, 1.0f, v) * (1 - smoothstep(0.0f, 0.45f, side));
+				float collar = (1 - smoothstep(0.0f, 0.08f, v)) * (1 - smoothstep(0.2f, 0.5f, side));
+				return hemi(ny) * (1 - 0.22f * pit) * (1 - 0.16f * crotch) * (1 - 0.12f * collar);
+			};
+		}
 		mb.box(geo, bodyShape(geo, g), c, MeshBuilder.texBox(geo, base), MeshBuilder.NONE, ALL, null, null, 0);
 	}
 
@@ -145,6 +199,13 @@ public final class Parts {
 		float sIn = right ? 1 : -1;                                   // the palm faces the body
 		float wristY = top + 0.85f * L, elbowY = top + 0.52f * L;
 		int jE = mb.joint(new Joint(cx, elbowY, cz, 1, 0, 0, right ? Angles.ELBOW_R : Angles.ELBOW_L, 1));
+		if (LOOK.shaded) {
+			mb.shade = (x, y, z, nx, ny, nz) -> {
+				float inner = Math.max(0, nx * sIn);
+				float pit = inner * (1 - smoothstep(top + 0.5f * k, top + 3.5f * k, y));
+				return hemi(ny) * (1 - 0.08f * inner) * (1 - 0.22f * pit);
+			};
+		}
 
 		float limbEnd = role == Role.ARM_ARMOR ? wristY + 0.25f * k : wristY + 0.1f * k;
 		Box limbGeo = base.y(top, limbEnd).grow(g);
@@ -216,6 +277,15 @@ public final class Parts {
 		float kneeY = top + 0.5f * L, ankleY = top + 0.87f * L;
 		int jK = mb.joint(new Joint(cx, kneeY, cz, 1, 0, 0, right ? Angles.KNEE_R : Angles.KNEE_L, 1));
 		int jA = mb.joint(new Joint(cx, ankleY, cz - 0.1f * k, 1, 0, 0, right ? Angles.ANKLE_R : Angles.ANKLE_L, 1));
+		if (LOOK.shaded) {
+			float sIn = right ? 1 : -1;
+			mb.shade = (x, y, z, nx, ny, nz) -> {
+				float inner = Math.max(0, nx * sIn);
+				float hip = 1 - smoothstep(top, top + 2.2f * k, y);
+				float knee = Math.max(0, nz) * (1 - smoothstep(0.4f * k, 1.4f * k, Math.abs(y - kneeY)));
+				return hemi(ny) * (1 - 0.12f * inner) * (1 - 0.2f * hip) * (1 - 0.12f * knee);
+			};
+		}
 
 		float limbEnd = role == Role.LEG_LEGGINGS ? top + 0.93f * L : ankleY + 0.15f * k;
 		Box limbGeo = base.y(top, limbEnd).grow(g);
@@ -303,6 +373,9 @@ public final class Parts {
 	// ---------------------------------------------------------------- small helpers
 
 	static int bit(int face) { return 1 << face; }
+
+	/** Sky light from above: surfaces facing down (y grows downwards here) are darker. */
+	static float hemi(float ny) { return 1 - 0.2f * Math.max(0, ny) + 0.03f * Math.max(0, -ny); }
 
 	static float[] rotX(float a) {
 		float c = (float) Math.cos(a), s = (float) Math.sin(a);

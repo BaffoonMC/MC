@@ -66,13 +66,13 @@ public final class HumanRender {
 
 	static RestMesh mesh(ModelPart.Cube c, Role role, boolean right, int lod) {
 		Map<Integer, RestMesh> m = MESHES.computeIfAbsent(c, k -> new HashMap<>());
-		boolean low = HumanAvatars.lowPoly();
-		int key = role.ordinal() * 8 + (right ? 4 : 0) + lod + (low ? 1000 : 0);
+		humanavatars.mesh.Look look = HumanAvatars.look();
+		int key = role.ordinal() * 8 + (right ? 4 : 0) + lod + look.ordinal() * 1000;
 		RestMesh r = m.get(key);
 		if (r == null) {
 			Role use = role == Role.ARM && !HumanAvatars.fingers ? Role.ARM_SLEEVE : role;
 			try {
-				r = Parts.build(use, right, cube(c), lod, low);
+				r = Parts.build(use, right, cube(c), lod, look);
 			} catch (RuntimeException e) {
 				HumanAvatars.LOG.warn("Human Avatars: could not shape a {} box: {}", role, e.toString());
 				r = RestMesh.EMPTY;
@@ -113,7 +113,7 @@ public final class HumanRender {
 	}
 
 	static humanavatars.mesh.Pixels pixels(net.minecraft.resources.Identifier skin, int lod) {
-		return HumanAvatars.layer3d && lod == 0 && !HumanAvatars.lowPoly() ? SkinPixels.get(skin) : null;
+		return HumanAvatars.layer3d && lod == 0 && HumanAvatars.style == HumanAvatars.Style.NORMAL ? SkinPixels.get(skin) : null;
 	}
 
 	static List<ModelPart.Cube> cubes(ModelPart p) {
@@ -184,6 +184,13 @@ public final class HumanRender {
 			this.end = 0; this.color = color; this.light = light; this.overlay = overlay; this.uv = uv;
 		}
 
+		/** The tint darkened by a corner's baked shade (alpha kept). */
+		static int shaded(int argb, float shade) {
+			if (shade >= 0.999f) return argb;
+			int a = argb >>> 24, r = (argb >> 16) & 255, g = (argb >> 8) & 255, bl = argb & 255;
+			return (a << 24) | (Math.round(r * shade) << 16) | (Math.round(g * shade) << 8) | Math.round(bl * shade);
+		}
+
 		void room(int more) {
 			if (end + more > buf.length) buf = java.util.Arrays.copyOf(buf, Math.max(buf.length * 2, end + more));
 		}
@@ -206,7 +213,7 @@ public final class HumanRender {
 				float nx = n00 * a + n10 * c + n20 * d, ny = n01 * a + n11 * c + n21 * d, nz = n02 * a + n12 * c + n22 * d;
 				float l = (float) Math.sqrt(nx * nx + ny * ny + nz * nz);
 				if (l > 1e-6f) { nx /= l; ny /= l; nz /= l; }
-				out.addVertex(px, py, pz, color, b[i + 6], b[i + 7], overlay, light, nx, ny, nz);
+				out.addVertex(px, py, pz, shaded(color, b[i + 8]), b[i + 6], b[i + 7], overlay, light, nx, ny, nz);
 			}
 		}
 	}

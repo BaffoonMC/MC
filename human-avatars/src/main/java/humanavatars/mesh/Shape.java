@@ -27,8 +27,10 @@ public interface Shape {
 	 * A box with rounded edges (each axis with its own radius, top and bottom apart), then narrowed or widened
 	 * along its height by a profile: how much of its width and of its front and back depth each height keeps.
 	 */
-	/** How much rounder every RoundBox is made while a low-poly mesh is being built (1 = as designed). */
+	/** How much rounder every RoundBox is made while a mesh of another look is being built (1 = as designed). */
 	float[] ROUND_SCALE = {1f};
+	/** How much of each RoundBox's narrowing profile is kept (1 = all of it, 0 = straight sides). */
+	float[] PROFILE_MIX = {1f};
 
 	final class RoundBox implements Shape {
 		final float x0, y0, z0, x1, y1, z1, rx, ryTop, ryBot, rz;
@@ -71,9 +73,11 @@ public interface Shape {
 			}
 			float t = (py - y0) / Math.max(1e-4f, y1 - y0);
 			float[] s = Profile.at(profile, t);
-			out[0] = cx + (px - cx) * s[0];
+			float mix = PROFILE_MIX[0];
+			float sw = 1 + (s[0] - 1) * mix, sf = 1 + (s[1] - 1) * mix, sb = 1 + (s[2] - 1) * mix;
+			out[0] = cx + (px - cx) * sw;
 			out[1] = py;
-			out[2] = cz + (pz - cz) * (pz < cz ? s[1] : s[2]);
+			out[2] = cz + (pz - cz) * (pz < cz ? sf : sb);
 		}
 	}
 
