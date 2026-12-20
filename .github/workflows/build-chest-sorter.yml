@@ -1,0 +1,68 @@
+name: Build Chest Sorter
+on:
+  push:
+    paths: ['chest-sorter/**', '.github/workflows/build-chest-sorter.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: chest-sorter
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '25'
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Build
+        shell: bash
+        run: |
+          chmod +x gradlew
+          set -o pipefail
+          ./gradlew build --no-daemon 2>&1 | tee /tmp/build.log
+      - name: API probe (only if the build failed)
+        if: failure()
+        shell: bash
+        run: |
+          {
+          echo "==== API PROBE ===="
+          MJ=$(find /home/runner/.gradle /home/runner/work -name "*.jar" 2>/dev/null | grep -iE "minecraft.*(merged|client)" | grep -v sources | head -1)
+          echo "MC JAR: $MJ"
+          for C in net.minecraft.client.gui.screens.inventory.AbstractContainerScreen net.minecraft.world.inventory.AbstractContainerMenu net.minecraft.client.multiplayer.MultiPlayerGameMode net.minecraft.world.inventory.Slot; do
+            echo "---- $C ----"; javap -p -cp "$MJ" "$C" 2>&1 | grep -iE "mouseClicked|hoveredSlot|leftPos|topPos|imageWidth|menu;|init\(|clickMenuButton|quickMoveStack|slots|handleInventoryButtonClick|container;|getContainerSlot|mayPickup| set\(" | head -30
+          done
+          for J in $(find /home/runner/.gradle -name "fabric-screen-api-v1*.jar" | grep -v sources | head -1); do
+            echo "-- $J"; unzip -o -q "$J" -d /tmp/fsa
+            javap -cp /tmp/fsa 'net.fabricmc.fabric.api.client.screen.v1.ScreenMouseEvents$AllowMouseClick' 2>&1 | head
+            javap -cp /tmp/fsa 'net.fabricmc.fabric.api.client.screen.v1.ScreenEvents$AfterInit' 2>&1 | head
+          done
+          echo "==== END PROBE ===="
+          } > /tmp/api.log 2>&1 || true
+      - name: Save build log to the branch
+        if: always()
+        shell: bash
+        working-directory: .
+        run: |
+          git config user.name "ci-log"
+          git config user.email "ci@users.noreply.github.com"
+          mkdir -p ci-logs
+          { grep -E "error:|warning:|BUILD|FAILURE|What went wrong" -A3 /tmp/build.log | head -150; tail -n 60 /tmp/build.log; cat /tmp/api.log 2>/dev/null; date; } > ci-logs/chest-sorter-build.log
+          git add ci-logs
+          git commit -m "ci: chest-sorter build log [skip ci]" || exit 0
+          git pull --rebase origin "${GITHUB_REF_NAME}" || true
+          git push origin "HEAD:${GITHUB_REF_NAME}" || true
+      - name: Publish release jar
+        if: success()
+        shell: bash
+        working-directory: .
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          JAR=$(ls chest-sorter/build/libs/chest-sorter-*.jar | grep -v sources | head -1)
+          gh release view chest-sorter-latest >/dev/null 2>&1 || gh release create chest-sorter-latest --title "Chest Sorter (latest build)" \
+            --notes "Middle-click a chest to sort it; Sort / Take all / Deposit all / Quick stack buttons beside chests. Fabric 26.3, needs Fabric API." --latest=false
+          gh release upload chest-sorter-latest "$JAR" --clobber

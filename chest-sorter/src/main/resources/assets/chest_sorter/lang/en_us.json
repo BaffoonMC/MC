@@ -1,0 +1,10 @@
+{
+	"gui.chest_sorter.sort": "Sort",
+	"gui.chest_sorter.sort.tip": "Stack and sort this chest. You can also middle-click anywhere in the chest window.",
+	"gui.chest_sorter.take": "Take all",
+	"gui.chest_sorter.take.tip": "Move everything from the chest into your inventory.",
+	"gui.chest_sorter.deposit": "Deposit all",
+	"gui.chest_sorter.deposit.tip": "Move your whole inventory into the chest. Your hotbar stays put.",
+	"gui.chest_sorter.quick": "Quick stack",
+	"gui.chest_sorter.quick.tip": "Move only the items the chest already has (hotbar stays put)."
+}

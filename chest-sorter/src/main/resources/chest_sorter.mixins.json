@@ -1,0 +1,8 @@
+{
+	"required": true,
+	"package": "io.github.baffoonmc.chestsorter.mixin",
+	"compatibilityLevel": "JAVA_25",
+	"mixins": ["AbstractContainerMenuMixin"],
+	"client": ["client.AbstractContainerScreenMixin", "client.ContainerScreenAccess"],
+	"injectors": { "defaultRequire": 1 }
+}

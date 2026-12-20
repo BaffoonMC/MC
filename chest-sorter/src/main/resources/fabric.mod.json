@@ -1,0 +1,20 @@
+{
+	"schemaVersion": 1,
+	"id": "chest_sorter",
+	"version": "${version}",
+	"name": "Chest Sorter",
+	"description": "Middle-click inside a chest to sort and stack it. Buttons beside the chest: Sort, Take all, Deposit all, Quick stack.",
+	"authors": ["Lirdi Ramku"],
+	"license": "CC0-1.0",
+	"environment": "*",
+	"entrypoints": {
+		"client": ["io.github.baffoonmc.chestsorter.client.ChestSorterClient"]
+	},
+	"mixins": ["chest_sorter.mixins.json"],
+	"depends": {
+		"fabricloader": ">=0.20.1",
+		"minecraft": "~26.3",
+		"java": ">=25",
+		"fabric-api": "*"
+	}
+}
