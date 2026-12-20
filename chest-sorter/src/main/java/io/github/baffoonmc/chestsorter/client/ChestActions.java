@@ -15,7 +15,7 @@ import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.ChestMenu;
-import net.minecraft.world.inventory.ClickType;
+import net.minecraft.world.inventory.ContainerInput;
 import net.minecraft.world.inventory.ShulkerBoxMenu;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.BlockItem;
@@ -63,7 +63,7 @@ public final class ChestActions {
 				for (int i = 0; i < menu.slots.size(); i++) {
 					Slot slot = menu.slots.get(i);
 					if (slot.container != inv && slot.hasItem()) {
-						click(mc, menu, player, i, ClickType.QUICK_MOVE);
+						click(mc, menu, player, i, ContainerInput.QUICK_MOVE);
 					}
 				}
 			}
@@ -78,7 +78,7 @@ public final class ChestActions {
 					Slot slot = menu.slots.get(i);
 					boolean main = slot.container == inv && slot.getContainerSlot() >= 9 && slot.getContainerSlot() < 36;
 					if (main && slot.hasItem() && (action == DEPOSIT_ALL || inChest.contains(slot.getItem().getItem()))) {
-						click(mc, menu, player, i, ClickType.QUICK_MOVE);
+						click(mc, menu, player, i, ContainerInput.QUICK_MOVE);
 					}
 				}
 			}
@@ -87,8 +87,8 @@ public final class ChestActions {
 		}
 	}
 
-	private static void click(Minecraft mc, AbstractContainerMenu menu, Player player, int slot, ClickType type) {
-		mc.gameMode.handleInventoryMouseClick(menu.containerId, slot, 0, type, player);
+	private static void click(Minecraft mc, AbstractContainerMenu menu, Player player, int slot, ContainerInput type) {
+		mc.gameMode.handleContainerInput(menu.containerId, slot, 0, type, player);
 	}
 
 	private static Comparator<ItemStack> order() {
@@ -120,10 +120,10 @@ public final class ChestActions {
 					break;
 				}
 				if (!sb.isEmpty() && sb.getCount() < sb.getMaxStackSize() && ItemStack.isSameItemSameComponents(sa, sb)) {
-					click(mc, menu, player, idx.get(a), ClickType.PICKUP);
-					click(mc, menu, player, idx.get(b), ClickType.PICKUP);
+					click(mc, menu, player, idx.get(a), ContainerInput.PICKUP);
+					click(mc, menu, player, idx.get(b), ContainerInput.PICKUP);
 					if (!menu.getCarried().isEmpty()) {
-						click(mc, menu, player, idx.get(a), ClickType.PICKUP);
+						click(mc, menu, player, idx.get(a), ContainerInput.PICKUP);
 					}
 				}
 			}
@@ -146,10 +146,10 @@ public final class ChestActions {
 			}
 			for (int q = p + 1; q < idx.size(); q++) {
 				if (same(menu.slots.get(idx.get(q)).getItem(), target)) {
-					click(mc, menu, player, idx.get(q), ClickType.PICKUP);
-					click(mc, menu, player, idx.get(p), ClickType.PICKUP);
+					click(mc, menu, player, idx.get(q), ContainerInput.PICKUP);
+					click(mc, menu, player, idx.get(p), ContainerInput.PICKUP);
 					if (!menu.getCarried().isEmpty()) {
-						click(mc, menu, player, idx.get(q), ClickType.PICKUP);
+						click(mc, menu, player, idx.get(q), ContainerInput.PICKUP);
 					}
 					break;
 				}
