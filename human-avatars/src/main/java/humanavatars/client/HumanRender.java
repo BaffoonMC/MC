@@ -66,12 +66,13 @@ public final class HumanRender {
 
 	static RestMesh mesh(ModelPart.Cube c, Role role, boolean right, int lod) {
 		Map<Integer, RestMesh> m = MESHES.computeIfAbsent(c, k -> new HashMap<>());
-		int key = role.ordinal() * 8 + (right ? 4 : 0) + lod;
+		boolean low = HumanAvatars.lowPoly();
+		int key = role.ordinal() * 8 + (right ? 4 : 0) + lod + (low ? 1000 : 0);
 		RestMesh r = m.get(key);
 		if (r == null) {
 			Role use = role == Role.ARM && !HumanAvatars.fingers ? Role.ARM_SLEEVE : role;
 			try {
-				r = Parts.build(use, right, cube(c), lod);
+				r = Parts.build(use, right, cube(c), lod, low);
 			} catch (RuntimeException e) {
 				HumanAvatars.LOG.warn("Human Avatars: could not shape a {} box: {}", role, e.toString());
 				r = RestMesh.EMPTY;
@@ -112,7 +113,7 @@ public final class HumanRender {
 	}
 
 	static humanavatars.mesh.Pixels pixels(net.minecraft.resources.Identifier skin, int lod) {
-		return HumanAvatars.layer3d && lod == 0 ? SkinPixels.get(skin) : null;
+		return HumanAvatars.layer3d && lod == 0 && !HumanAvatars.lowPoly() ? SkinPixels.get(skin) : null;
 	}
 
 	static List<ModelPart.Cube> cubes(ModelPart p) {

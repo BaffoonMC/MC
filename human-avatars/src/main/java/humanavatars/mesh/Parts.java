@@ -28,10 +28,15 @@ public final class Parts {
 
 	/** Grid spacing in pixels for each level of detail. */
 	public static final float[] STEP = {1.0f, 1.9f, 3.4f};
+	/** The low-poly style: a few big facets per face, shaded flat. */
+	public static final float[] STEP_LOW = {3.2f, 4.0f, 5.0f};
 
-	public static RestMesh build(Role role, boolean right, CubeData c, int lod) {
+	public static RestMesh build(Role role, boolean right, CubeData c, int lod) { return build(role, right, c, lod, false); }
+
+	public static RestMesh build(Role role, boolean right, CubeData c, int lod, boolean lowPoly) {
 		if (c.empty()) return RestMesh.EMPTY;
-		MeshBuilder mb = new MeshBuilder(STEP[Math.max(0, Math.min(STEP.length - 1, lod))]);
+		float[] steps = lowPoly ? STEP_LOW : STEP;
+		MeshBuilder mb = new MeshBuilder(steps[Math.max(0, Math.min(steps.length - 1, lod))], lowPoly);
 		switch (role) {
 			case HEAD, HEAD_SHELL -> head(mb, c, role == Role.HEAD);
 			case BODY -> body(mb, c);

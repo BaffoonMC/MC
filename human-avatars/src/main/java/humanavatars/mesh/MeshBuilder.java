@@ -51,9 +51,13 @@ public final class MeshBuilder {
 	private final Floats pos = new Floats(), nrm = new Floats(), uv = new Floats();
 	private final Bytes jIdx = new Bytes(), jW = new Bytes(), alt = new Bytes();
 	private final float step;
+	private final boolean flat;
 
 	/** @param step roughly how many pixels apart the grid lines run (smaller is smoother). */
-	public MeshBuilder(float step) { this.step = step; }
+	public MeshBuilder(float step) { this(step, false); }
+
+	/** @param flat low-poly: evenly spaced grid lines and one flat normal per quad, so every facet shows. */
+	public MeshBuilder(float step, boolean flat) { this.step = step; this.flat = flat; }
 
 	public int joint(Joint j) { joints.add(j); return joints.size() - 1; }
 
@@ -74,7 +78,7 @@ public final class MeshBuilder {
 			float fixed = plus ? geo.max(ax) : geo.min(ax);
 			float lb = geo.max(ba) - geo.min(ba), lc = geo.max(ca) - geo.min(ca);
 			int nb = Math.max(segmentsFor(shape, ba, lb, minSegments), 1), nc = Math.max(segmentsFor(shape, ca, lc, minSegments), 1);
-			float[] sb = spacing(nb, shape.roundness(ba), lb), sc = spacing(nc, shape.roundness(ca), lc);
+			float[] sb = spacing(nb, flat ? 0 : shape.roundness(ba), lb), sc = spacing(nc, flat ? 0 : shape.roundness(ca), lc);
 			int gw = nb + 1, gh = nc + 1;
 			float[] gp = new float[gw * gh * 3], gn = new float[gw * gh * 3], gt = new float[gw * gh * 2];
 			int[] gj = new int[gw * gh * 3];
@@ -124,9 +128,11 @@ public final class MeshBuilder {
 				for (int j = 0; j < nc; j++) {
 					int c00 = i * gh + j, c10 = (i + 1) * gh + j, c11 = (i + 1) * gh + j + 1, c01 = i * gh + j + 1;
 					int[] order = plus ? new int[] {c00, c10, c11, c01} : new int[] {c00, c01, c11, c10};
+					float[] fn = flat ? facetNormal(gp, gn, c00, c10, c11, c01) : null;
 					for (int g : order) {
 						pos.add(gp[g * 3], gp[g * 3 + 1], gp[g * 3 + 2]);
-						nrm.add(gn[g * 3], gn[g * 3 + 1], gn[g * 3 + 2]);
+						if (fn != null) nrm.add(fn[0], fn[1], fn[2]);
+						else nrm.add(gn[g * 3], gn[g * 3 + 1], gn[g * 3 + 2]);
 						uv.add(gt[g * 2], gt[g * 2 + 1]);
 						for (int k = 0; k < 3; k++) {
 							jIdx.add((byte) gj[g * 3 + k]);
@@ -209,6 +215,24 @@ public final class MeshBuilder {
 				wall(j == nc - 1 || !solid[i][j + 1], d, c, gp, gn, gj, gwt, galt, lift, sink, u, v, center(gp, a, c));
 			}
 		}
+	}
+
+	/** One normal for a whole quad (from its diagonals), turned to face the same way as its smooth normals. */
+	private static float[] facetNormal(float[] gp, float[] gn, int a, int b, int c, int d) {
+		float px = gp[c * 3] - gp[a * 3], py = gp[c * 3 + 1] - gp[a * 3 + 1], pz = gp[c * 3 + 2] - gp[a * 3 + 2];
+		float qx = gp[d * 3] - gp[b * 3], qy = gp[d * 3 + 1] - gp[b * 3 + 1], qz = gp[d * 3 + 2] - gp[b * 3 + 2];
+		float nx = py * qz - pz * qy, ny = pz * qx - px * qz, nz = px * qy - py * qx;
+		float sx = gn[a * 3] + gn[b * 3] + gn[c * 3] + gn[d * 3];
+		float sy = gn[a * 3 + 1] + gn[b * 3 + 1] + gn[c * 3 + 1] + gn[d * 3 + 1];
+		float sz = gn[a * 3 + 2] + gn[b * 3 + 2] + gn[c * 3 + 2] + gn[d * 3 + 2];
+		float len = (float) Math.sqrt(nx * nx + ny * ny + nz * nz);
+		if (len < 1e-9f) {
+			float l2 = (float) Math.sqrt(sx * sx + sy * sy + sz * sz);
+			return l2 < 1e-9f ? new float[] {0, 1, 0} : new float[] {sx / l2, sy / l2, sz / l2};
+		}
+		nx /= len; ny /= len; nz /= len;
+		if (nx * sx + ny * sy + nz * sz < 0) { nx = -nx; ny = -ny; nz = -nz; }
+		return new float[] {nx, ny, nz};
 	}
 
 	private static float[] center(float[] gp, int a, int c) {

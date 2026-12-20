@@ -9,7 +9,9 @@
 		"EquipmentLayerRendererMixin",
 		"LivingEntityRendererMixin",
 		"ModelPartAccess",
-		"PlayerModelMixin"
+		"PlayerModelMixin",
+		"ScreenInvoker",
+		"SkinCustomizationScreenMixin"
 	],
 	"injectors": {
 		"defaultRequire": 0

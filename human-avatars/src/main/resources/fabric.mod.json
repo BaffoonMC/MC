@@ -3,7 +3,7 @@
 	"id": "humanavatars",
 	"version": "${version}",
 	"name": "Human Avatars",
-	"description": "Every player is drawn as a smooth, rounded human body made from their own skin: hands with fingers, feet, bending elbows and knees, and a more natural walk.",
+	"description": "Every player is drawn as a human body made from their own skin, smooth or low-poly: hands with fingers, feet, bending elbows and knees, and a more natural walk. Settings: Options > Skin Customization > Human Avatars.",
 	"authors": ["BaffoonMC"],
 	"license": "MIT",
 	"environment": "client",

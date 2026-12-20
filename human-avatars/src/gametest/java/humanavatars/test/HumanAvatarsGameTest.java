@@ -39,6 +39,20 @@ public class HumanAvatarsGameTest implements FabricClientGameTest {
 			ctx.waitTicks(10);
 			ctx.takeScreenshot("02-mannequins-close");
 
+			// the same, low-poly
+			ctx.runOnClient(c -> humanavatars.HumanAvatars.setStyle(humanavatars.HumanAvatars.Style.LOW_POLY));
+			ctx.waitTicks(5);
+			ctx.takeScreenshot("02b-lowpoly-close");
+			run(server, "tp @a 0.5 -60 4.5 180 12");
+			ctx.waitTicks(5);
+			ctx.takeScreenshot("01b-lowpoly");
+			run(server, "tp @a 0.5 -60 6.5 0 0");
+			ctx.runOnClient(c -> c.options.setCameraType(CameraType.THIRD_PERSON_FRONT));
+			ctx.waitTicks(10);
+			ctx.takeScreenshot("03b-lowpoly-self");
+			ctx.runOnClient(c -> c.options.setCameraType(CameraType.FIRST_PERSON));
+			ctx.runOnClient(c -> humanavatars.HumanAvatars.setStyle(humanavatars.HumanAvatars.Style.NORMAL));
+
 			// the player, from the front, standing then walking towards the camera
 			run(server, "tp @a 0.5 -60 6.5 0 0");
 			ctx.runOnClient(c -> c.options.setCameraType(CameraType.THIRD_PERSON_FRONT));
@@ -82,6 +96,15 @@ public class HumanAvatarsGameTest implements FabricClientGameTest {
 			ctx.runOnClient(c -> c.options.setCameraType(CameraType.FIRST_PERSON));
 			ctx.waitTicks(10);
 			ctx.takeScreenshot("10-first-person-hand");
+
+			// the settings: the button in Skin Customization, then the Human Avatars screen
+			ctx.runOnClient(c -> c.setScreen(new net.minecraft.client.gui.screens.options.SkinCustomizationScreen(null, c.options)));
+			ctx.waitTicks(5);
+			ctx.takeScreenshot("11-skin-customization");
+			ctx.runOnClient(c -> c.setScreen(new humanavatars.client.SettingsScreen(null)));
+			ctx.waitTicks(5);
+			ctx.takeScreenshot("12-settings");
+			ctx.runOnClient(c -> c.setScreen(null));
 		}
 	}
 
