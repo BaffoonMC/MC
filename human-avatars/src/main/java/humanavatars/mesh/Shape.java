@@ -29,6 +29,8 @@ public interface Shape {
 	 */
 	/** How much rounder every RoundBox is made while a mesh of another look is being built (1 = as designed). */
 	float[] ROUND_SCALE = {1f};
+	/** The same for the top and bottom rounding (along the part's length). */
+	float[] ROUND_SCALE_Y = {1f};
 	/** How much of each RoundBox's narrowing profile is kept (1 = all of it, 0 = straight sides). */
 	float[] PROFILE_MIX = {1f};
 
@@ -41,7 +43,8 @@ public interface Shape {
 			this.x0 = b.x0; this.y0 = b.y0; this.z0 = b.z0; this.x1 = b.x1; this.y1 = b.y1; this.z1 = b.z1;
 			float hx = (x1 - x0) / 2, hy = (y1 - y0) / 2, hz = (z1 - z0) / 2;
 			float k = ROUND_SCALE[0];
-			rx *= k; rz *= k; ryTop *= Math.min(k, 1.6f); ryBot *= Math.min(k, 1.6f);
+			float ky = ROUND_SCALE_Y[0];
+			rx *= k; rz *= k; ryTop *= ky; ryBot *= ky;
 			this.rx = Math.max(0.001f, Math.min(rx, hx));
 			this.rz = Math.max(0.001f, Math.min(rz, hz));
 			float ry = Math.max(0.002f, ryTop + ryBot);

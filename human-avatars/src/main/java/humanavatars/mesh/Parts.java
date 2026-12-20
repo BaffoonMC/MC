@@ -38,6 +38,7 @@ public final class Parts {
 		MeshBuilder mb = new MeshBuilder(look.steps[Math.max(0, Math.min(look.steps.length - 1, lod))], look == Look.LOW_POLY);
 		LOOK = look;
 		Shape.ROUND_SCALE[0] = look.round;
+		Shape.ROUND_SCALE_Y[0] = look.roundY;
 		Shape.PROFILE_MIX[0] = look.profile;
 		try {
 			switch (role) {
@@ -49,6 +50,7 @@ public final class Parts {
 		} finally {
 			LOOK = Look.SMOOTH;
 			Shape.ROUND_SCALE[0] = 1f;
+			Shape.ROUND_SCALE_Y[0] = 1f;
 			Shape.PROFILE_MIX[0] = 1f;
 		}
 		return mb.build(role == Role.HEAD ? Bones.BODY : -1);
@@ -94,7 +96,10 @@ public final class Parts {
 
 	static Shape headShape(Box geo, float s, float g) {
 		float r = 2.0f * s + g * 0.6f;
-		if (LOOK.anatomy) return new Shape.RoundBox(geo, r, r + 0.35f * s, 1.45f * s + g * 0.5f, r, REAL_HEAD);
+		if (LOOK.anatomy) {
+			float u = 1f / Math.max(0.01f, Shape.ROUND_SCALE[0]), uy = 1f / Math.max(0.01f, Shape.ROUND_SCALE_Y[0]);
+			return new Shape.RoundBox(geo, r * 0.9f * u, (r + 0.35f * s) * uy, (1.45f * s + g * 0.5f) * uy, r * 0.9f * u, REAL_HEAD);
+		}
 		return new Shape.RoundBox(geo, r, r + 0.35f * s, 1.45f * s + g * 0.5f, r,
 			0.00f, 0.97f, 0.97f, 0.97f,
 			0.45f, 1.00f, 1.00f, 1.02f,
@@ -149,7 +154,7 @@ public final class Parts {
 		float g = c.grow, s = base.w() / 8f;
 		Box geo = base.grow(g);
 		float cx = base.cx(), cz = base.cz(), hy1 = base.y1;
-		if (LOOK.shaded) mb.shade = (x, y, z, nx, ny, nz) -> hemi(ny) * (y > hy1 - 0.2f * s ? 0.84f : 1f);
+		if (LOOK.shaded) mb.shade = (x, y, z, nx, ny, nz) -> hemi(ny) * (y > hy1 - 0.2f * s ? 0.74f : 1f);
 		// realistic: a smaller head (about 1/7 of the body instead of 1/4), shrunk towards the neck
 		float hs = LOOK.anatomy ? 0.84f : 1f;
 		float[] headRot = hs < 1 ? new float[] {hs, 0, 0, 0, hs, 0, 0, 0, hs} : null;
@@ -183,7 +188,7 @@ public final class Parts {
 				float pit = smoothstep(0.62f, 1.0f, side) * (1 - smoothstep(0.18f, 0.55f, v)) * Math.max(0, Math.abs(nx));
 				float crotch = smoothstep(0.86f, 1.0f, v) * (1 - smoothstep(0.0f, 0.45f, side));
 				float collar = (1 - smoothstep(0.0f, 0.08f, v)) * (1 - smoothstep(0.2f, 0.5f, side));
-				return hemi(ny) * (1 - 0.22f * pit) * (1 - 0.16f * crotch) * (1 - 0.12f * collar);
+				return hemi(ny) * (1 - 0.3f * pit) * (1 - 0.22f * crotch) * (1 - 0.16f * collar);
 			};
 		}
 		mb.box(geo, bodyShape(geo, g), c, MeshBuilder.texBox(geo, base), MeshBuilder.NONE, ALL, null, null, 0);
@@ -203,7 +208,7 @@ public final class Parts {
 			mb.shade = (x, y, z, nx, ny, nz) -> {
 				float inner = Math.max(0, nx * sIn);
 				float pit = inner * (1 - smoothstep(top + 0.5f * k, top + 3.5f * k, y));
-				return hemi(ny) * (1 - 0.08f * inner) * (1 - 0.22f * pit);
+				return hemi(ny) * (1 - 0.1f * inner) * (1 - 0.3f * pit);
 			};
 		}
 
@@ -283,7 +288,7 @@ public final class Parts {
 				float inner = Math.max(0, nx * sIn);
 				float hip = 1 - smoothstep(top, top + 2.2f * k, y);
 				float knee = Math.max(0, nz) * (1 - smoothstep(0.4f * k, 1.4f * k, Math.abs(y - kneeY)));
-				return hemi(ny) * (1 - 0.12f * inner) * (1 - 0.2f * hip) * (1 - 0.12f * knee);
+				return hemi(ny) * (1 - 0.15f * inner) * (1 - 0.26f * hip) * (1 - 0.16f * knee);
 			};
 		}
 
@@ -375,7 +380,7 @@ public final class Parts {
 	static int bit(int face) { return 1 << face; }
 
 	/** Sky light from above: surfaces facing down (y grows downwards here) are darker. */
-	static float hemi(float ny) { return 1 - 0.2f * Math.max(0, ny) + 0.03f * Math.max(0, -ny); }
+	static float hemi(float ny) { return 1 - 0.27f * Math.max(0, ny) + 0.03f * Math.max(0, -ny); }
 
 	static float[] rotX(float a) {
 		float c = (float) Math.cos(a), s = (float) Math.sin(a);

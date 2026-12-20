@@ -6,19 +6,19 @@ package humanavatars.mesh;
  */
 public enum Look {
 	/** The smooth human body. */
-	SMOOTH(new float[] {1.0f, 1.9f, 3.4f}, 1f, 1f, true, false),
+	SMOOTH(new float[] {1.0f, 1.9f, 3.4f}, 1f, 1f, 1f, true, false),
 	/** The game's own block proportions, every edge crisply bevelled, like a sculpted figure. */
-	PREMIUM(new float[] {0.9f, 1.6f, 3.0f}, 0.32f, 0f, true, false),
+	PREMIUM(new float[] {0.9f, 1.6f, 3.0f}, 0.32f, 0.32f, 0f, true, false),
 	/** Human anatomy: a smaller head, broad shoulders, chest, waist, muscles and joints. */
-	REALISTIC(new float[] {0.75f, 1.5f, 3.0f}, 1.35f, 1f, true, true),
+	REALISTIC(new float[] {0.75f, 1.5f, 3.0f}, 1.35f, 0.85f, 1f, true, true),
 	/** A few big facets per face, shaded flat. */
-	LOW_POLY(new float[] {2.9f, 3.6f, 4.6f}, 2.6f, 1f, true, false);
+	LOW_POLY(new float[] {2.9f, 3.6f, 4.6f}, 2.6f, 1.6f, 1f, true, false);
 
 	public final float[] steps;
-	public final float round, profile;
+	public final float round, roundY, profile;
 	public final boolean shaded, anatomy;
 
-	Look(float[] steps, float round, float profile, boolean shaded, boolean anatomy) {
-		this.steps = steps; this.round = round; this.profile = profile; this.shaded = shaded; this.anatomy = anatomy;
+	Look(float[] steps, float round, float roundY, float profile, boolean shaded, boolean anatomy) {
+		this.steps = steps; this.round = round; this.roundY = roundY; this.profile = profile; this.shaded = shaded; this.anatomy = anatomy;
 	}
 }
