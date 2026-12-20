@@ -1,4 +1,4 @@
-BUILD SUCCESSFUL in 28s
+BUILD SUCCESSFUL in 29s
 4 actionable tasks: 4 executed
 Configuration cache entry stored.
 Fetching distribution.
@@ -24,9 +24,58 @@ Fabric Loom: 1.19.7
 > Task :jar
 > Task :assemble
 > Task :build
-gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/__run-1797784313988.json
+gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/__run-1797785006905.json
 
-BUILD SUCCESSFUL in 28s
+BUILD SUCCESSFUL in 29s
 4 actionable tasks: 4 executed
 Configuration cache entry stored.
-Sun Dec 20 16:32:13 UTC 2026
+==== API PROBE ====
+MC JAR: /home/runner/.gradle/caches/minecraftforge/forgegradle/mavenizer/caches/minecraft_tasks/26.3/client.jar
+---- net.minecraft.client.gui.screens.inventory.AbstractContainerScreen ----
+  protected final int imageWidth;
+  protected final T menu;
+  protected net.minecraft.world.inventory.Slot hoveredSlot;
+  protected int leftPos;
+  protected int topPos;
+  protected final java.util.Set<net.minecraft.world.inventory.Slot> quickCraftSlots;
+  protected void init();
+  protected void extractSlots(net.minecraft.client.gui.GuiGraphicsExtractor, int, int);
+  private net.minecraft.world.inventory.Slot getHoveredSlot(double, double);
+  public boolean mouseClicked(net.minecraft.client.input.MouseButtonEvent, boolean);
+  private void checkHotbarMouseClicked(net.minecraft.client.input.MouseButtonEvent);
+  protected void handleSlotStateChanged(int, int, boolean);
+  private void quickCraftToSlots();
+---- net.minecraft.world.inventory.AbstractContainerMenu ----
+  public static final int SLOTS_PER_ROW;
+  private final net.minecraft.core.NonNullList<net.minecraft.world.item.ItemStack> lastSlots;
+  public final net.minecraft.core.NonNullList<net.minecraft.world.inventory.Slot> slots;
+  private final java.util.List<net.minecraft.world.inventory.DataSlot> dataSlots;
+  private final net.minecraft.core.NonNullList<net.minecraft.world.inventory.RemoteSlot> remoteSlots;
+  private final it.unimi.dsi.fastutil.ints.IntList remoteDataSlots;
+  private final java.util.Set<net.minecraft.world.inventory.Slot> quickcraftSlots;
+  protected void addInventoryHotbarSlots(net.minecraft.world.Container, int, int);
+  protected void addInventoryExtendedSlots(net.minecraft.world.Container, int, int);
+  protected void addStandardInventorySlots(net.minecraft.world.Container, int, int);
+  protected void addDataSlots(net.minecraft.world.inventory.ContainerData);
+  public boolean clickMenuButton(net.minecraft.world.entity.player.Player, int);
+  public abstract net.minecraft.world.item.ItemStack quickMoveStack(net.minecraft.world.entity.player.Player, int);
+  public void slotsChanged(net.minecraft.world.Container);
+---- net.minecraft.client.multiplayer.MultiPlayerGameMode ----
+  public void handleInventoryButtonClick(int, int);
+  public void handleSlotStateChanged(int, int, boolean);
+---- net.minecraft.world.inventory.Slot ----
+  public final net.minecraft.world.Container container;
+  public void set(net.minecraft.world.item.ItemStack);
+  public boolean mayPickup(net.minecraft.world.entity.player.Player);
+  public int getContainerSlot();
+-- /home/runner/.gradle/caches/modules-2/files-2.1/net.fabricmc.fabric-api/fabric-screen-api-v1/5.2.5+48607d035d/2c1f4fdcc6fbf8552771646299e4e83698b469a7/fabric-screen-api-v1-5.2.5+48607d035d.jar
+Compiled from "ScreenMouseEvents.java"
+public interface net.fabricmc.fabric.api.client.screen.v1.ScreenMouseEvents$AllowMouseClick {
+  public abstract boolean allowMouseClick(net.minecraft.client.gui.screens.Screen, net.minecraft.client.input.MouseButtonEvent);
+}
+Compiled from "ScreenEvents.java"
+public interface net.fabricmc.fabric.api.client.screen.v1.ScreenEvents$AfterInit {
+  public abstract void afterInit(net.minecraft.client.Minecraft, net.minecraft.client.gui.screens.Screen, int, int);
+}
+==== END PROBE ====
+Sun Dec 20 16:43:50 UTC 2026
