@@ -20,7 +20,8 @@ public final class DeathScenes {
 			"There was room at the top of the stake.", "From up there, you could still see your house."},
 		{"He was already looking for a new one.", "He let the old one fall.", "You are lighter than the last one. He likes that."},
 		{"They came out of the dark all at once.", "They stood over you and laughed. They could not stop.",
-			"They were gentle with you. That was the worst part.", "By morning you were up on the hill with the others."},
+			"They were gentle with you. That was the worst part.", "One of them took your face off. Slowly, so it would come away whole.",
+			"By morning you were up on the hill with the others."},
 		{"He hummed while he worked.", "He kept the parts he liked.", "What was left, he put up by the road."},
 		{"They sang while he worked.", "The Sphere looked at you for a long time.", "Then it looked away. You were not enough."},
 		{"The one on its back had brought a spear this time.", "It went in under your ribs and came out of your back.",
@@ -84,7 +85,7 @@ public final class DeathScenes {
 		if (scene == 0 && panel == 3) return "bearer_4_h" + head + "_d" + (trophy == 4 ? 1 : 0);
 		if (scene == 5 && panel == 0) return "bearer_spear_1_h" + head;                  // its face shows: the one that did it
 		if (scene == 6 && panel == 2) return "bearer_drag_3_h" + head;
-		if (scene == 2) return panel == 0 ? "acolytes_1" : panel == 1 ? "acolytes_laugh" : "acolytes_" + panel;
+		if (scene == 2) return panel == 0 ? "acolytes_1" : panel == 1 ? "acolytes_laugh" : panel == 2 ? "acolytes_2" : panel == 3 ? "acolytes_peel" : "acolytes_3";
 		return SCENES[scene] + "_" + (panel + 1);
 	}
 }
